@@ -3,7 +3,7 @@
 
 Qo'llab-quvvatlanadigan muhit o'zgaruvchilari (ECC 2.2 mos):
   TYRION_HOOK_PROFILE   : minimal | standard | strict (default: standard)
-  TYRION_DISABLED_HOOKS : vergul bilan ajratilgan hook ID ro'yxati (session:brief,prompt:route,pre:guard,pre:spend,post:spend,post:ingest,stop:dod)
+  TYRION_DISABLED_HOOKS : vergul bilan ajratilgan hook ID ro'yxati (session:brief,prompt:route,pre:guard,pre:spend,post:spend,post:ingest,stop:dod,stop:evidence)
 
 Buyruqlar:
   python3 hooks/tyrion-hook.py brief     # sessiya boshi: holat + instinktlar (SessionStart, ID: session:brief)
@@ -193,6 +193,89 @@ def is_tyrion_workspace() -> bool:
     except Exception:
         return False
     return cwd == VAULT.resolve() or (cwd / ".tyrion").is_dir() or (cwd / "clients").is_dir()
+
+
+# --------------------------------------------------------------------------- evidence labels (stop:evidence)
+KPI_NUMBER_RE = re.compile(
+    r"\b(?:CPA|CPL|CPC|CPM|CTR|ROAS|ROMI|ROI|CVR|CAC|LTV|MER|AOV|CPI|CPV)\b[^\n|]{0,24}?\d", re.I)
+EVIDENCE_LABEL_RE = re.compile(
+    r"\b(?:MEASURED_ACCOUNT_DATA|PLATFORM_BENCHMARK|HEURISTIC_PRIOR_MODEL|USER_PROVIDED|SOURCED|ASSUMPTION|UNVERIFIED)\b|"
+    r"(?:^|\n)\s*[*_>-]*\s*(?:Manba|Источник|Source)\s*[:：]", re.I)
+CODE_BLOCK_RE = re.compile(r"```.*?(?:```|\Z)", re.S)
+EVIDENCE_MIN_KPIS = 2
+
+
+def last_assistant_text(payload: dict) -> str:
+    """Text of the final assistant turn: `last_assistant_message` if the harness sends it, else the transcript tail."""
+    direct = payload.get("last_assistant_message")
+    if isinstance(direct, str) and direct.strip():
+        return direct
+    path = payload.get("transcript_path")
+    if not path:
+        return ""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, 2)
+            fh.seek(max(0, fh.tell() - 512_000))
+            lines = fh.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return ""
+    texts: list[str] = []
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        msg = entry.get("message") if isinstance(entry, dict) else None
+        if not isinstance(msg, dict):
+            continue
+        content = msg.get("content")
+        role = msg.get("role") or entry.get("type")
+        if role == "user":
+            if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "tool_result" for c in content):
+                continue  # tool output inside the same turn
+            break  # a real user message: the turn starts after it
+        if role == "assistant":
+            if isinstance(content, str):
+                texts.append(content)
+            elif isinstance(content, list):
+                texts.extend(str(c.get("text") or "") for c in reversed(content) if isinstance(c, dict) and c.get("type") == "text")
+    return "\n".join(reversed(texts))
+
+
+def unlabeled_kpis(text: str) -> int:
+    """Number of KPI figures in a reply that carries no evidence label at all (0 = fine)."""
+    prose = CODE_BLOCK_RE.sub(" ", text or "")
+    if EVIDENCE_LABEL_RE.search(prose) or DEV_CONTEXT_RE.search(prose):
+        return 0
+    n = len(KPI_NUMBER_RE.findall(prose))
+    return n if n >= EVIDENCE_MIN_KPIS else 0
+
+
+def cmd_evidence(args: argparse.Namespace) -> int:
+    """Stop: in a Tyrion workspace, a reply with KPI figures must carry evidence labels (ID: stop:evidence).
+
+    Asks the model once to add them (`decision: block` + reason); never twice in a row (`stop_hook_active`)."""
+    if is_disabled("stop:evidence") or get_profile() == "minimal" or not is_tyrion_workspace():
+        return 0
+    payload: dict = {}
+    if not sys.stdin.isatty():
+        try:
+            raw = sys.stdin.read().strip()
+            payload = json.loads(raw) if raw.startswith("{") else {}
+        except Exception:
+            payload = {}
+    if payload.get("stop_hook_active"):
+        return 0
+    n = unlabeled_kpis(last_assistant_text(payload))
+    if n:
+        print(json.dumps({"decision": "block", "reason": (
+            f"Tyrion evidence check: the reply states {n} KPI figures without any evidence label. Rewrite it once, "
+            "same numbers, in the user's language: put a label on each figure (MEASURED_ACCOUNT_DATA, USER_PROVIDED, "
+            "PLATFORM_BENCHMARK, HEURISTIC_PRIOR_MODEL, ASSUMPTION or UNVERIFIED) and end with a line "
+            "'Manba: <file/export/MCP tool> · <date>' (rules/00-manba.md). If a figure has no source, say so instead "
+            "of keeping it.")}, ensure_ascii=False))
+    return 0
 
 
 def should_route(prompt: str, workspace: bool) -> bool:
@@ -479,6 +562,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("spend", help="MCP yozish asboblari Spend-Guard darvozasi (pre:spend)").set_defaults(func=cmd_spend)
     sub.add_parser("spend-post", help="jonli ijro jurnali: bajarilgan MCP yozuvi (post:spend)").set_defaults(func=cmd_spend_post)
+    sub.add_parser("evidence", help="javobdagi KPI raqamlari dalil yorlig'isiz bo'lmasin (stop:evidence)").set_defaults(func=cmd_evidence)
 
     ingest = sub.add_parser("ingest", help="ingest protokoli nazorati (post:ingest)")
     ingest.add_argument("--warn-only", action="store_true", help="xato kodisiz, faqat ogohlantirish")

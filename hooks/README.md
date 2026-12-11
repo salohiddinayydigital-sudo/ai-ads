@@ -22,6 +22,7 @@ updated: 2026-11-12
 | `PostToolUse` (o'sha MCP yozish asboblari) | `tyrion-hook.py spend-post` (ID: `post:spend`) | faqat `live_execution=approve`: mos packetni bajarilgan deb belgilaydi, `clients/<slug>/changes/log.jsonl` ga yozadi va `spend-guard live verify` ni eslatadi; `off` da launcher Python'ni ishga tushirmaydi | yo'q |
 | `PostToolUse` (Edit/Write) | `tyrion-hook.py ingest` | yangi qayd `INDEX.md` da bormi, `LOG.md` bugun yangilanganmi | yo'q (ogohlantiradi) |
 | `Stop` | `tyrion-hook.py dod --warn-only` | topshirish darvozasi: `doctor` xatolari + ingest | yo'q (ogohlantiradi) |
+| `Stop` | `tyrion-hook.py evidence` (ID: `stop:evidence`, v9) | faqat Tyrion ish papkasida: oxirgi javobda ≥ 2 KPI raqami (CPA, CPL, CTR, ROAS …) bo'lsa-yu, birorta dalil yorlig'i yoki `Manba:` satri bo'lmasa, modeldan javobni bir marta yorliqlar bilan qayta yozishni so'raydi (kod bloklari va dev gaplar hisobga olinmaydi; `stop_hook_active` da takrorlanmaydi) | `decision: block` bir marta; `minimal` da o'chiq; boshqa loyihalarda launcher Python'ni ishga tushirmaydi |
 
 ## Nimani majburlaydi va nimani MAJBURLAMAYDI
 

@@ -47,3 +47,18 @@ updated: 2026-10-17
 | **00:03 - 00:15** | Muammoning vizual isboti | Agitatsiya: "Har oy byudjet havoga uchadi..." | Asosiy raqamlar |
 | **00:15 - 00:35** | Yechim va mexanizm ko'rinishi | Mahsulot namoyishi | Yechim bosqichlari |
 | **00:35 - 00:45** | CTA va taklif | "Qo'llanmani botdan yuklab oling" | Havola va tugma ko'rsatgichi |
+
+---
+
+## Dalil va manba (majburiy)
+
+Har raqam va da'vo shu jadvalda yorliq va manbaga ega bo'ladi; yorliqsiz raqam yozilmaydi, manbasi yo'q raqam o'rniga "ma'lumot yo'q" ([[00-manba]]).
+
+| Raqam / da'vo | Qiymat | Yorliq | Manba · sana |
+|---|---|---|---|
+| `[Auditoriya og'rig'i / e'tiroz]` | `[qiymat]` | `USER_PROVIDED` / `SOURCED` | `[sotuv suhbati / izohlar · sana]` |
+| `[Videodagi raqam yoki natija]` | `[qiymat]` | `MEASURED_ACCOUNT_DATA` / `UNVERIFIED` | `[mijoz hisoboti · sana]` |
+
+Yorliqlar: `MEASURED_ACCOUNT_DATA` · `USER_PROVIDED` · `PLATFORM_BENCHMARK` · `SOURCED` · `HEURISTIC_PRIOR_MODEL` · `ASSUMPTION` · `UNVERIFIED`.
+
+Manba: `[fayl / eksport / MCP asbobi]` · `[YYYY-MM-DD]`

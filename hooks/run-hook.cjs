@@ -127,7 +127,7 @@ if (args[0] === "--mcp") {
   return;
 }
 
-// Mode 2: Lifecycle Hook launcher (brief | route | guard | spend | spend-post | ingest | dod)
+// Mode 2: Lifecycle Hook launcher (brief | route | guard | spend | spend-post | ingest | dod | evidence)
 const hookMode = args[0] || "";
 
 // Fast exit for maintainer-only hooks (ingest, dod) when not in TYRION_DEV=1 mode
@@ -151,6 +151,17 @@ function liveModeQuick() {
   }
 }
 if (hookMode === "spend-post" && liveModeQuick() !== "approve") {
+  process.exit(0);
+}
+
+// Evidence-label check runs only where client work happens (same test as tyrion-hook.py is_tyrion_workspace).
+function isTyrionWorkspaceQuick() {
+  if ((process.env.TYRION_WORKSPACE || "").trim()) return true;
+  const proj = path.resolve(process.env.CLAUDE_PROJECT_DIR || process.cwd());
+  if (proj === path.resolve(PLUGIN_ROOT)) return true;
+  return fs.existsSync(path.join(proj, ".tyrion")) || fs.existsSync(path.join(proj, "clients"));
+}
+if (hookMode === "evidence" && (PROFILE === "minimal" || !isTyrionWorkspaceQuick())) {
   process.exit(0);
 }
 
@@ -186,7 +197,7 @@ if (hookMode === "guard" && !extraArgs.includes("--target")) {
 
 // UserPromptSubmit payload ({"prompt": ...}) must reach the Python hook via stdin.
 let stdinPayload;
-if (hookMode === "route" || hookMode === "spend" || hookMode === "spend-post") {
+if (hookMode === "route" || hookMode === "spend" || hookMode === "spend-post" || hookMode === "evidence") {
   try {
     if (!process.stdin.isTTY) stdinPayload = fs.readFileSync(0, "utf-8");
   } catch (_) {
@@ -195,7 +206,7 @@ if (hookMode === "route" || hookMode === "spend" || hookMode === "spend-post") {
 }
 
 try {
-  const timeoutMs = hookMode === "dod" ? 4500 : 15000;
+  const timeoutMs = hookMode === "dod" || hookMode === "evidence" ? 4500 : 15000;
   const runHook = (interp) => spawnSync(interp.cmd, [...interp.prefixArgs, hookScript, ...extraArgs], {
     encoding: "utf-8",
     ...(stdinPayload !== undefined ? { input: stdinPayload } : {}),
