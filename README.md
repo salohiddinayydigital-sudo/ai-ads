@@ -1,4 +1,4 @@
-# Tyrion v8.3 — closed-loop media-buyer brain for paid ads (`ai-ads`)
+# Tyrion v9.0 — closed-loop media-buyer brain for paid ads (`ai-ads`)
 
 <!-- tyrion:catalog agents=19 skills=19 wiki=101 playbooks=9 contexts=6 commands=42 rules=9 tools=41 -->
 
@@ -6,9 +6,9 @@
 [![Python 3.10–3.13](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB.svg)](https://www.python.org/)
 [![OS: Windows | macOS | Linux](https://img.shields.io/badge/OS-Windows%20%7C%20macOS%20%7C%20Linux-success.svg)](#install)
 
-> 🇺🇿 **O'zbek tilidagi hujjat:** [README.uz.md](README.uz.md) · Migrating from 7.x: [MIGRATION.md](MIGRATION.md)
+> 🇺🇿 **O'zbek tilidagi hujjat:** [README.uz.md](README.uz.md) · Operator runbook (UZ): [docs/operator-runbook.uz.md](docs/operator-runbook.uz.md) · Migrating from 8.x / 7.x: [MIGRATION.md](MIGRATION.md)
 
-Tyrion pulls ad-account data through official connectors, **computes every number in code** (never "in the model's head"), watches the account daily, learns from tests, sends CRM lead quality back to Meta — and loads about **5× fewer always-on description tokens than v7.1** (≈2K vs ≈10.4K, measured by `tools/token-budget.py`). It runs in Claude Code, Codex, Cursor and Windsurf; answers in Uzbek (Latin/Cyrillic), Russian or English.
+Tyrion pulls ad-account data through official connectors, **computes every number in code** (never "in the model's head"), watches the account daily, learns from tests, sends CRM lead quality back to Meta — and loads about **4× fewer always-on description tokens than v7.1** (≈2.7K vs ≈10.4K, measured by `tools/token-budget.py`). It runs in Claude Code, Codex, Cursor and Windsurf; answers in Uzbek (Latin/Cyrillic), Russian or English.
 
 ```text
 connect (MCP / token / CSV) → snapshot → normalize (metrics.v1) → analyze / pulse → decide (change packet) → test → learn → CRM → CAPI

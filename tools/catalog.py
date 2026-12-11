@@ -169,10 +169,19 @@ _CLAIM_PHRASES = [
     (r" (?:practical |amaliy )?playbooks?\b", "playbooks"),
     (r" (?:slash )?commands\b", "commands"),
     (r" (?:deterministic (?:0-token )?(?:Python )?)?CLI tools\b", "tools"),
+    (r" atomic knowledge notes\b", "wiki"),
 ]
 OPTIONAL_CLAIMS: list[tuple[str, "re.Pattern[str]", str]] = [
     (f, re.compile(r"()(\d+)(" + ph + ")"), key) for f in _CLAIM_FILES[:6] for ph, key in _CLAIM_PHRASES
 ] + [
+    (f, re.compile(r"(MCP Server \()(\d+)( tools\))"), "mcp_tools") for f in _CLAIM_FILES[:3]
+] + [
+    (".mcp.json", re.compile(r"(STDIO MCP server \()(\d+)( deterministic)"), "mcp_tools"),
+    ("tools/tyrion-mcp-server.py", re.compile(r"(Search Tyrion's )(\d+)( atomic knowledge notes)"), "wiki"),
+    ("AGENTS.md", re.compile(r"(\| `wiki/` \()(\d+)(\) \| )"), "wiki"),
+    ("AGENTS.md", re.compile(r"(\| )(\d+)( ta atomik, wikilink)"), "wiki"),
+    ("wiki/mcp-va-multi-harness-integratsiya.md", re.compile(r"(— )(\d+)( ta atomik qayd)"), "wiki"),
+
     ("README.md", re.compile(r"(# )(\d+)( canonical paid-media & CRO skills)"), "skills"),
     ("README.uz.md", re.compile(r"(\*\*)(\d+)( ta ixtisoslashgan agent\*\*)"), "agents"),
     ("README.uz.md", re.compile(r"(\*\*)(\d+)( ta platforma va marketing skilli\*\*)"), "skills"),
@@ -311,6 +320,9 @@ def scan() -> dict:
     counts["skills_operator"] = len(skill_names) - counts["skills_platform"]
     ref_dir = VAULT / "skills" / "ads" / "references"
     counts["skill_references"] = len(list(ref_dir.glob("*.md"))) if ref_dir.is_dir() else 0
+    srv = VAULT / "tools" / "tyrion-mcp-server.py"
+    counts["mcp_tools"] = (len(re.findall(r'(?m)^\s*"name": "tyrion_\w+",', srv.read_text(encoding="utf-8")))
+                           if srv.is_file() else 0)
 
     return {
         "schema": SCHEMA,
@@ -427,7 +439,7 @@ def version_sync(root: Path | None = None, dry_run: bool = False) -> list[str]:
             continue
         new_text = re.sub(r'("version"\s*:\s*")' + re.escape(str(cur)) + '"', lambda m: m.group(1) + full + '"', text)
         if not dry_run:
-            f.write_text(new_text, encoding="utf-8")
+            f.write_text(new_text, encoding="utf-8", newline="\n")
         changed.append(f"{rel}: version {cur} → {full}")
     for p, rel in _iter_version_files(root):
         text = p.read_text(encoding="utf-8", errors="replace")
@@ -439,7 +451,7 @@ def version_sync(root: Path | None = None, dry_run: bool = False) -> list[str]:
             n += k
         if new_text != text:
             if not dry_run:
-                p.write_text(new_text, encoding="utf-8")
+                p.write_text(new_text, encoding="utf-8", newline="\n")
             changed.append(f"{rel}: versiya satrlari → {full}")
     return changed
 
@@ -620,7 +632,7 @@ def cmd_sync_claims(args: argparse.Namespace) -> int:
             continue
         if not args.dry_run:
             doc.write_text(marker_re.sub(lambda m: m.group(1) + payload + m.group(3), text, count=1),
-                           encoding="utf-8")
+                           encoding="utf-8", newline="\n")
         changed.append(f"{doc.name}: {match.group(2).strip()} → {payload}")
 
     # Marker bo'lmagan oddiy matn raqamlari (INDEX.md, README.md, rules/..., plagin manifestlari)
@@ -634,7 +646,7 @@ def cmd_sync_claims(args: argparse.Namespace) -> int:
             continue
         payload = str(counts.get(key, 0))
         if not args.dry_run:
-            path.write_text(pattern.sub(lambda m: m.group(1) + payload + m.group(3), text), encoding="utf-8")
+            path.write_text(pattern.sub(lambda m: m.group(1) + payload + m.group(3), text), encoding="utf-8", newline="\n")
         changed.append(f"{rel}: {wrong[0]} → {payload}")
 
     # Versiya satrlari (VERSION — yagona manba)

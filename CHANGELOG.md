@@ -3,7 +3,7 @@
 All notable changes to **Tyrion (`ai-ads`)** are documented in this file following [Semantic Versioning](https://semver.org/).
 
 
-## [Unreleased] — 9.0 "Operator" (`release/v9.0`)
+## [9.0.0] — 2026-12-11 — "Operator"
 
 Maqsad: Tyrion operatorning kundalik ish quroli bo'lsin — istalgan papkada ishlasin, so'rovni to'g'ri yo'naltirsin, jonli hisobga faqat tasdiq bilan tegsin.
 
@@ -25,9 +25,11 @@ Maqsad: Tyrion operatorning kundalik ish quroli bo'lsin — istalgan papkada ish
 - `/morning-triage` va `daily-optimizer`: MCP snapshot → `clients/<slug>/data/raw/` → `normalize meta_mcp --merge` → `pulse run` + `ad-export-analyzer --days 7` zanjiri hujjatlashtirildi va uchidan-uchigacha test qilindi (sintetik ma'lumot, jonli hisobga tegilmadi).
 - Tasdiq bilan jonli ijro (opt-in, default `off`): `live_execution=approve` (plagin sozlamasi, `TYRION_LIVE_EXECUTION` yoki `<loyiha>/.tyrion/config.json`) bo'lsa Meta/Google MCP yozuvi faqat `change-packet.v2` bilan o'tadi — aynan shu chaqiruvning sha256 xeshi (meta-maydonlarsiz, `fields` JSON matni ochilgan holda) tasdiqlangan, 24 soat ichida, bir martalik; hook `ask` qaytaradi, ya'ni Claude Code har yozishda baribir so'raydi. Doim rad: `ads_delete_*`, `status: DELETED/ARCHIVED`, `discard_draft_changes`; byudjet bir entity uchun kuniga jami ≤ +20%; kuniga ≤ 10 o'zgarish (`max_changes_per_day`). PostToolUse `spend-post` hook natijani packetga va `clients/<slug>/changes/log.jsonl` ga yozadi; `spend-guard live draft|approve|verify|status|rollback-draft` CLI. Cheklov o'zgarmadi: tasdiq — fayldagi yozuv; haqiqiy inson darvozasi Claude Code so'rovi. Jonli hisobda sinalmagan (faqat sintetik payloadlar).
 - Dalil yorliqlari majburiy: audit, launch packet, kreativ brief va haftalik hisobot andozalarida "Dalil va manba" bo'limi (har raqamga yorliq + `Manba:` satri). Yangi Stop hook `evidence`: Tyrion ish papkasida javobda yorliqsiz KPI raqamlari bo'lsa, model javobni bir marta yorliqlar bilan qayta yozadi (`minimal` profilda va boshqa loyihalarda o'chiq).
+- Hujjatlar: `docs/operator-runbook.uz.md` (operator qo'llanmasi), `MIGRATION.md` da 8.x → 9.0 bo'limi.
+- Katalog: MCP asboblari soni (`mcp_tools`) va wiki qaydlari soni plagin manifestlari, `.mcp.json`, `AGENTS.md` va MCP tavsifida avtomatik sinxronlanadi (eski "100 notes", "10 tools" e'lonlari tuzatildi); `sync-claims` Windows'da ham LF bilan yozadi. README token da'vosi o'lchovga moslandi (≈2.7K, `token-budget.py`).
 - Testlar: `tests/test_route_hook.py`, `tests/test_tyrion_run.py`, `tests/test_hook_runtime.py`, `tests/test_meta_mcp_triage.py`, `tests/test_live_execution.py`, `tests/test_evidence_hook.py`, router/til testlari, `pyproject` versiya testi.
 
-## [Unreleased] — Router audit
+## [9.0.0] — Router audit (shu relizga kirdi)
 
 Marshrutlash auditi: 30+ real so'rov sinab ko'rildi, topilgan nuqsonlar kodda tuzatildi.
 
@@ -46,7 +48,7 @@ Marshrutlash auditi: 30+ real so'rov sinab ko'rildi, topilgan nuqsonlar kodda tu
 - `tests/test_agent_handoff_reciprocity.py`.
 - `tests/test_router_intent.py` (13 marshrut + til + out-of-scope + hint testlari); `evals/scenarios.json` 59 → 64 (R38–R42).
 
-## [Unreleased] — Hardening (`chore/v8.0.2-hardening` tarmog'idan)
+## [9.0.0] — Hardening (`chore/v8.0.2-hardening` tarmog'idan, shu relizga kirdi)
 
 ### Tuzatildi
 - `spend_gate`: change packet'dagi `current_daily`/`proposed_daily` nan, 0, matn yoki bir tomonlama bo'lsa +20% qoidasi jimgina o'tkazib yuborilardi; endi darvoza yopiq tomonga xato qiladi.

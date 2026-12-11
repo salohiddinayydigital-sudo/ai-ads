@@ -200,7 +200,7 @@ MCP_TOOLS = [
     },
     {
         "name": "tyrion_brain_search",
-        "description": "Search Tyrion's 100 atomic knowledge notes and 9 niche playbooks in 0 tokens.",
+        "description": "Search Tyrion's 101 atomic knowledge notes and 9 niche playbooks in 0 tokens.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -573,7 +573,7 @@ def process_raw_line(raw_line: str) -> dict[str, Any] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v8.3.1 Native STDIO MCP Server")
+    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v9.0.0 Native STDIO MCP Server")
     parser.add_argument("--list-tools", action="store_true", help="Mavjud MCP tool'lar ro'yxatini JSON formatda chiqarish")
     args = parser.parse_args(argv)
     if args.list_tools:

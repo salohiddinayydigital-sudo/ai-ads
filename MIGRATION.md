@@ -1,4 +1,20 @@
-# MIGRATION — Tyrion 7.x → 8.0
+# MIGRATION
+
+## Tyrion 8.x → 9.0 "Operator"
+
+Buzilgan narsa yo'q: agent, skill va buyruq nomlari o'zgarmadi. O'zgarganlari:
+
+- **Ma'lumotlar loyihada.** `clients/`, `outputs/`, demo chiqishi va `/learn` saboqlari endi plagin papkasiga emas, ish papkasiga yoziladi (`TYRION_WORKSPACE` → `CLAUDE_PROJECT_DIR` → joriy papka). 8.x da plagin keshida qolgan `clients/` bo'lsa, uni loyihangizga ko'chiring: eski kesh papkasi yangilanishda o'chadi.
+- **`tyrion_run`.** Model ko'radigan hujjatlarda `python3 tools/X.py …` o'rniga `tyrion_run X …` (MCP asbobi, istalgan papkadan ishlaydi). Repo ichida `python3 tools/X.py` ishlayveradi.
+- **Saboqlar.** Plagin rejimida `/learn` `<loyiha>/.tyrion/instincts.json` va `.tyrion/MEMORY.md` ga yozadi; plagin bilan kelgan saboqlar ham o'qiladi.
+- **Meta MCP o'qish yo'li.** `normalize meta_mcp` endi rasmiy `ads_get_ad_entities` javobini o'qiydi; MCP so'rovidagi `level` ni `--level` bilan bering. Kunlik tortish: `--merge`.
+- **Jonli ijro (opt-in).** Default `live_execution=off`: 8.x dagi `change-packet.v1` darvozasi o'zgarishsiz ishlaydi. `approve` yoqilsa faqat `change-packet.v2` qabul qilinadi (v1 rad etiladi): `tyrion_run spend-guard live draft|approve|verify|status|rollback-draft`.
+- **Yangi hook'lar.** PostToolUse `spend-post` (faqat `approve` rejimida ishlaydi) va Stop `evidence` (Tyrion ish papkasida yorliqsiz KPI raqamlari). O'chirish: `TYRION_DISABLED_HOOKS=post:spend,stop:evidence`. Repo'dan qo'lda o'rnatganlar: `python3 tools/install-hooks.py`.
+- **Python.** Hook launcher `TYRION_PYTHON` → Windows'da `py -3` → `python` → `python3` tartibida qidiradi (≥ 3.10).
+
+Operator uchun qo'llanma: [docs/operator-runbook.uz.md](docs/operator-runbook.uz.md).
+
+## Tyrion 7.x → 8.0
 
 Mashina o'qiydigan xarita: `manifests/migration-v8.json`. Router eski nomlarni alias sifatida taniydi
 (`--agent audit-meta`, `agent_hint: "audit-meta"` → `platform-auditor`; eski skill nomlari yangi skillning `aliases:` ida).

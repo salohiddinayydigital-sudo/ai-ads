@@ -1,16 +1,16 @@
 ---
 name: AGENTS
-description: "Tyrion v8.3 — kanonik agent shartnomasi: yagona qatlamlar, 19 agent (12 core + 7 targetolog) va orkestratsiya tartibi (Claude Code, Cursor, Codex, Windsurf)"
+description: "Tyrion v9.0 — kanonik agent shartnomasi: yagona qatlamlar, 19 agent (12 core + 7 targetolog) va orkestratsiya tartibi (Claude Code, Cursor, Codex, Windsurf)"
 tags: [router, agents, shartnoma, arxitektura, ecc]
 source: "ECC (affaan-m/ECC) naqshi asosida Tyrion uchun qurildi"
 updated: 2026-11-19
 ---
 
-# 🧠 TYRION v8.3 — KANONIK AGENT SHARTNOMASI
+# 🧠 TYRION v9.0 — KANONIK AGENT SHARTNOMASI
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
 
-> **Bir qator:** Tyrion v8.3 — pullik reklama va targetologiya uchun yopiq siklli tizim: 19 agent (12 core + 7 targetolog assistant), 19 skill, 100+ wiki qayd, 9 playbook, 6 kontekst, 42 slash buyruq (12 tasi model ko'radi) va 41 ta 0-token deterministik Python asbobi. Raqamlar `manifests/catalog.json` dan.
+> **Bir qator:** Tyrion v9.0 — pullik reklama va targetologiya uchun yopiq siklli tizim: 19 agent (12 core + 7 targetolog assistant), 19 skill, 100+ wiki qayd, 9 playbook, 6 kontekst, 42 slash buyruq (12 tasi model ko'radi) va 41 ta 0-token deterministik Python asbobi. Raqamlar `manifests/catalog.json` dan.
 
 <!-- tyrion:catalog agents=19 skills=19 wiki=101 playbooks=9 contexts=6 commands=42 rules=9 tools=41 -->
 
@@ -31,7 +31,7 @@ updated: 2026-11-19
 | **Buyruqlar** | `commands/` (42) | 42 ta slash buyruq (`.claude/commands/` ga avtomatik mirror qilinadi) | kanonik |
 | **Kontekstlar** | `contexts/` (6) | 5 ta ECC Dynamic Context Mode (`audit`, `launch`, `scale`, `creative`, `uzbekistan`) + `README.md` | kanonik |
 | **Playbooklar** | `playbooks/` (9) | 8 ta to'liq nisha va platforma playbooki + `README.md` | kanonik |
-| **Bilim (Wiki)** | `wiki/` (100) | 100 ta atomik, wikilink bilan bog'langan bilim qaydi va 16 ta SOP | kanonik |
+| **Bilim (Wiki)** | `wiki/` (101) | 101 ta atomik, wikilink bilan bog'langan bilim qaydi va 16 ta SOP | kanonik |
 | **Qoidalar** | `rules/` (9) | 8 ta buzilmas qoida (`00-manba` .. `70-charter-baseline`) + `README.md` | kanonik |
 | **Asboblar** | `tools/` (41) | `tyrion.py`, `meta-targeting-engine.py`, `meta-audience.py`, `meta-insights-sync.py`, `ad-export-analyzer.py`, `capi-utm-builder.py`, `creative-matrix.py`, `client-workspace.py`, `calculator.py`, `spend-guard.py`, `doctor.py`, `tyrion-shield.py`, `instincts.py` | faol |
 | **Xotira** | `MEMORY.md` · `manifests/instincts.json` | Operator xotirasi (`<=90` qator) va `/learn` instinktlar reestri | faol |
