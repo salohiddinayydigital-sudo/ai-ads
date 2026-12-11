@@ -641,16 +641,24 @@ _UZ_STRONG_WORDS = re.compile(
     r"ko'paydi|reklama|reklamam|reklamamda|kampaniyamda|byudjetni|oshir|o'chir|mijoz|strategiya|lidlar|sifatsiz|kontent|tayyorla|tekshir|"
     r"saytimni|o'rganib|montaj|yasab|taklif|berish|berishchi|auditoriya|audioturiya|audioturiyaga|auditoriyaga|raqobatchi|raqobatchilar|"
     r"akkauntim|bloklandi|cheklandi|rad|etildi|yoz|tuz|yarat|past|sahifa|sahifam|natija|natijasi|natijalari|qaysi|yutdi|hisobot|byudjet|kampaniya|kreativ|kreativlarim|charchadi|charchoq|yangilarini|javob|sinov|"
-    r"rabotchilar|tahlil|salom|assalomu|alaykum|rahmat|yaxshimisiz|qalaysiz|bugungi|ob-havo|xato|xatolik|muammo|yordam|ber|qil)\b"
+    r"rabotchilar|tahlil|salom|assalomu|alaykum|rahmat|yaxshimisiz|qalaysiz|bugungi|ob-havo|xato|xatolik|muammo|yordam|ber|qil|"
+    r"oshdi|marta|baravar|yoki|yangi|hozir|hozirgi|qilay|qilaymi|nimaga|qayerda|kecha|bugun|ertaga|keyin|oldin|davom|boshla|"
+    r"yaxshi|yomon|ko'p|kam|juda|emas|edi|bo'ldi|bo'lsa|qiling|qilaman|qildim|ko'rsat|o'zgartir|to'xtat)\b"
 )
-_UZ_STRONG_SUFFIX = re.compile(r"\b\w*(mayapti|yapti|yotgan|yotir|moqda|maydi|mabdi|yabdi|ingiz|imiz)\b")
+_UZ_STRONG_SUFFIX = re.compile(r"\b\w*(mayapti|yapti|yotgan|yotir|moqda|maydi|mabdi|yabdi|ingiz|imiz|dimi|aymi|larni|larga|larda|lardan)\b")
+# Uzbek Cyrillic written without ў/қ/ғ/ҳ still differs from Russian by these words and the -си/-ни possessive forms.
+_UZ_CYR_WORDS = re.compile(
+    r"\b(учун|билан|текшир|туз|тайёрла|яхшила|мижоз|рекламада|ишлашини|хатоларини|лидлар|сифатсиз|"
+    r"менга|бизга|сизга|керак|нима|нега|ёрдам|ишламаяпти|режа|режаси|стратегияси|аудиторияси|бюджетни|"
+    r"рекламани|рекламам|қандай|яхши|эмас|ва|ёки|ҳам|бор|йўқ)\b"
+)
 _UZ_WEAK_WORDS = re.compile(r"\b(da|ga|dan|ni|ning|va|bor|ham|endi|lar)\b")
 
 
 def detect_language(text: str) -> str:
     s = str(text or "")
     low = s.lower()
-    if re.search(r"[ўқғҳЎҚҒҲ]", s) or re.search(r"\b(учун|билан|текшир|топ|туз|тайёрла|яхшила|мижоз|рекламада|ишлашини|хатоларини|лидлар|сифатсиз)\b", low):
+    if re.search(r"[ўқғҳЎҚҒҲ]", s) or _UZ_CYR_WORDS.search(low):
         return "uz_cyrillic"
     if re.search(r"[а-яА-ЯёЁ]", s):
         return "ru"
@@ -782,6 +790,42 @@ def tokens(value: str) -> list[str]:
         if len(wl) > 1 and wl not in STOP:
             result.append(wl)
     return result
+
+
+TRIGGER_MAX_GAP = 2  # words allowed between two trigger words ("CPL 3 baravar oshdi" ~ "cpl oshdi")
+
+
+def _trigger_word_matches(word: str, tok: str) -> bool:
+    """Light suffix-tolerant match for agglutinative UZ/RU forms: oshdi~oshib, lidlar~lid, narxi~narxlari."""
+    if tok == word:
+        return True
+    if len(word) <= 4:
+        return tok.startswith(word)
+    return len(tok) >= len(word) - 2 and tok.startswith(word[: len(word) - 2])
+
+
+def trigger_match_strength(trigger: str, norm_q: str, q_tokens: list[str]) -> int:
+    """2 = trigger phrase appears verbatim, 1 = all its words appear in order with small gaps, 0 = no match."""
+    trig = str(trigger or "").lower().strip()
+    if len(trig) < 4:
+        return 0
+    if trig in norm_q:
+        return 2
+    words = tokens(trig)
+    if len(words) < 2:
+        return 0
+    for start, tok in enumerate(q_tokens):
+        if not _trigger_word_matches(words[0], tok):
+            continue
+        pos = start
+        for w in words[1:]:
+            hi = min(len(q_tokens), pos + 2 + TRIGGER_MAX_GAP)
+            pos = next((j for j in range(pos + 1, hi) if _trigger_word_matches(w, q_tokens[j])), -1)
+            if pos < 0:
+                break
+        if pos >= 0:
+            return 1
+    return 0
 
 
 def score(skill: dict, query_tokens: list[str], idf: dict[str, float] | None = None, raw_query: str = "") -> float:
@@ -1236,7 +1280,7 @@ def route_task(
 
     # Scope-darvoza: marketingga aloqasiz yoki juda umumiy so'rovga agent tanlamaymiz (hech narsa yuklanmaydi).
     agent_trigger_hits = {
-        an: [t for t in ai.get("triggers", []) if len(t) >= 4 and t.lower() in norm_q]
+        an: [t for t in ai.get("triggers", []) if trigger_match_strength(t, norm_q, q_tokens)]
         for an, ai in agents.items()
     }
     agent_trigger_hits = {an: h for an, h in agent_trigger_hits.items() if h}
@@ -1331,8 +1375,11 @@ def route_task(
         for aname, ainfo in agents.items():
             a_trig = " ".join(ainfo.get("triggers", [])).lower()
             for trig_phrase in ainfo.get("triggers", []):
-                if len(trig_phrase) >= 4 and trig_phrase.lower() in norm_q:
+                strength = trigger_match_strength(trig_phrase, norm_q, q_tokens)
+                if strength == 2:
                     agent_scores[aname] += 22.0 + 20.0 * (len(trig_phrase.split()) - 1)  # ko'p so'zli aniq ibora kuchliroq signal
+                elif strength == 1:
+                    agent_scores[aname] += 16.0 + 14.0 * (len(trig_phrase.split()) - 1)  # so'zlar tartibda, oraliq bilan
             for tok in set(q_tokens):
                 if tok in aname.lower():
                     agent_scores[aname] += 8.0
