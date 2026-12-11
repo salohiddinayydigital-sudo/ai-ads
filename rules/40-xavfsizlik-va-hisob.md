@@ -22,6 +22,8 @@ Tizim **o'qish rejimida** ishlaydi. Hisobni o'zgartirish (pause, budget, targeti
 5. **Audit yozuvi** — nima, qachon, nega ([[journal/README|journal]])
 6. **Rollback** — qaytarish yo'li oldindan ma'lum
 
+**Jonli ijro (v9, opt-in):** default `live_execution=off` — Tyrion hisobga yozmaydi, faqat packet qoralamasi. `approve` yoqilgan bo'lsa ham faqat `change-packet.v2` orqali: aniq chaqiruv xeshi + foydalanuvchining so'zma-so'z roziligi + 24 soat muddat + bir martalik ijro; delete/archive taqiqlangan; byudjet kuniga jami ≤ +20%; kuniga ≤ 10 o'zgarish; `changes/log.jsonl` jurnali va `live verify`. Tartib: `skills/connect/references/meta-ads-mcp.md`.
+
 ## 2. Sirlar (secrets)
 
 - API kalit, token, parol — **faqat `.env`** da. Chatga, faylga, commit'ga tushmaydi.

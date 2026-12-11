@@ -3,7 +3,7 @@
 
 Qo'llab-quvvatlanadigan muhit o'zgaruvchilari (ECC 2.2 mos):
   TYRION_HOOK_PROFILE   : minimal | standard | strict (default: standard)
-  TYRION_DISABLED_HOOKS : vergul bilan ajratilgan hook ID ro'yxati (session:brief,prompt:route,pre:guard,pre:spend,post:ingest,stop:dod)
+  TYRION_DISABLED_HOOKS : vergul bilan ajratilgan hook ID ro'yxati (session:brief,prompt:route,pre:guard,pre:spend,post:spend,post:ingest,stop:dod)
 
 Buyruqlar:
   python3 hooks/tyrion-hook.py brief     # sessiya boshi: holat + instinktlar (SessionStart, ID: session:brief)
@@ -342,6 +342,24 @@ def cmd_spend(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_spend_post(args: argparse.Namespace) -> int:
+    """PostToolUse: live_execution=approve bo'lsa bajarilgan MCP yozuvini packet + changes/log.jsonl ga yozadi (ID: post:spend)."""
+    if is_disabled("post:spend"):
+        return 0
+    import spend_gate  # noqa: PLC0415
+    payload: dict = {}
+    if not sys.stdin.isatty():
+        try:
+            raw = sys.stdin.read().strip()
+            payload = json.loads(raw) if raw.startswith("{") else {}
+        except Exception:
+            payload = {}
+    out = spend_gate.post_hook_output(spend_gate.record_execution(payload))
+    if out:
+        print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
 def _today() -> str:
     return date.today().isoformat()
 
@@ -460,6 +478,7 @@ def main(argv: list[str] | None = None) -> int:
     guard.set_defaults(func=cmd_guard)
 
     sub.add_parser("spend", help="MCP yozish asboblari Spend-Guard darvozasi (pre:spend)").set_defaults(func=cmd_spend)
+    sub.add_parser("spend-post", help="jonli ijro jurnali: bajarilgan MCP yozuvi (post:spend)").set_defaults(func=cmd_spend_post)
 
     ingest = sub.add_parser("ingest", help="ingest protokoli nazorati (post:ingest)")
     ingest.add_argument("--warn-only", action="store_true", help="xato kodisiz, faqat ogohlantirish")

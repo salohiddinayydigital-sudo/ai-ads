@@ -127,11 +127,30 @@ if (args[0] === "--mcp") {
   return;
 }
 
-// Mode 2: Lifecycle Hook launcher (brief | route | guard | spend | ingest | dod)
+// Mode 2: Lifecycle Hook launcher (brief | route | guard | spend | spend-post | ingest | dod)
 const hookMode = args[0] || "";
 
 // Fast exit for maintainer-only hooks (ingest, dod) when not in TYRION_DEV=1 mode
 if ((hookMode === "ingest" || hookMode === "dod") && !IS_DEV) {
+  process.exit(0);
+}
+
+// Live-execution journal only matters in live_execution=approve; skip the Python start otherwise.
+// Same order as spend_gate.live_mode(): env > plugin option > <workspace>/.tyrion/config.json > off.
+function liveModeQuick() {
+  for (const k of ["TYRION_LIVE_EXECUTION", "CLAUDE_PLUGIN_OPTION_LIVE_EXECUTION"]) {
+    const v = (process.env[k] || "").trim().toLowerCase();
+    if (v) return v;
+  }
+  const ws = process.env.TYRION_WORKSPACE || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(ws, ".tyrion", "config.json"), "utf-8"));
+    return String((cfg && cfg.live_execution) || "off").trim().toLowerCase();
+  } catch (_) {
+    return "off";
+  }
+}
+if (hookMode === "spend-post" && liveModeQuick() !== "approve") {
   process.exit(0);
 }
 
@@ -167,7 +186,7 @@ if (hookMode === "guard" && !extraArgs.includes("--target")) {
 
 // UserPromptSubmit payload ({"prompt": ...}) must reach the Python hook via stdin.
 let stdinPayload;
-if (hookMode === "route" || hookMode === "spend") {
+if (hookMode === "route" || hookMode === "spend" || hookMode === "spend-post") {
   try {
     if (!process.stdin.isTTY) stdinPayload = fs.readFileSync(0, "utf-8");
   } catch (_) {

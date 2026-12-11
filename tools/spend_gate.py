@@ -12,6 +12,12 @@ Packet: `clients/<slug>/changes/<id>.json`, schema `change-packet.v1` (`experime
   matches the id in the entity payload (for create tools, proposed_tool == tool name) ·
   passes the `spend-guard.py packet` check.
 
+Live execution (v9, opt-in): with `live_execution=approve` (env TYRION_LIVE_EXECUTION, plugin option
+`live_execution`, or `<project>/.tyrion/config.json`) the gate switches to change-packet.v2: the exact call
+(sha256 of tool + args) must be approved, unexpired and not yet executed; deletes are refused; budgets move at
+most +20% per entity per day; executed changes per client per day are capped. Matching calls get "ask" (Claude
+Code always prompts), anything else "deny". `record_execution` (PostToolUse) writes `changes/log.jsonl`.
+
 HONEST LIMIT: `approved_by_user` is just a flag in a file; the model can write it too. The gate cannot prove human
 approval cryptographically: it catches the "write without approval" mistake, while real consent remains Claude
 Code's own permission prompt (we never return "allow" for ask-cases, so that prompt is preserved). The official
@@ -21,8 +27,10 @@ Meta MCP has no undo.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import importlib
 import json
+import math
 import os
 import re
 import sys
@@ -152,9 +160,13 @@ def find_packets(roots: list[Path]) -> list[tuple[Path, dict]]:
 def evaluate(payload: dict, profile: str = "standard", now: dt.datetime | None = None, clients_dir: Path | None = None) -> dict:
     """Qaytaradi: {decision: allow|ask|deny, reason, packet?}."""
     tool = str(payload.get("tool_name") or "")
-    if profile == "minimal" or not is_write_tool(tool):
-        return {"decision": "allow", "reason": "yozish asbobi emas yoki darvoza o'chirilgan"}
+    if not is_write_tool(tool):
+        return {"decision": "allow", "reason": "yozish asbobi emas"}
     now = now or dt.datetime.now(dt.timezone.utc)
+    if live_mode()[0] == "approve":  # explicit opt-in: v2 contract applies on every profile
+        return evaluate_live(payload, now, clients_dir)
+    if profile == "minimal":
+        return {"decision": "allow", "reason": "darvoza o'chirilgan (minimal profil)"}
     ids = payload_entity_ids(payload.get("tool_input") or {})
     cwd = Path(payload.get("cwd") or os.getcwd())
     env_dir = os.environ.get("TYRION_CLIENTS_DIR")
@@ -171,6 +183,458 @@ def evaluate(payload: dict, profile: str = "standard", now: dt.datetime | None =
     if reasons:
         base += " Rad etilgan: " + " | ".join(reasons[:3])
     return {"decision": "deny" if profile == "strict" else "ask", "reason": base}
+
+
+# =========================================================================== live execution (change-packet.v2)
+# Opt-in (default off). In `approve` mode a Meta/Google MCP write is let through to Claude Code's own
+# permission prompt only when an approved, unexpired, not-yet-executed change-packet.v2 holds the EXACT call
+# (sha256 of tool + args). Deletes are refused, budget steps are capped at +20% per entity per day (cumulative)
+# and the number of executed changes per client per day is capped. The PostToolUse hook records the result in
+# clients/<slug>/changes/log.jsonl and marks the packet executed; `spend-guard live verify` closes the loop.
+# HONEST LIMIT (unchanged): the approval is a field in a file. The human gate is Claude Code's prompt, which this
+# mode always raises ("ask"), even for tools the user had auto-allowed.
+LIVE_MODES = ("off", "approve")
+V2 = "change-packet.v2"
+DEFAULT_MAX_CHANGES_PER_DAY = 10
+MAX_BUDGET_STEP_PCT = 20.0
+PACKET_TTL_HOURS = 24
+DELETE_RE = re.compile(r"(?:^|_)(?:delete|disconnect)(?:_|$)")
+BUDGET_KEYS = ("daily_budget", "lifetime_budget")
+EVIDENCE_LABELS = ("MEASURED_ACCOUNT_DATA", "HEURISTIC_PRIOR_MODEL", "UNVERIFIED")
+CHANGE_TYPES = ("pause", "activate", "budget", "bid", "update", "create", "duplicate")
+# Per-call metadata the official Meta MCP asks for on every call (conversation id, model, the advertiser's words,
+# job label ...). It changes between drafting and executing, so it is not part of the approved change.
+VOLATILE_ARG_KEYS = frozenset({"client_conversation_id", "client_model", "advertiser_request", "advertiser_job",
+                               "scheduled_task_run", "hide_ui"})
+IRREVERSIBLE_STATUSES = ("DELETED", "ARCHIVED")
+
+
+def _tcore():
+    import tyrion_core  # noqa: PLC0415
+
+    return tyrion_core
+
+
+def _workspace_config(workspace: Path | None = None) -> tuple[dict, Path]:
+    ws = workspace or _tcore().workspace_root()
+    path = ws / ".tyrion" / "config.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    return (data if isinstance(data, dict) else {}), path
+
+
+def live_mode(workspace: Path | None = None) -> tuple[str, str]:
+    """(mode, source). Env TYRION_LIVE_EXECUTION > plugin option > <workspace>/.tyrion/config.json > off."""
+    for env in ("TYRION_LIVE_EXECUTION", "CLAUDE_PLUGIN_OPTION_LIVE_EXECUTION"):
+        v = os.environ.get(env, "").strip().lower()
+        if v:
+            return (v if v in LIVE_MODES else "off"), env
+    data, path = _workspace_config(workspace)
+    v = str(data.get("live_execution") or "").strip().lower()
+    if v:
+        return (v if v in LIVE_MODES else "off"), str(path)
+    return "off", "default"
+
+
+def live_limits(workspace: Path | None = None) -> dict:
+    data, _p = _workspace_config(workspace)
+    try:
+        n = int(data.get("max_changes_per_day", DEFAULT_MAX_CHANGES_PER_DAY))
+    except (TypeError, ValueError):
+        n = DEFAULT_MAX_CHANGES_PER_DAY
+    return {"max_changes_per_day": max(1, min(n, 100)), "max_budget_step_pct": MAX_BUDGET_STEP_PCT,
+            "packet_ttl_hours": PACKET_TTL_HOURS, "deletes": "refused"}
+
+
+def _canon(obj, top: bool = False):
+    """Semantic form of MCP args: drop per-call metadata, decode JSON-in-a-string (`fields` is sent as text)."""
+    if isinstance(obj, dict):
+        return {str(k): _canon(v) for k, v in obj.items() if not (top and k in VOLATILE_ARG_KEYS)}
+    if isinstance(obj, list):
+        return [_canon(x) for x in obj]
+    if isinstance(obj, str) and obj.strip()[:1] in ("{", "["):
+        try:
+            return _canon(json.loads(obj))
+        except ValueError:
+            return obj
+    return obj
+
+
+def canonical_args(args) -> dict:
+    c = _canon(args if args is not None else {}, top=True)
+    return c if isinstance(c, dict) else {"_": c}
+
+
+def canonical_call(tool: str, args) -> str:
+    return json.dumps({"tool": base_tool_name(tool), "args": canonical_args(args)},
+                      sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _find_key(obj, key: str, out: list) -> None:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == key:
+                out.append(v)
+            _find_key(v, key, out)
+    elif isinstance(obj, list):
+        for x in obj:
+            _find_key(x, key, out)
+
+
+def destructive_reasons(tool: str, args) -> list[str]:
+    """Deletes, archives and draft discards cannot be undone through the MCP: never executed in approve mode."""
+    base = base_tool_name(tool)
+    why = []
+    if DELETE_RE.search(base):
+        why.append(f"'{base}' o'chiradi")
+    c = canonical_args(args)
+    statuses: list = []
+    _find_key(c, "status", statuses)
+    bad = sorted({str(s).upper() for s in statuses if str(s).upper() in IRREVERSIBLE_STATUSES})
+    if bad:
+        why.append(f"status {'/'.join(bad)} qaytarib bo'lmaydi")
+    if c.get("discard_draft_changes"):
+        why.append("draft o'zgarishlarini tashlash qaytarib bo'lmaydi")
+    return why
+
+
+def call_sha256(tool: str, args) -> str:
+    return hashlib.sha256(canonical_call(tool, args).encode("utf-8")).hexdigest()
+
+
+def _find_budget(obj, out: dict) -> None:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in BUDGET_KEYS and not isinstance(v, (dict, list, bool)):
+                try:
+                    out.setdefault(k, float(v))
+                except (TypeError, ValueError):
+                    out.setdefault(k, float("nan"))
+            else:
+                _find_budget(v, out)
+    elif isinstance(obj, list):
+        for x in obj:
+            _find_budget(x, out)
+
+
+def budget_fields(args) -> dict[str, float]:
+    out: dict[str, float] = {}
+    _find_budget(canonical_args(args), out)
+    return out
+
+
+def _call(packet: dict) -> tuple[str, object]:
+    c = packet.get("call") if isinstance(packet.get("call"), dict) else {}
+    return str(c.get("tool") or ""), c.get("args")
+
+
+def validate_v2(packet: dict, now: dt.datetime) -> list[str]:
+    """Static checks of a v2 packet (independent of the call being made). Empty list = well-formed and in date."""
+    if not isinstance(packet, dict) or packet.get("schema") != V2:
+        return [f"schema != {V2}"]
+    why: list[str] = []
+    for key in ("id", "client", "reason"):
+        if not str(packet.get(key) or "").strip():
+            why.append(f"{key} yo'q")
+    if packet.get("change_type") not in CHANGE_TYPES:
+        why.append(f"change_type {CHANGE_TYPES} dan biri emas")
+    ev = packet.get("evidence") if isinstance(packet.get("evidence"), dict) else {}
+    if ev.get("label") not in EVIDENCE_LABELS:
+        why.append("evidence.label (MEASURED_ACCOUNT_DATA | HEURISTIC_PRIOR_MODEL | UNVERIFIED) yo'q")
+    tool, args = _call(packet)
+    base = base_tool_name(tool)
+    if not tool or not isinstance(args, dict):
+        why.append("call {tool, args{}} yo'q")
+    elif not is_write_tool(tool):
+        why.append(f"call.tool '{base}' hisobni o'zgartiradigan asbob emas")
+    else:
+        why.extend(f"jonli ijroda taqiqlangan: {r} — pauza qiling" for r in destructive_reasons(tool, args))
+    if tool and isinstance(args, dict) and packet.get("call_sha256") != call_sha256(tool, args):
+        why.append("call_sha256 call bilan mos emas (chaqiruv o'zgartirilgan)")
+    creating = bool(CREATE_RE.search(base))
+    ent = packet.get("entity") if isinstance(packet.get("entity"), dict) else {}
+    eid = str(ent.get("id") or "").strip()
+    if not creating:
+        if not eid:
+            why.append("entity.id yo'q")
+        elif isinstance(args, dict) and eid not in payload_entity_ids(args):
+            why.append(f"entity.id {eid} call.args ichida yo'q")
+        if not isinstance(packet.get("pre_state"), dict) or not packet.get("pre_state"):
+            why.append("pre_state yo'q (o'zgarishdan oldingi holat MCP'dan o'qilishi shart)")
+    if not isinstance(packet.get("expected_post_state"), dict) or not packet.get("expected_post_state"):
+        why.append("expected_post_state yo'q")
+    rb = packet.get("rollback") if isinstance(packet.get("rollback"), dict) else {}
+    rb_tool = str(rb.get("tool") or "")
+    if creating:
+        if not (rb_tool or str(rb.get("note") or "").strip()):
+            why.append("rollback yo'q (yaratilgan obyektni pauza qilish rejasi)")
+    elif not rb_tool or not isinstance(rb.get("args"), dict):
+        why.append("rollback {tool, args} yo'q (rasmiy Meta MCP'da undo yo'q)")
+    if rb_tool and DELETE_RE.search(base_tool_name(rb_tool)):
+        why.append("rollback o'chirish bo'lmasligi kerak")
+    created, expires = _parse_ts(packet.get("created_at")), _parse_ts(packet.get("expires_at"))
+    if created is None or expires is None:
+        why.append("created_at/expires_at yo'q")
+    else:
+        if expires - created > dt.timedelta(hours=PACKET_TTL_HOURS, minutes=1):
+            why.append(f"amal muddati {PACKET_TTL_HOURS} soatdan uzun")
+        if now >= expires:
+            why.append("packet muddati o'tgan")
+        if created - now > dt.timedelta(minutes=FUTURE_SKEW_MIN):
+            why.append("packet vaqti kelajakda")
+    new_b = budget_fields(args) if isinstance(args, dict) else {}
+    if new_b:
+        pre = packet.get("pre_state") if isinstance(packet.get("pre_state"), dict) else {}
+        for key, new in new_b.items():
+            if key not in pre:
+                why.append(f"pre_state.{key} yo'q (byudjet o'zgarishi oldingi qiymatsiz tekshirilmaydi)")
+                continue
+            cap = packet.get("max_daily_cap") or max(new, 1.0)
+            bd = _spend_guard().check_budget_change(pre.get(key), new, cap)
+            if not bd.get("passed"):
+                why.extend(f"budget {key}: " + e for e in (bd.get("errors") or [bd.get("error", "invalid")]))
+    return why
+
+
+def approval_errors(packet: dict) -> list[str]:
+    a = packet.get("approval") if isinstance(packet.get("approval"), dict) else {}
+    why: list[str] = []
+    if a.get("approved_by_user") is not True:
+        why.append("tasdiqlanmagan (`spend-guard live approve`)")
+    if a.get("approved_call_sha256") != packet.get("call_sha256"):
+        why.append("tasdiqlangan chaqiruv xeshi hozirgisiga mos emas")
+    if _parse_ts(a.get("approved_at")) is None:
+        why.append("approved_at yo'q")
+    if not str(a.get("user_reply") or "").strip():
+        why.append("foydalanuvchining so'zma-so'z javobi (user_reply) yo'q")
+    return why
+
+
+def is_executed(packet: dict) -> bool:
+    ex = packet.get("execution") if isinstance(packet.get("execution"), dict) else {}
+    return bool(ex.get("executed_at"))
+
+
+def _ledger_path(client_dir: Path) -> Path:
+    return client_dir / "changes" / "log.jsonl"
+
+
+def read_ledger(client_dir: Path) -> list[dict]:
+    p = _ledger_path(client_dir)
+    out: list[dict] = []
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(d, dict):
+            out.append(d)
+    return out
+
+
+def append_ledger(client_dir: Path, entry: dict) -> None:
+    p = _ledger_path(client_dir)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def executed_today(client_dir: Path, now: dt.datetime) -> list[dict]:
+    day = now.astimezone(dt.timezone.utc).date()
+    out = []
+    for e in read_ledger(client_dir):
+        ts = _parse_ts(e.get("ts"))
+        if e.get("event") == "executed" and ts and ts.astimezone(dt.timezone.utc).date() == day:
+            out.append(e)
+    return out
+
+
+def cap_errors(packet: dict, client_dir: Path, now: dt.datetime, limits: dict | None = None) -> list[str]:
+    limits = limits or live_limits()
+    today = executed_today(client_dir, now)
+    why: list[str] = []
+    if len(today) >= limits["max_changes_per_day"]:
+        why.append(f"bugungi limit: {len(today)}/{limits['max_changes_per_day']} o'zgarish bajarilgan")
+    _tool, args = _call(packet)
+    eid = str((packet.get("entity") or {}).get("id") or "")
+    for key, new in budget_fields(args).items():
+        firsts = [e for e in today if e.get("entity") == eid and isinstance(e.get("budget_before"), dict)
+                  and key in e["budget_before"]]
+        if firsts:
+            base = float(firsts[0]["budget_before"][key])
+            if base > 0 and (new / base - 1) * 100 > limits["max_budget_step_pct"] + 1e-9:
+                why.append(f"bugun {eid} {key} jami +{(new / base - 1) * 100:.1f}% bo'ladi (> {limits['max_budget_step_pct']:.0f}%/kun)")
+    return why
+
+
+def _packet_roots(payload: dict, clients_dir: Path | None) -> list[Path]:
+    if clients_dir:
+        return [clients_dir]
+    env_dir = os.environ.get("TYRION_CLIENTS_DIR")
+    if env_dir:
+        return [Path(env_dir)]
+    roots = [Path(payload.get("cwd") or os.getcwd()) / "clients", _tcore().clients_root()]
+    out: list[Path] = []
+    for r in roots:
+        if r.is_dir() and all(r.resolve() != o.resolve() for o in out):
+            out.append(r)
+    return out
+
+
+def _summary(packet: dict) -> str:
+    ent = packet.get("entity") or {}
+    pre, post = packet.get("pre_state") or {}, packet.get("expected_post_state") or {}
+    rb = packet.get("rollback") or {}
+    changes = ", ".join(f"{k}: {pre.get(k, '?')} → {v}" for k, v in post.items())
+    return (f"Tyrion change-packet.v2 {packet.get('id')} ({packet.get('client')}): {packet.get('change_type')} "
+            f"{ent.get('level', '')} {ent.get('name') or ent.get('id', '')} — {changes}. Sabab: {packet.get('reason')}. "
+            f"Rollback: {base_tool_name(str(rb.get('tool') or '')) or rb.get('note', '')}. "
+            f"Tasdiq: \"{(packet.get('approval') or {}).get('user_reply', '')}\". Faqat shu aniq chaqiruv ruxsat etiladi.")
+
+
+def evaluate_live(payload: dict, now: dt.datetime, clients_dir: Path | None = None) -> dict:
+    tool = str(payload.get("tool_name") or "")
+    base = base_tool_name(tool)
+    bad = destructive_reasons(tool, payload.get("tool_input") or {})
+    if bad:
+        return {"decision": "deny", "reason": f"Tyrion live_execution=approve: {'; '.join(bad)} — jonli ijroda taqiqlangan; "
+                                                "pauza (status: PAUSED) qiling yoki Ads Manager'da o'zingiz bajaring."}
+    h = call_sha256(tool, payload.get("tool_input") or {})
+    reasons: list[str] = []
+    for path, packet in find_packets(_packet_roots(payload, clients_dir)):
+        if packet.get("schema") != V2 or packet.get("call_sha256") != h:
+            continue
+        why = validate_v2(packet, now) + approval_errors(packet)
+        if is_executed(packet):
+            why.append("allaqachon bajarilgan (packet bir martalik)")
+        if not why:
+            why = cap_errors(packet, path.parent.parent, now)
+        if not why:
+            return {"decision": "ask", "reason": _summary(packet), "packet": str(path)}
+        reasons.append(f"{path.name}: {'; '.join(why)}")
+    msg = (f"Tyrion live_execution=approve: '{base}' uchun aynan shu chaqiruvga (sha256 {h[:12]}…) mos, tasdiqlangan "
+           f"change-packet.v2 yo'q. Tartib: `tyrion_run spend-guard live draft` → foydalanuvchi tasdig'i → "
+           f"`tyrion_run spend-guard live approve` → aynan packetdagi call.args bilan chaqiring.")
+    if reasons:
+        msg += " Rad etilgan: " + " | ".join(reasons[:3])
+    return {"decision": "deny", "reason": msg}
+
+
+def _response_ok(resp) -> bool:
+    if isinstance(resp, dict):
+        if resp.get("is_error") is True or resp.get("isError") is True or resp.get("error"):
+            return False
+    if isinstance(resp, str) and re.search(r"\"?(?:is_?[Ee]rror)\"?\s*:\s*true", resp):
+        return False
+    return True
+
+
+def record_execution(payload: dict, now: dt.datetime | None = None, clients_dir: Path | None = None) -> dict | None:
+    """PostToolUse: mark the matching approved packet executed and append to the client's ledger. None = nothing to do."""
+    tool = str(payload.get("tool_name") or "")
+    if not is_write_tool(tool) or live_mode()[0] != "approve":
+        return None
+    now = now or dt.datetime.now(dt.timezone.utc)
+    h = call_sha256(tool, payload.get("tool_input") or {})
+    resp = payload.get("tool_response")
+    ok = _response_ok(resp)
+    excerpt = _tcore().redact_secrets(resp if isinstance(resp, str) else json.dumps(resp, ensure_ascii=False, default=str))[:2000]
+    for path, packet in find_packets(_packet_roots(payload, clients_dir)):
+        if packet.get("schema") != V2 or packet.get("call_sha256") != h or is_executed(packet) or approval_errors(packet):
+            continue
+        client_dir = path.parent.parent
+        _t, args = _call(packet)
+        pre = packet.get("pre_state") or {}
+        new_b = budget_fields(args)
+        entry = {"ts": now.isoformat(), "event": "executed" if ok else "failed", "packet": packet.get("id"),
+                 "client": packet.get("client"), "tool": base_tool_name(tool), "call_sha256": h,
+                 "entity": str((packet.get("entity") or {}).get("id") or ""), "ok": ok}
+        if new_b:
+            entry["budget_before"] = {k: pre.get(k) for k in new_b}
+            entry["budget_after"] = new_b
+        packet["execution"] = {("executed_at" if ok else "attempted_at"): now.isoformat(), "ok": ok, "response_excerpt": excerpt}
+        _tcore().atomic_write_json(path, packet)
+        append_ledger(client_dir, entry)
+        rb = packet.get("rollback") or {}
+        if ok:
+            note = (f"Tyrion: {packet.get('id')} bajarildi va changes/log.jsonl ga yozildi. Endi tekshiring: "
+                    f"`ads_get_ad_entities` bilan {(packet.get('entity') or {}).get('id', 'yangi obyekt')} holatini o'qing va "
+                    f"`tyrion_run spend-guard live verify --packet {path.as_posix()} --observed '<o'qilgan maydonlar JSON>'`. "
+                    f"Qaytarish kerak bo'lsa: `tyrion_run spend-guard live rollback-draft --packet {path.as_posix()}` "
+                    f"(rollback: {base_tool_name(str(rb.get('tool') or '')) or rb.get('note', '')}).")
+        else:
+            note = (f"Tyrion: {packet.get('id')} chaqiruvi xato qaytardi (packet bajarilgan deb belgilanmadi; muddati ichida "
+                    f"qayta urinish mumkin). Xatoni foydalanuvchiga ko'rsating, taxmin qilmang.")
+        return {"packet": str(path), "ok": ok, "note": note}
+    return None
+
+
+def post_hook_output(result: dict | None) -> dict | None:
+    if not result:
+        return None
+    return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": result["note"]}}
+
+
+def _num_eq(a, b) -> bool:
+    try:
+        fa, fb = float(a), float(b)
+    except (TypeError, ValueError):
+        return str(a).strip().upper() == str(b).strip().upper()
+    return math.isclose(fa, fb, rel_tol=1e-9, abs_tol=1e-9)
+
+
+def verify_packet(packet: dict, observed: dict) -> dict:
+    exp = packet.get("expected_post_state") or {}
+    mismatches = []
+    for k, v in exp.items():
+        if k not in observed:
+            mismatches.append({"field": k, "expected": v, "observed": None})
+        elif not _num_eq(v, observed[k]):
+            mismatches.append({"field": k, "expected": v, "observed": observed[k]})
+    return {"ok": not mismatches, "mismatches": mismatches, "checked": sorted(exp)}
+
+
+def build_v2(spec: dict, client: str, now: dt.datetime, ttl_hours: float = PACKET_TTL_HOURS) -> dict:
+    tool, args = (spec.get("call") or {}).get("tool"), (spec.get("call") or {}).get("args")
+    h = call_sha256(str(tool or ""), args) if tool else ""
+    pid = f"{now.strftime('%Y%m%d-%H%M%S')}-{h[:6] or 'nocall'}"
+    packet = {
+        "schema": V2, "id": pid, "client": client, "created_at": now.isoformat(),
+        "expires_at": (now + dt.timedelta(hours=min(float(ttl_hours), PACKET_TTL_HOURS))).isoformat(),
+        "change_type": spec.get("change_type"), "reason": spec.get("reason"),
+        "evidence": spec.get("evidence"), "entity": spec.get("entity") or {},
+        "pre_state": spec.get("pre_state"), "call": {"tool": base_tool_name(str(tool or "")), "args": args},
+        "call_sha256": call_sha256(base_tool_name(str(tool or "")), args) if tool else "",
+        "expected_post_state": spec.get("expected_post_state"), "rollback": spec.get("rollback"),
+        "approval": {"approved_by_user": False},
+    }
+    if spec.get("max_daily_cap") is not None:
+        packet["max_daily_cap"] = spec["max_daily_cap"]
+    if spec.get("synthetic") is True:
+        packet["synthetic"] = True
+    return packet
+
+
+def rollback_spec(packet: dict) -> dict:
+    rb = packet.get("rollback") or {}
+    if not rb.get("tool") or not isinstance(rb.get("args"), dict):
+        raise ValueError("rollback {tool, args} yo'q: qaytarish chaqiruvini qo'lda tuzing")
+    pre = packet.get("pre_state") or {}
+    post = packet.get("expected_post_state") or {}
+    return {
+        "change_type": packet.get("change_type"), "reason": f"rollback of {packet.get('id')}",
+        "evidence": {"label": "MEASURED_ACCOUNT_DATA", "source": f"changes/{packet.get('id')}.json"},
+        "entity": packet.get("entity"), "pre_state": post or None,
+        "call": {"tool": rb["tool"], "args": rb["args"]},
+        "expected_post_state": {k: pre[k] for k in post if k in pre} or None,
+        "rollback": packet.get("call"), "synthetic": packet.get("synthetic") is True,
+    }
 
 
 def hook_output(result: dict) -> dict | None:

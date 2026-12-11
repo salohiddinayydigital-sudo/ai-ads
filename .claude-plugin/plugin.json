@@ -54,6 +54,12 @@
       "title": "Default market pack",
       "default": "global",
       "description": "Default market pack (global is market-agnostic; uz/us/eu/uk/mena/latam/sea/in load regional funnels, BNPL, currency, and regulations)"
+    },
+    "live_execution": {
+      "type": "string",
+      "title": "Live account execution",
+      "default": "off",
+      "description": "off = Tyrion only drafts change packets (default). approve = an approved change-packet.v2 may be executed through the official Meta Ads MCP: exact-call hash, +20%/day budget cap per entity, max changes per day, no deletes, audit log in clients/<slug>/changes/log.jsonl; Claude Code still asks before every write."
     }
   },
   "suggestedPrompts": [

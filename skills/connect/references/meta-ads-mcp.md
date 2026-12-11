@@ -26,6 +26,18 @@ Nomlar sessiyada kuzatilgan; yozish asboblarining rasmiy ro'yxati (2026-11-19, h
 3. Foydalanuvchi packet'ni ko'rib `approved_by_user: true` qiladi; packet 24 soatdan eski bo'lmasligi va entity mos kelishi kerak.
 4. PreToolUse hook (`strict` profilda `deny`, `standard` da `ask`) packet'siz yozishni to'xtatadi ([[40-xavfsizlik-va-hisob]]).
 
+## Tasdiq bilan ijro (v9, opt-in: `live_execution=approve`)
+
+Default `off`: Tyrion faqat packet qoralamasini beradi, o'zgarishni foydalanuvchi Ads Manager'da qiladi. `approve` rejimida:
+
+1. **Holatni o'qing:** `ads_get_ad_entities` (`status`, `effective_status`, `daily_budget` …) — bu `pre_state`.
+2. **Qoralama:** `tyrion_run spend-guard live draft --client <slug> --spec '<json>'` — spec: `change_type`, `reason`, `evidence{label,source}`, `entity{id,level,name}`, `pre_state`, `call{tool,args}` (MCP'ga yuboriladigan aniq argumentlar; `fields` JSON matn), `expected_post_state`, `rollback{tool,args}`. Byudjet minimal birlikda (`currency_offset`), qadam ≤ +20%.
+3. **Ko'rsating va so'rang:** chiqqan `summary` ni foydalanuvchiga ko'rsating; u rozi bo'lsa `tyrion_run spend-guard live approve --packet <fayl> --user-reply "<so'zma-so'z javob>"`.
+4. **Bajaring:** MCP asbobini **aynan** `call.tool` + `call.args` bilan chaqiring (meta-maydonlar — `client_conversation_id`, `advertiser_request` … — xeshga kirmaydi). Hook `ask` qaytaradi: Claude Code baribir so'raydi.
+5. **Tekshiring:** `ads_get_ad_entities` bilan qayta o'qing → `tyrion_run spend-guard live verify --packet <fayl> --observed '<json>'`. Kerak bo'lsa `live rollback-draft` (yangi tasdiq talab qiladi).
+
+Har doim rad etiladi: `ads_delete_*`, `status: DELETED/ARCHIVED`, `discard_draft_changes`, tasdiqsiz yoki o'zgartirilgan chaqiruv, muddati o'tgan (24 soat) yoki bajarilgan packet, kuniga `max_changes_per_day` (10) dan ortiq o'zgarish, bir entity byudjeti kuniga jami +20% dan ortiq. Jurnal: `clients/<slug>/changes/log.jsonl`. Holat: `tyrion_run spend-guard live status`.
+
 ## Dalil yorliqlari
 
 - Hisob ma'lumoti: `MEASURED_ACCOUNT_DATA`.

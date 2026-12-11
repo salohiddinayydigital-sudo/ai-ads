@@ -17,6 +17,7 @@ Commands:
   python3 tools\\spend-guard.py packet path/to/change-packet.md
   python3 tools\\spend-guard.py copy --platform telegram --text "Matn..."
   python3 tools\\spend-guard.py tracking --event-id "evt_123" --has-pixel --has-capi
+  python3 tools\\spend-guard.py live status|draft|approve|verify|rollback-draft …   (change-packet.v2, opt-in)
 """
 
 from __future__ import annotations
@@ -297,6 +298,149 @@ def check_tracking_setup(
     }
 
 
+# --------------------------------------------------------------------------- live execution CLI (change-packet.v2)
+def _load_json_arg(value: str, what: str):
+    """JSON text, or a path to a JSON file."""
+    text = value
+    p = Path(value)
+    if len(value) < 260 and not value.lstrip().startswith(("{", "[")) and p.is_file():
+        text = p.read_text(encoding="utf-8-sig")
+    try:
+        return json.loads(text)
+    except ValueError as exc:
+        raise ValueError(f"{what}: JSON o'qib bo'lmadi ({exc})") from None
+
+
+def _load_packet(path: Path) -> dict:
+    if not path.is_file():
+        raise ValueError(f"packet topilmadi: {path}")
+    doc = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(doc, dict) or doc.get("schema") != "change-packet.v2":
+        raise ValueError("bu change-packet.v2 emas")
+    return doc
+
+
+def _human(packet: dict) -> str:
+    ent = packet.get("entity") or {}
+    pre, post = packet.get("pre_state") or {}, packet.get("expected_post_state") or {}
+    rb = packet.get("rollback") or {}
+    lines = [f"Packet {packet.get('id')} ({packet.get('client')}) — {packet.get('change_type')}",
+             f"  Obyekt: {ent.get('level', '')} {ent.get('name', '')} [{ent.get('id', 'yangi')}]",
+             f"  Sabab: {packet.get('reason')} · dalil: {(packet.get('evidence') or {}).get('label')}"]
+    for k, v in post.items():
+        lines.append(f"  {k}: {pre.get(k, '—')} → {v}")
+    lines.append(f"  Chaqiruv: {(packet.get('call') or {}).get('tool')} · sha256 {str(packet.get('call_sha256'))[:12]}…")
+    lines.append(f"  Rollback: {rb.get('tool') or rb.get('note')}")
+    lines.append(f"  Muddati: {packet.get('expires_at')}")
+    return "\n".join(lines)
+
+
+def cmd_live(args: argparse.Namespace) -> int:
+    import datetime as _dt
+    import spend_gate as sg  # noqa: PLC0415
+
+    now = _dt.datetime.now(_dt.timezone.utc)
+    mode, source = sg.live_mode()
+    out: dict = {"live_execution": mode, "mode_source": source}
+    try:
+        if args.live_cmd == "status":
+            root = Path(args.clients_dir) if args.clients_dir else tcore.clients_root()
+            out["limits"] = sg.live_limits()
+            clients = []
+            for cdir in sorted(p for p in root.glob("*") if (p / "changes").is_dir()):
+                if args.client and cdir.name != tcore.safe_slug(args.client):
+                    continue
+                pending, drafts = [], []
+                for f in sorted((cdir / "changes").glob("*.json")):
+                    try:
+                        pk = json.loads(f.read_text(encoding="utf-8"))
+                    except (OSError, ValueError):
+                        continue
+                    if not isinstance(pk, dict) or pk.get("schema") != sg.V2 or sg.is_executed(pk) or sg.validate_v2(pk, now):
+                        continue
+                    (drafts if sg.approval_errors(pk) else pending).append(pk.get("id"))
+                clients.append({"client": cdir.name, "executed_today": len(sg.executed_today(cdir, now)),
+                                "approved_waiting": pending, "drafts": drafts})
+            out["clients"] = clients
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+            return tcore.EXIT_OK
+        if args.live_cmd in ("draft", "rollback-draft"):
+            if args.live_cmd == "draft":
+                spec = _load_json_arg(args.spec, "--spec")
+                if not isinstance(spec, dict):
+                    raise ValueError("--spec JSON obyekt bo'lishi kerak")
+                client = tcore.safe_slug(args.client)
+            else:
+                src = _load_packet(Path(args.packet))
+                if not sg.is_executed(src):
+                    raise ValueError("faqat bajarilgan packet uchun rollback tuziladi")
+                spec = sg.rollback_spec(src)
+                client = tcore.safe_slug(str(src.get("client") or "unknown"))
+            packet = sg.build_v2(spec, client, now, args.ttl_hours)
+            errs = sg.validate_v2(packet, now)
+            if errs:
+                out.update({"written": None, "errors": errs})
+                print(json.dumps(out, ensure_ascii=False, indent=2))
+                return tcore.EXIT_VALIDATION
+            root = Path(args.clients_dir) if args.clients_dir else tcore.clients_root()
+            target = root / client / "changes" / f"{packet['id']}.json"
+            if target.exists():
+                raise ValueError(f"packet allaqachon bor: {target}")
+            tcore.atomic_write_json(target, packet)
+            out.update({"written": target.as_posix(), "packet_id": packet["id"], "call_sha256": packet["call_sha256"],
+                        "summary": _human(packet),
+                        "next": "Xulosani foydalanuvchiga ko'rsating; u rozi bo'lsa so'zma-so'z javobi bilan `spend-guard live approve`."})
+            if mode != "approve":
+                out["note"] = "live_execution=off: packet faqat qoralama; ijro uchun foydalanuvchi rejimni 'approve' ga o'tkazishi kerak."
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+            return tcore.EXIT_OK
+        path = Path(args.packet)
+        packet = _load_packet(path)
+        if args.live_cmd == "approve":
+            if mode != "approve":
+                out["errors"] = ["live_execution=off — tasdiqlash o'chirilgan. Yoqish: plagin sozlamasi live_execution=approve "
+                                 "yoki <loyiha>/.tyrion/config.json {\"live_execution\": \"approve\"}."]
+                print(json.dumps(out, ensure_ascii=False, indent=2))
+                return tcore.EXIT_GATE_BLOCKED
+            errs = sg.validate_v2(packet, now)
+            if sg.is_executed(packet):
+                errs.append("packet allaqachon bajarilgan")
+            if not args.user_reply.strip():
+                errs.append("--user-reply bo'sh: foydalanuvchining so'zma-so'z javobini yozing")
+            if errs:
+                out["errors"] = errs
+                print(json.dumps(out, ensure_ascii=False, indent=2))
+                return tcore.EXIT_GATE_BLOCKED
+            packet["approval"] = {"approved_by_user": True, "approved_at": now.isoformat(),
+                                  "approved_call_sha256": sg.call_sha256(*sg._call(packet)),
+                                  "user_reply": args.user_reply.strip()[:500]}
+            tcore.atomic_write_json(path, packet)
+            out.update({"approved": packet["id"], "call": packet["call"],
+                        "next": "Endi MCP asbobini AYNAN shu call.tool va call.args bilan chaqiring; Claude Code yana so'raydi."})
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+            return tcore.EXIT_OK
+        if args.live_cmd == "verify":
+            observed = _load_json_arg(args.observed, "--observed")
+            if not isinstance(observed, dict):
+                raise ValueError("--observed JSON obyekt bo'lishi kerak")
+            if not sg.is_executed(packet):
+                raise ValueError("packet hali bajarilmagan")
+            res = sg.verify_packet(packet, observed)
+            packet["verification"] = {"verified_at": now.isoformat(), **res}
+            tcore.atomic_write_json(path, packet)
+            sg.append_ledger(path.parent.parent, {"ts": now.isoformat(), "event": "verified", "packet": packet.get("id"),
+                                                  "client": packet.get("client"), "ok": res["ok"],
+                                                  "entity": str((packet.get("entity") or {}).get("id") or "")})
+            out.update(res)
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+            return tcore.EXIT_OK if res["ok"] else tcore.EXIT_GATE_BLOCKED
+    except (ValueError, OSError) as exc:
+        out["error"] = str(exc)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return tcore.EXIT_VALIDATION
+    return tcore.EXIT_VALIDATION
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Tyrion Spend-Guard — Xavfsizlik va Hisob O'zgarishi Nazoratchisi")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -331,7 +475,30 @@ def main() -> int:
     p_track.add_argument("--emq", type=str, default=None, help="EMQ ball (0-10)")
     p_track.add_argument("--json", action="store_true", help="JSON formatida chiqarish")
 
+    p_live = subparsers.add_parser("live", help="Jonli ijro (change-packet.v2): draft|approve|verify|status|rollback-draft")
+    live_sub = p_live.add_subparsers(dest="live_cmd", required=True)
+    l_draft = live_sub.add_parser("draft", help="spec JSON dan change-packet.v2 qoralamasi (tasdiqsiz)")
+    l_draft.add_argument("--client", required=True)
+    l_draft.add_argument("--spec", required=True, help="JSON matn yoki fayl: change_type, reason, evidence, entity, pre_state, call{tool,args}, expected_post_state, rollback")
+    l_draft.add_argument("--ttl-hours", type=float, default=24.0)
+    l_draft.add_argument("--clients-dir", default=None)
+    l_appr = live_sub.add_parser("approve", help="foydalanuvchi roziligini packetga yozish (faqat live_execution=approve)")
+    l_appr.add_argument("--packet", required=True)
+    l_appr.add_argument("--user-reply", required=True, help="foydalanuvchining chatdagi so'zma-so'z javobi")
+    l_ver = live_sub.add_parser("verify", help="bajarilgandan keyin o'qilgan holatni expected_post_state bilan solishtirish")
+    l_ver.add_argument("--packet", required=True)
+    l_ver.add_argument("--observed", required=True, help="ads_get_ad_entities dan o'qilgan maydonlar (JSON matn yoki fayl)")
+    l_stat = live_sub.add_parser("status", help="rejim, limitlar, bugungi o'zgarishlar va kutayotgan packetlar")
+    l_stat.add_argument("--client", default=None)
+    l_stat.add_argument("--clients-dir", default=None)
+    l_rb = live_sub.add_parser("rollback-draft", help="bajarilgan packet uchun teskari packet qoralamasi")
+    l_rb.add_argument("--packet", required=True)
+    l_rb.add_argument("--ttl-hours", type=float, default=24.0)
+    l_rb.add_argument("--clients-dir", default=None)
+
     args = parser.parse_args()
+    if args.command == "live":
+        return cmd_live(args)
 
     res: dict = {}
     if args.command == "budget":
