@@ -17,7 +17,12 @@ Vazifa: **$ARGUMENTS**
 
 ## Ijro
 
-1. Raqamlar: `tyrion_run normalize` → `tyrion_run pulse` (yoki MCP snapshot).
+1. Raqamlar (read-only, jonli hisobga yozilmaydi):
+   - **Meta MCP ulangan bo'lsa:** `ads_get_ad_entities` — `level: "ad"` (yoki `adset`), `time_increment: "1"`, `date_preset: "last_28d"`, maydonlar: `amount_spent, impressions, reach, frequency, clicks, link_click, lead, results, omni_purchase, omni_purchase_values, effective_status`. `pagination.next_cursor` bo'sh bo'lmaguncha keyingi sahifalarni ham oling.
+   - Xom javobni o'zgartirmasdan `clients/<slug>/data/raw/<YYYY-MM-DD>-meta_mcp.json` ga saqlang (bir nechta sahifa bo'lsa — ro'yxat sifatida).
+   - `tyrion_run normalize meta_mcp --input clients/<slug>/data/raw/<fayl>.json --out clients/<slug>/data/metrics.v1.json --level ad --currency <KOD> --account-id <act_id> --merge` (`--merge` tarixni saqlaydi; `pagination_incomplete: true` chiqsa — sahifalar to'liq emas, xulosa qilmang).
+   - MCP yo'q bo'lsa: eksport fayl → `tyrion_run normalize generic_csv …`.
+   - `tyrion_run pulse run --client <slug> --format md` (drift, charchoq, tracking, pacing) va `tyrion_run ad-export-analyzer analyze --metrics clients/<slug>/data/metrics.v1.json --target-cpa <X> --currency <KOD> --days 7 --json` (har entity uchun KILL/HOLD/SCALE; ertalab 1/3/7 kun).
 2. Har entity: spend vs minimal chegara (< 1.5 × maqsadli CPA → HOLD), keyin daraxt bo'yicha qaror.
 3. Hisob: `tyrion_run calculator` / `tyrion_breakdown_effect` (segment kesishdan oldin).
 4. Harakat chiptalari: `tyrion_run spend-guard` draft; jonli o'zgarish faqat tasdiqdan keyin.

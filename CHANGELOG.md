@@ -20,7 +20,10 @@ Maqsad: Tyrion operatorning kundalik ish quroli bo'lsin — istalgan papkada ish
 - Hook launcher Python'ni ishonchli topadi: `TYRION_PYTHON` → Windows'da `py -3` birinchi; versiya ≥ 3.10 tekshiriladi; tanlov 24 soat keshlanadi, interpreter yo'qolsa qayta qidiriladi. Har prompt ~0,9 s → ~0,5 s (jim holat ~0,27 s); marketingga aloqasiz prompt router va katalogni umuman yuklamaydi. `doctor` interpreter yo'lini ko'rsatadi.
 - Route hook doirasi: plagin boshqa loyihada o'rnatilgan bo'lsa, kod/plagin haqidagi gaplarda jim turadi va kamida bitta reklama so'zini talab qiladi (`ai-ads` kabi nomlar sanalmaydi); Tyrion ish papkasida (`.tyrion/`, `clients/`, repo) router o'zi hal qiladi.
 - `/learn` (instincts) plagin rejimida saboqlarni `<loyiha>/.tyrion/instincts.json` va `.tyrion/MEMORY.md` ga yozadi; plagin bilan kelgan saboqlar ham ko'rinadi. SessionStart loyiha xotirasini eslatadi; graf eskiligi xabari faqat maintainer uchun.
-- Testlar: `tests/test_route_hook.py`, `tests/test_tyrion_run.py`, `tests/test_hook_runtime.py`, router/til testlari, `pyproject` versiya testi.
+- Jonli Meta o'qish yo'li: `normalize meta_mcp` rasmiy Meta Ads MCP `ads_get_ad_entities` javobini o'qiydi (`amount_spent`, `link_click`, `lead`, `omni_purchase(_values)`, `results`; `{"values":[…attribution_windows]}` dan `default` oyna; `ad_entities` o'rami, sahifalar ro'yxati, MCP `content[].text` o'rami). Level noma'lum bo'lsa taxmin qilinmaydi (`--level` so'raladi); `next_cursor` qolsa `pagination_incomplete: true`. Eski Graph-shakl snapshotlar o'qilaveradi. Maydonlar nomi asbob katalogidan; jonli javob o'rami hali haqiqiy snapshot bilan tekshirilmagan (`source_status: unverified`).
+- `normalize --merge`: kunlik tortishlar tarixga qo'shiladi (bir xil sana+entity yangilanadi). `ad-export-analyzer analyze --days N`: ertalabki triage uchun faqat oxirgi N kun.
+- `/morning-triage` va `daily-optimizer`: MCP snapshot → `clients/<slug>/data/raw/` → `normalize meta_mcp --merge` → `pulse run` + `ad-export-analyzer --days 7` zanjiri hujjatlashtirildi va uchidan-uchigacha test qilindi (sintetik ma'lumot, jonli hisobga tegilmadi).
+- Testlar: `tests/test_route_hook.py`, `tests/test_tyrion_run.py`, `tests/test_hook_runtime.py`, `tests/test_meta_mcp_triage.py`, router/til testlari, `pyproject` versiya testi.
 
 ## [Unreleased] — Router audit
 

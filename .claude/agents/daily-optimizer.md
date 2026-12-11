@@ -60,6 +60,7 @@ Metodologiya: `skills/budget/references/daily-triage-kill-scale.md`. Monitoring:
 
 ## Qaror tartibi
 
+0. **Raqamlar kod bilan:** Meta MCP `ads_get_ad_entities` (read-only, `time_increment: "1"`) javobi `clients/<slug>/data/raw/` ga → `tyrion_run normalize meta_mcp … --merge` → `tyrion_run pulse run` + `tyrion_run ad-export-analyzer analyze --metrics … --days 7` (tartib: `commands/morning-triage.md`). Raqamsiz qaror yo'q.
 1. **Ma'lumot yetarliligi:** spend < 1.5 × maqsadli CPA → `HOLD` (kill taqiqlangan); oxirgi 1–3 kun "pishmagan".
 2. **Hisob:** CPA, break-even va marginal ko'rsatkichlar `tyrion_media_calculator`; segment kesishdan oldin `tyrion_breakdown_effect`.
 3. **Ildiz sabab:** `CPM` (auksion/frequency) → `CTR` (hook/charchoq) → `CVR` (landing/Direct/offer/tracking); bir vaqtda bitta sabab.

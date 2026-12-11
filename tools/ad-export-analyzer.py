@@ -325,6 +325,18 @@ def _load_metrics_rows(path: str | Path) -> list[dict]:
         raise ValueError(str(exc)) from exc
 
 
+def last_days(rows: list[dict], days: int) -> tuple[list[dict], dict]:
+    """Keep the last `days` calendar days of metrics.v1 rows, counted back from the newest date in the file."""
+    dates = sorted({str(r.get("date")) for r in rows if r.get("date")})
+    if not dates:
+        return rows, {}
+    import datetime as _dt
+    end = _dt.date.fromisoformat(dates[-1])
+    start = end - _dt.timedelta(days=days - 1)
+    kept = [r for r in rows if r.get("date") and start <= _dt.date.fromisoformat(str(r["date"])) <= end]
+    return kept, {"days": days, "since": str(start), "until": str(end), "rows": len(kept)}
+
+
 def metrics_to_raw_rows(rows: list[dict]) -> list[dict]:
     """metrics.v1 qatorlarini (sana x entity) entity bo'yicha jamlab, eksport-ko'rinishidagi xom qatorlarga aylantiradi."""
     agg: dict[tuple, dict] = {}
@@ -585,6 +597,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Tahlil qilinadigan asosiy konversiya oilasi (turli maqsaddagi kampaniyalar aralashib ketmasligi uchun)",
     )
     p_an.add_argument("--currency", default="USD", help="Standart valyuta kodi (agar faylda account_currency bo'lmasa)")
+    p_an.add_argument("--days", type=int, default=None,
+                      help="--metrics bilan: faqat oxirgi N kun (fayldagi eng yangi sanadan sanaladi), masalan ertalabki triage uchun 1/3/7")
     p_an.add_argument("--json", action="store_true")
 
     p_bd = sub.add_parser("breakdown-effect", help="Meta Ads 'Breakdown Effect' (Marginal vs Average CPA) tekshiruvi")
@@ -601,8 +615,15 @@ def main(argv: list[str] | None = None) -> int:
         if not args.file and not args.metrics:
             print("Xato: --file yoki --metrics kerak", file=sys.stderr)
             return tcore.EXIT_VALIDATION
+        if args.days is not None and (args.days < 1 or not args.metrics):
+            print("Xato: --days faqat --metrics bilan va >= 1 bo'lishi kerak", file=sys.stderr)
+            return tcore.EXIT_VALIDATION
         try:
-            override = metrics_to_raw_rows(_load_metrics_rows(args.metrics)) if args.metrics else None
+            window: dict = {}
+            mrows = _load_metrics_rows(args.metrics) if args.metrics else None
+            if mrows is not None and args.days:
+                mrows, window = last_days(mrows, args.days)
+            override = metrics_to_raw_rows(mrows) if mrows is not None else None
             res = analyze_export(
                 Path(args.file) if args.file else None,
                 raw_rows_override=override,
@@ -614,6 +635,8 @@ def main(argv: list[str] | None = None) -> int:
         except (FileNotFoundError, ExportFormatError, ValueError, OSError) as exc:
             print(f"Xato: {exc}", file=sys.stderr)
             return tcore.EXIT_VALIDATION
+        if window:
+            res["window"] = window
     elif args.command == "breakdown-effect":
         res = analyze_breakdown_effect(
             args.seg_a_name, args.seg_a_spend, args.seg_a_conv,
