@@ -4,7 +4,7 @@ description: "Use this agent for strategy: positioning and ICP, offers, launch/g
 role: Strategist (positioning, launch, ideas)
 model: sonnet
 maxTurns: 28
-tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_meta_audience, mcp__plugin_tyrion_tyrion-core__tyrion_media_calculator, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_meta_audience, mcp__plugin_tyrion_tyrion-core__tyrion_media_calculator, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "positioning"
 - "strategy"

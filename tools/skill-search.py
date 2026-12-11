@@ -80,7 +80,7 @@ def _progressive_slice(text: str, max_bytes: int = 3600) -> str:
     clipped = encoded[: max_bytes - 120].decode("utf-8", errors="ignore")
     return clipped.rstrip() + "\n\n<!-- [Progressive Disclosure: full reference/extended sections available via --context-mode full] -->"
 
-DEFAULT_SESSION_CACHE_PATH = VAULT / "output" / ".cache" / "router_session_cache.json"
+DEFAULT_SESSION_CACHE_PATH = tcore.workspace_root() / "output" / ".cache" / "router_session_cache.json"  # opt-in (--persist-session-cache)
 
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---", re.DOTALL)
 WORD = re.compile(r"[a-zA-Z0-9а-яА-ЯёЁўқғҳЎҚҒҲʻʼ'\u0400-\u04FF\-]+", re.UNICODE)
@@ -1863,6 +1863,8 @@ def route_task(
         "references_to_load": references_to_load,
         "rules_to_load": rules_to_load,
         "tools_to_use": tools_to_use,
+        # How to start them from any folder: MCP tool `tyrion_run` {"tool": "<name>", "args": [...]}.
+        "tool_calls": [f"tyrion_run {Path(x).stem}" for x in tools_to_use if Path(x).stem not in ("tyrion-mcp-server",)],
         "caller_role": caller,
         "delegation_allowed": caller != "specialist",
         "execution_plan": exec_plan,
@@ -2560,7 +2562,7 @@ def cmd_brief(args: argparse.Namespace) -> int:
     scope = f" · agent: {args.agent}" if args.agent else ""
     print(f"Skill so'rovi: \"{args.query}\"{scope}")
     if not hits:
-        print("✗ mos skill topilmadi — universal router fallback ishlatilsin: `python3 tools/skill-search.py route \"...\"`")
+        print("✗ mos skill topilmadi — universal router fallback ishlatilsin: `tyrion_run skill-search route \"...\"`")
         return 1
     top_score, top = hits[0]
     print(f"Tanlandi: {top['name']}  (ball {int(top_score)})")

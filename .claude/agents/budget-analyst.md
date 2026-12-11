@@ -4,7 +4,7 @@ description: "Use this agent for budget math: break-even CPA/ROAS, MER, pacing, 
 role: Budget and Unit-Economics Analyst
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "budget"
 - "finance"

@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8: eski skill `reels-scripting` (v7.1) matni; tavsif: Write high-converting, ready-to-shoot 9:16 short-form video scripts for Instagram Reels, TikTok, YouTube Shorts, and Meta Video Ads (UGC, Founder Authority, iMessage/ChatGPT Reveal, Greenscreen, No-Yapping Split-Screen, Problem-Solution, and Reference Reel Adaptation) in Uzbek, Russian, English, or  -->
 
 # 🎬 Reels, TikTok & Meta Video Ad Scripting Engine (`reels-scripting`)
@@ -13,7 +15,7 @@ Generate ready-to-shoot, high-retention `9:16` vertical video scripts for **paid
 Always run the built-in zero-token video script generator first to scaffold the time-coded storyboard, 3-second hook variants, `720x1200` safe-zone overlays, and BNPL/offer anchors:
 
 ```bash
-python3 tools/creative-matrix.py video-script \
+tyrion_run creative-matrix video-script \
   --niche <ecom|edu|real-estate|medical|b2b|beauty|auto|local> \
   --product "<product_or_offer>" \
   --problem "<main_customer_pain>" \

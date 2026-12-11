@@ -4,7 +4,7 @@ description: "Use this agent for paid-ads competitive intelligence: dissect comp
 role: Paid Ads Competitive Intelligence and Counter-Angle Analyst
 model: sonnet
 maxTurns: 20
-tools: Read, Glob, Grep, WebSearch, WebFetch, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, WebSearch, WebFetch, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "competitor"
 - "creative"

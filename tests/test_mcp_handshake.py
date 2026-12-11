@@ -22,13 +22,13 @@ class McpHandshakeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as other_cwd:
             res = doctor.mcp_handshake(VAULT / ".mcp.json", "tyrion-core", env={"CLAUDE_PROJECT_DIR": str(VAULT)}, cwd=Path(other_cwd))
         self.assertTrue(res["ok"], res)
-        self.assertEqual(res["tool_count"], 10)
+        self.assertEqual(res["tool_count"], 11)
 
     def test_project_mode_cwd_only(self) -> None:
         """Hech qanday CLAUDE_* o'zgaruvchisiz, cwd = ombor ildizi."""
         res = doctor.mcp_handshake(VAULT / ".mcp.json", "tyrion-core", env={}, cwd=VAULT)
         self.assertTrue(res["ok"], res)
-        self.assertEqual(res["tool_count"], 10)
+        self.assertEqual(res["tool_count"], 11)
 
     def test_plugin_mode_with_plugin_root(self) -> None:
         with tempfile.TemporaryDirectory() as other_cwd:
@@ -37,7 +37,7 @@ class McpHandshakeTests(unittest.TestCase):
                 env={"CLAUDE_PLUGIN_ROOT": str(VAULT), "CLAUDE_PROJECT_DIR": other_cwd}, cwd=Path(other_cwd),
             )
         self.assertTrue(res["ok"], res)
-        self.assertEqual(res["tool_count"], 10)
+        self.assertEqual(res["tool_count"], 11)
 
     def test_broken_command_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

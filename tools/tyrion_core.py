@@ -212,6 +212,25 @@ def sanitize_url(url: str) -> str:
     return cleaned
 
 
+def workspace_root() -> Path:
+    """Folder that holds the operator's data (clients/, outputs/): never the plugin install directory.
+
+    Order: TYRION_WORKSPACE (set by the MCP launcher / tyrion_run) > CLAUDE_PROJECT_DIR (set by
+    Claude Code) > current directory. In plugin mode the plugin lives in a versioned cache folder
+    that is replaced on every update, so client state written there would be orphaned.
+    """
+    for var in ("TYRION_WORKSPACE", "CLAUDE_PROJECT_DIR"):
+        raw = os.environ.get(var, "").strip()
+        if raw and Path(raw).is_dir():
+            return Path(raw).resolve()
+    return Path.cwd().resolve()
+
+
+def clients_root() -> Path:
+    """Default root for per-client workspaces: <workspace>/clients."""
+    return workspace_root() / "clients"
+
+
 def validate_safe_path(target: Path, allowed_root: Path | None = None) -> Path:
     """Block escaping the allowed root via symlinks or `..` (path traversal)."""
     resolved = target.resolve()

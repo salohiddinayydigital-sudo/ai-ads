@@ -13,6 +13,8 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +27,22 @@ sys.path.insert(0, str(TOOLS))
 import tyrion_core as tcore  # noqa: E402
 
 SERVER_VERSION = (VAULT / "VERSION").read_text(encoding="utf-8").strip() if (VAULT / "VERSION").is_file() else "0.0.0"
+
+# Operator CLI tools that `tyrion_run` may start. Maintainer tools (catalog, skill-eval, install-hooks,
+# harness-export, brain-graph, vault-audit, token-budget) stay on the command line on purpose.
+RUNNABLE_TOOLS = (
+    "ad-export-analyzer", "adlib-mine", "brain-search", "calculator", "call-insights", "capi-utm-builder",
+    "client-workspace", "creative-analytics", "creative-matrix", "crm-bridge", "doctor", "experiments",
+    "instincts", "meta-audience", "meta-insights-sync", "meta-targeting-engine", "normalize", "pulse",
+    "report-html", "skill-search", "spend-guard", "tyrion", "tyrion-shield", "tyrion_workflows", "video-run",
+)
+# Runs that would send data out or rewrite the plugin itself: refused here, the operator runs them by hand.
+RUN_BLOCKED_FLAGS = {"crm-bridge": frozenset({"--confirm"})}
+RUN_BLOCKED_SUBCOMMANDS = {"tyrion": frozenset({"export", "eval", "mcp"})}
+RUN_MAX_ARGS = 64
+RUN_MAX_ARG_CHARS = 4000
+RUN_MAX_OUTPUT_CHARS = 60_000
+_ABS_PATH_RE = re.compile(r"^(?:[A-Za-z]:|[\\/])")
 
 MCP_TOOLS = [
     {
@@ -191,12 +209,103 @@ MCP_TOOLS = [
             "required": ["query"],
         },
     },
+    {
+        "name": "tyrion_run",
+        "description": (
+            "Run one of Tyrion's deterministic CLI tools by name, from any project folder: no python3/PATH or "
+            "plugin-path guessing. Tyrion docs write these calls as `tyrion_run <tool> <args...>`; for example "
+            "`tyrion_run pulse run --client demo --format md` means {\"tool\": \"pulse\", \"args\": [\"run\", \"--client\", "
+            "\"demo\", \"--format\", \"md\"]}. Runs in the current project: client data lives in ./clients, outputs in "
+            "./outputs, relative paths resolve there, and paths outside the project or the plugin are refused. "
+            "Read/analyze/draft only: runs that send data out or change an ad account (for example `crm-bridge send "
+            "--confirm`) are refused and stay with the operator. Returns exit_code plus parsed JSON (`result`) or text (`stdout`)."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tool": {"type": "string", "enum": list(RUNNABLE_TOOLS), "description": "Tool name without .py, e.g. pulse, normalize, experiments"},
+                "args": {"type": "array", "items": {"type": "string"}, "default": [], "description": "Command-line arguments, one item per token"},
+                "timeout_sec": {"type": "integer", "default": 120, "minimum": 5, "maximum": 600},
+            },
+            "required": ["tool"],
+        },
+    },
 ]
+
+
+def _check_run_arg(tool: str, arg: str, roots: tuple[Path, ...]) -> None:
+    if "\x00" in arg or len(arg) > RUN_MAX_ARG_CHARS:
+        raise ValueError("tyrion_run: argument contains a NUL byte or is too long")
+    flag = arg.split("=", 1)[0]
+    # argparse accepts unambiguous prefixes (`--conf` == `--confirm`), so block those too.
+    if flag.startswith("--") and len(flag) > 2 and any(b.startswith(flag) for b in RUN_BLOCKED_FLAGS.get(tool, ())):
+        raise PermissionError(f"tyrion_run: `{tool} {flag}` sends data out; the operator must run it by hand after approval")
+    value = arg.split("=", 1)[1] if arg.startswith("--") and "=" in arg else arg
+    parts = re.split(r"[\\/]", value)
+    if not (_ABS_PATH_RE.match(value) or ".." in parts):
+        return
+    resolved = (roots[0] / value).resolve()
+    for root in roots:
+        r = root.resolve()
+        if resolved == r or r in resolved.parents:
+            return
+    raise PermissionError(f"tyrion_run: path outside the project and the plugin is refused: {value}")
+
+
+def run_cli_tool(tool: str, args: Any, timeout_sec: Any = 120) -> dict[str, Any]:
+    """Run a whitelisted tools/<tool>.py with this server's interpreter, inside the operator's workspace."""
+    tool = str(tool or "").strip().removesuffix(".py")
+    if tool not in RUNNABLE_TOOLS:
+        raise ValueError(f"tyrion_run: unknown tool '{tool}'. Allowed: {', '.join(RUNNABLE_TOOLS)}")
+    if args is None:
+        args = []
+    if not isinstance(args, list) or not all(isinstance(a, (str, int, float)) and not isinstance(a, bool) for a in args):
+        raise ValueError("tyrion_run: 'args' must be a list of strings")
+    argv = [str(a) for a in args]
+    if len(argv) > RUN_MAX_ARGS:
+        raise ValueError(f"tyrion_run: at most {RUN_MAX_ARGS} arguments")
+    if argv and argv[0] in RUN_BLOCKED_SUBCOMMANDS.get(tool, ()):
+        raise PermissionError(f"tyrion_run: `{tool} {argv[0]}` is a maintainer command; run it from a repo checkout")
+    workspace = tcore.workspace_root()
+    for a in argv:
+        _check_run_arg(tool, a, (workspace, VAULT))
+    timeout = tcore.safe_int(timeout_sec, default=120, min_val=5, max_val=600, field_name="timeout_sec")
+    env = {**os.environ, "TYRION_WORKSPACE": str(workspace), "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+    cmd = [sys.executable, str(TOOLS / f"{tool}.py"), *argv]
+    out: dict[str, Any] = {"tool": tool, "args": argv, "cwd": str(workspace)}
+    try:
+        proc = subprocess.run(cmd, cwd=str(workspace), env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace", timeout=timeout)
+    except subprocess.TimeoutExpired:
+        out.update(exit_code=None, timed_out=True, error=f"no result after {timeout}s")
+        return out
+    stdout = tcore.redact_secrets(proc.stdout or "")
+    stderr = tcore.redact_secrets(proc.stderr or "")
+    out["exit_code"] = proc.returncode
+    parsed: Any = None
+    stripped = stdout.strip()
+    if stripped[:1] in ("{", "[") and len(stripped) <= RUN_MAX_OUTPUT_CHARS:
+        try:
+            parsed = json.loads(stripped)
+        except ValueError:
+            parsed = None
+    if parsed is not None:
+        out["result"] = parsed
+    else:
+        out["stdout"] = stdout[:RUN_MAX_OUTPUT_CHARS]
+        if len(stdout) > RUN_MAX_OUTPUT_CHARS:
+            out["stdout_truncated"] = len(stdout) - RUN_MAX_OUTPUT_CHARS
+    if stderr.strip():
+        out["stderr"] = stderr[-8000:]
+    return out
 
 
 def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(args, dict):
         raise ValueError("Tool arguments must be a JSON object")
+
+    if name == "tyrion_run":
+        return run_cli_tool(args.get("tool", ""), args.get("args", []), args.get("timeout_sec", 120))
 
     if name == "tyrion_universal_router":
         ss = importlib.import_module("skill-search")
@@ -435,7 +544,7 @@ def handle_request(req: Any) -> dict[str, Any] | None:
                 "id": req_id,
                 "result": {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)}]},
             }
-        except (ValueError, KeyError, TypeError) as exc:
+        except (ValueError, KeyError, TypeError, PermissionError) as exc:
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
@@ -453,6 +562,7 @@ def handle_request(req: Any) -> dict[str, Any] | None:
 
 
 def process_raw_line(raw_line: str) -> dict[str, Any] | None:
+    raw_line = raw_line.lstrip("﻿")  # some Windows shells prefix the first line with a UTF-8 BOM
     if len(raw_line.encode("utf-8", errors="replace")) > tcore.MAX_RPC_LINE_BYTES:
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Payload exceeds 1 MB limit"}}
     try:

@@ -29,6 +29,8 @@ output_contract: "Structured deliverable with evidence labels, assumptions, tool
 
 # tyrion — dirijyor (yagona kirish nuqtasi)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 You are the **only orchestrator**. Specialist agents do bounded work and return results; specialist skills carry domain rules. The user never names an agent, skill, command or tool: you derive them. Start immediately when the request is clear; ask only for inputs the task cannot proceed without.
 
 ## 0. Boundaries (anti-recursion, hard rules)
@@ -46,7 +48,7 @@ Detect: language (reply in it; default Uzbek Latin), market (default `uz` for UZ
 ## 2. Route (deterministic, 0 tokens)
 
 ```bash
-python3 tools/skill-search.py route "<user request verbatim>" --context-mode manifest --json
+tyrion_run skill-search route "<user request verbatim>" --context-mode manifest --json
 ```
 (MCP equivalent: `tyrion_universal_router` with `context_mode: "manifest"`.) Read from the JSON:
 
@@ -64,7 +66,7 @@ Finding is not reading. Discovery gives you names; the instructions come only fr
 
 - `Read` in full: every path in `loaded_context.read_in_full_before_claiming` (router slices are marked `truncated`), the primary agent charter, and `rules/00-manba.md` + `rules/10-til-va-uslub.md`.
 - Per stage, immediately before it starts: that stage's `SKILL.md`, the 1-2 references it points to, and the agent charter (needed only for the fallback; a native sub-agent reads its own).
-- Never bulk-load `skills/`, `wiki/` or `references/`. For knowledge questions use `python3 tools/brain-search.py search "<topic>"` and open the top 1-2 notes.
+- Never bulk-load `skills/`, `wiki/` or `references/`. For knowledge questions use `tyrion_run brain-search search "<topic>"` and open the top 1-2 notes.
 - Ask the user only if a `ask_only_if_missing` item blocks the *first* stage; otherwise proceed with explicit labelled assumptions and list them in the deliverable. Max 3 questions, in one message.
 
 ## 4. Announce the plan (one line)
@@ -130,7 +132,7 @@ Read `MEMORY.md` at the start (language, market, active hypotheses). Record a le
 
 
 ## Qoida: MCP → snapshot → kod
-Model MCP o'qish asboblarini chaqiradi, xom javobni `clients/<slug>/data/raw/<YYYY-MM-DD>-<source>.json` ga saqlaydi, `python3 tools/normalize.py` dan o'tkazadi, so'ng tahlil asboblarini (`pulse`, `ad-export-analyzer`, `calculator`) ishga tushiradi. KPI hech qachon "xayolda" hisoblanmaydi. Jonli hisobga yozish asboblari faqat tasdiqlangan change packet bilan (Spend-Guard hook).
+Model MCP o'qish asboblarini chaqiradi, xom javobni `clients/<slug>/data/raw/<YYYY-MM-DD>-<source>.json` ga saqlaydi, `tyrion_run normalize` dan o'tkazadi, so'ng tahlil asboblarini (`pulse`, `ad-export-analyzer`, `calculator`) ishga tushiradi. KPI hech qachon "xayolda" hisoblanmaydi. Jonli hisobga yozish asboblari faqat tasdiqlangan change packet bilan (Spend-Guard hook).
 
 ## Qoida: client state
-Workflow boshida mijoz holati o'qiladi (`python3 tools/client-workspace.py state get --client <slug>`), oxirida yangilanadi (`state set`, `decision add`).
+Workflow boshida mijoz holati o'qiladi (`tyrion_run client-workspace state get --client <slug>`), oxirida yangilanadi (`state set`, `decision add`).

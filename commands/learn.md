@@ -6,6 +6,8 @@ argument-hint: [list | add | promote <id>]
 
 # /learn — Uzluksiz O'rganish va Instinktlar (ECC Continuous Learning)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Vazifa: **$ARGUMENTS**
 
 ## Nima qiladi
@@ -16,13 +18,13 @@ Kampaniya auditi, A/B sinov, kreativ sprint yoki texnik nosozlikdan olingan tasd
 
 ```powershell
 # Mavjud instinktlarni ko'rish
-python3 tools/instincts.py list
+tyrion_run instincts list
 
 # Yangi instinkt qo'shish (confidence 1..5)
-python3 tools/instincts.py add --id <slug> --domain <meta|google|telegram|kreativ|tracking|tizim> --trigger "<qachon>" --action "<nima qilinadi>" --evidence "<manba>" --confidence 4
+tyrion_run instincts add --id <slug> --domain <meta|google|telegram|kreativ|tracking|tizim> --trigger "<qachon>" --action "<nima qilinadi>" --evidence "<manba>" --confidence 4
 
 # Yuqori ishonchli (>=4) instinktni memory.md §6 ga ko'tarish
-python3 tools/instincts.py promote <id>
+tyrion_run instincts promote <id>
 ```
 
 ## Qoidalar

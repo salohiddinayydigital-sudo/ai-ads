@@ -4,7 +4,7 @@ description: "Use this agent after an ad is rejected or an ad account/BM is rest
 role: Ad Rejection, Account Restriction Recovery and White-Hat Infrastructure Specialist
 model: sonnet
 maxTurns: 18
-tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "policy"
 - "recovery"

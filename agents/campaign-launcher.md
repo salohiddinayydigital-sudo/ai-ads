@@ -4,7 +4,7 @@ description: "Use this agent to turn strategy, audiences, creatives and tracking
 role: Media-Buying Campaign Architecture and Pre-Launch Specialist
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_media_calculator, mcp__plugin_tyrion_tyrion-core__tyrion_meta_audience, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_media_calculator, mcp__plugin_tyrion_tyrion-core__tyrion_meta_audience, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "launch"
 - "campaign-structure"

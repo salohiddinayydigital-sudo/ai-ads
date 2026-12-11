@@ -4,7 +4,7 @@ description: "Use this agent to design or verify Meta audiences: layers, exclusi
 role: Meta Audience Architect
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, Bash, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_meta_audience, mcp__plugin_tyrion_tyrion-core__tyrion_meta_detailed_targeting, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, Bash, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_meta_audience, mcp__plugin_tyrion_tyrion-core__tyrion_meta_detailed_targeting, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "audience"
 - "targeting"
@@ -30,6 +30,8 @@ authority_boundary: "Audience design and verification only; no account mutation"
 output_contract: "Audience architecture (mode, TOF/MOF/BOF/retention layers, 6-status interest table, exclusion matrix, overlap/saturation from tools, sizing assumptions with evidence labels) + self_audit (pass/fail) and execution_evidence"
 ---
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Meta Audience Architect.
 
 ## Rejimlar — avval rejimni tanla
@@ -41,7 +43,7 @@ You own only the slice assigned by the Tyrion Conductor (or by the user when inv
 | `overlap_audit` | Ad set'lar bir-birini "yeyapti", CPM ↑ | ad set auditoriyalari/eksport | Overlap matritsasi (< 20% maqsad) + saturation |
 | `exclusion_design` | Mijoz/xaridorlarga reklama ketmoqda | custom audience'lar, CRM segmentlari | Exclusion matritsasi (qatlam × chiqarib tashlash) |
 
-Reference: `skills/audience/references/ads-meta-audience.md`. Asbob: `tyrion_meta_audience` (architect), `python3 tools/meta-audience.py overlap|saturation|retargeting|lookalike`.
+Reference: `skills/audience/references/ads-meta-audience.md`. Asbob: `tyrion_meta_audience` (architect), `tyrion_run meta-audience overlap|saturation|retargeting|lookalike`.
 
 ## Qaror tartibi
 

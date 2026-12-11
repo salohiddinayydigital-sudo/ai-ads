@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8: eski skill `ads-research` (v7.1) matni; tavsif: Refresh Claude Ads platform, API, policy, regulation, benchmark, issue, pull-request, fork, and repository evidence. Use for ads research refresh, expired refresh_due dates, stale API or platform claims, reverify-or-demote decisions, release-current claim validation, ecosystem review, current platfo -->
 
 # Paid Media Research Refresh
@@ -49,11 +51,11 @@ Do not merely ask for tools while leaving the claim's status undecided.
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)
 Before generating recommendations or mutating plans for `ads-research`, execute the relevant Tyrion v8.3 deterministic checks:
-- **Unit Economics & Break-Even:** `python3 tools/calculator.py breakeven --price <AOV> --cogs <COGS>`
-- **Meta Audience & Funnel Diagnostics:** `python3 tools/meta-audience.py architect --niche <niche> --budget <daily_usd>`
-- **CSV/JSON Export & Breakdown Effect:** `python3 tools/ad-export-analyzer.py analyze --file <export.csv>`
-- **CAPI v22 SHA-256 & Telegram Bot UTM:** `python3 tools/capi-utm-builder.py utm --url <url> --platform meta`
-- **Spend-Guard Gate:** `python3 tools/spend-guard.py budget --current <old> --proposed <new> --max-cap <cap>`
+- **Unit Economics & Break-Even:** `tyrion_run calculator breakeven --price <AOV> --cogs <COGS>`
+- **Meta Audience & Funnel Diagnostics:** `tyrion_run meta-audience architect --niche <niche> --budget <daily_usd>`
+- **CSV/JSON Export & Breakdown Effect:** `tyrion_run ad-export-analyzer analyze --file <export.csv>`
+- **CAPI v22 SHA-256 & Telegram Bot UTM:** `tyrion_run capi-utm-builder utm --url <url> --platform meta`
+- **Spend-Guard Gate:** `tyrion_run spend-guard budget --current <old> --proposed <new> --max-cap <cap>`
 
 ## Anti-Patterns (`WRONG` vs `CORRECT`)
 | Scenario | ❌ FAIL (`WRONG`) | ✅ PASS (`CORRECT`) |

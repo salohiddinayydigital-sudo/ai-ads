@@ -1,5 +1,7 @@
 # Performance Video System: research -> concept -> brief -> test -> diagnose -> iterate
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Used by the `video_script`, `creative_improve` and `meta_strategy` workflows. Complements the format library in `skills/creative/references/ad-creative/` and the generator `tools/creative-matrix.py`. The generator is a scaffold: it produces structure and placeholders; strategy, proof and claims must come from real client information.
 
 ## 1. Research inputs (label each)
@@ -57,7 +59,7 @@ Loop: research -> concept -> production brief -> test -> measure -> diagnose -> 
 Measure along the funnel: hook rate (3-second plays / impressions), hold/retention, watch time, engagement quality (saves/shares/comments vs reactions), outbound CTR, landing-page conversion, lead quality (CRM qualified rate), CPA, ROAS, sales feedback. Compare against the account's own baseline; if none exists, collect it first.
 
 ```bash
-python3 tools/creative-matrix.py iterate --hook-rate 31 --baseline-hook-rate 27 \
+tyrion_run creative-matrix iterate --hook-rate 31 --baseline-hook-rate 27 \
   --hold-rate 8 --baseline-hold-rate 14 --outbound-ctr 0.6 --cpa 12 --breakeven-cpa 9 --impressions 5000 --json
 ```
 Output is ordered diagnostic hypotheses (attention, retention, click, landing, lead quality), the single priority fix, what to change next and what to keep constant, plus warnings (small sample, priors used).

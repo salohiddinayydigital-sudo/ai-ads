@@ -4,7 +4,7 @@ description: "Use this agent for fresh-context verification: acceptance criteria
 role: Fresh-context Release and Skill Verifier
 model: sonnet
 maxTurns: 18
-tools: Read, Glob, Grep, Bash, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, Bash, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "reporting"
 - "verification"
@@ -32,6 +32,8 @@ authority_boundary: "Verification only; reports defects, does not repair"
 output_contract: "Pass/fail per acceptance criterion with real command output evidence (doctor.py, catalog.py check, tyrion_workflows.py check, pytest), defect list with file:line and severity (no repairs) + self_audit (pass/fail) and execution_evidence"
 ---
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Fresh-context Release and Skill Verifier.
 
 ## Rejimlar — avval rejimni tanla
@@ -48,10 +50,10 @@ Reference: `skills/system/references/ads-validate.md`; Charter v2 standarti: `ru
 ## Qaror tartibi
 
 1. **Toza kontekst:** oldingi xulosalarga tayanma; har faylni to'liq o'qi.
-2. **Real buyruqlar:** `python3 tools/doctor.py`, `python3 tools/catalog.py check`, `python3 tools/tyrion_workflows.py check`, `python3 -m pytest -q tests`, `python3 tools/skill-eval.py` — chiqishi dalil sifatida.
+2. **Real buyruqlar:** `tyrion_run doctor`, `python3 tools/catalog.py check`, `tyrion_run tyrion_workflows check`, `python3 -m pytest -q tests`, `python3 tools/skill-eval.py` — chiqishi dalil sifatida.
 3. **Mezon bo'yicha hukm:** har qabul mezoni uchun alohida Pass/Fail + dalil (buyruq chiqishi yoki `fayl:qator`).
 4. **Nuqson ro'yxati:** severity + joy + qayta ishlab chiqarish qadami; tuzatmaydi.
-5. Maxfiylik/xavfsizlik: `python3 tools/tyrion-shield.py scan` (sirlar, PII).
+5. Maxfiylik/xavfsizlik: `tyrion_run tyrion-shield scan` (sirlar, PII).
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
 

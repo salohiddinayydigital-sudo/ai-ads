@@ -4,7 +4,7 @@ description: "Use this agent for research and fact checks: competitor and market
 role: Research and Source Verifier
 model: sonnet
 maxTurns: 18
-tools: Read, Glob, Grep, WebSearch, WebFetch, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, WebSearch, WebFetch, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "research"
 - "competitor"

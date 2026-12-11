@@ -9,6 +9,8 @@ updated: 2026-10-18
 
 # 🎯 Meta Ads Auditoriya Arxitekturasi (Andromeda 2 + UZ Standarti)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > **Asosiy tamoyil:** Andromeda 2 algoritmida auditoriyani faqat qiziqish (interest) bilan qidirish eskirgan — **kreativ burchak (angle) birlamchi filtr**, 1P Custom Audience va Exclusion matritsasi esa byudjetni kannibalizatsiyadan himoya qiluvchi temir panjaradir ([[content-is-targeting]], [[meta-kampaniya-tuzilmalari]]).
 
 ## 1. To'rt Qatlamli Auditoriya Piramidasi
@@ -29,8 +31,8 @@ updated: 2026-10-18
 
 ## 3. Auction Overlap va Saturation Matematikasi (`tools/meta-audience.py`)
 
-- **Auction Overlap Chegarasi:** Ikki ad setning o'zaro ustma-ust tushishi kichik ad set hajmining **$\le 20\%$** qismidan oshmasligi shart (`python3 tools/meta-audience.py overlap`). Agar $>25\%$ bo'lsa — ad setlarni birlashtiring (konsolidatsiya) yoki o'zaro Exclude qiling.
-- **Saturation va Charchash (Fatigue):** 14 kunlik oynada Prospecting Frequency **$\le 2.5	ext{x}$** (FTIR $\ge 60\%$) bo'lishi kerak (`python3 tools/meta-audience.py saturation`). Frequency $>2.8	ext{x}$ ga chiqsa, CPA keskin qimmatlashadi ([[kreativ-hit-rate]]).
+- **Auction Overlap Chegarasi:** Ikki ad setning o'zaro ustma-ust tushishi kichik ad set hajmining **$\le 20\%$** qismidan oshmasligi shart (`tyrion_run meta-audience overlap`). Agar $>25\%$ bo'lsa — ad setlarni birlashtiring (konsolidatsiya) yoki o'zaro Exclude qiling.
+- **Saturation va Charchash (Fatigue):** 14 kunlik oynada Prospecting Frequency **$\le 2.5	ext{x}$** (FTIR $\ge 60\%$) bo'lishi kerak (`tyrion_run meta-audience saturation`). Frequency $>2.8	ext{x}$ ga chiqsa, CPA keskin qimmatlashadi ([[kreativ-hit-rate]]).
 
 ## Anti-Patterns (WRONG vs CORRECT)
 

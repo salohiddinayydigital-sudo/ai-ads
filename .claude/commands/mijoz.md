@@ -6,11 +6,13 @@ description: "Yangi mijoz loyihasi uchun 1 buyruqda tayyor BRIEF, 4-qatlamli Met
 
 # `/mijoz` — Mijoz Ish Maydoni (Client Workspace Scaffolder)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Foydalanuvchi `/mijoz [nomi]` deb chaqirganda:
 
 1. **Avtomatik Scaffold (`0 token`):**
    ```bash
-   python3 tools/client-workspace.py new --client "<nom>" --niche <nisha> --budget <oylik_usd> --aov <ortacha_chek> --margin-pct <marja_foizi> --geo <tashkent|regions|uzbekistan>
+   tyrion_run client-workspace new --client "<nom>" --niche <nisha> --budget <oylik_usd> --aov <ortacha_chek> --margin-pct <marja_foizi> --geo <tashkent|regions|uzbekistan>
    ```
 2. **Yaratiladigan Artefaktlar (`clients/<slug>/`):**
    - `BRIEF.md` — Break-even ROAS, Target CPA va 70/20/10 byudjet taqsimoti.

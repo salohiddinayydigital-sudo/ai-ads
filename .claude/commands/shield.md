@@ -6,12 +6,14 @@ argument-hint: [scan | --json]
 
 # /shield — TyrionShield Xavfsizlik Auditi
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Vazifa: **$ARGUMENTS**
 
 ## Ishga tushirish
 
 ```powershell
-python3 tools/tyrion-shield.py scan
+tyrion_run tyrion-shield scan
 ```
 
 ## Tekshiriladigan 5 qatlam

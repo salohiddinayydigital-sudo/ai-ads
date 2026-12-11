@@ -8,7 +8,9 @@ updated: 2026-11-22
 
 # Sotuvchi video ssenariy (`sales`)
 
-> Qoida: statistika, sharh, narx, kafolat to'qilmaydi — `[ADD VERIFIED ...]`. Reference: `skills/video/references/sales-video-scripting.md`. Skelet: `python3 tools/creative-matrix.py video-script --mode sales --lang uz --duration 30 --hooks 3 --product "..." --json`.
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
+> Qoida: statistika, sharh, narx, kafolat to'qilmaydi — `[ADD VERIFIED ...]`. Reference: `skills/video/references/sales-video-scripting.md`. Skelet: `tyrion_run creative-matrix video-script --mode sales --lang uz --duration 30 --hooks 3 --product "..." --json`.
 
 ## 1. Creative Brief Header
 

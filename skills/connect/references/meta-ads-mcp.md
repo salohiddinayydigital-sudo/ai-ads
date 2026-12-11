@@ -1,5 +1,7 @@
 # Rasmiy Meta Ads MCP
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 `source_status: verified` — rasmiy Meta hujjatidan o'qildi (2026-11-19): [Get started](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-get-started), [Overview](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-overview), [Ad creation and management](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-tools-ad-creation-and-management), [Rules best practices](https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-rules-best-practices). Hujjat indeksi: https://developers.facebook.com/documentation/ads-commerce/llms.txt
 
 - **Manzil:** `https://mcp.facebook.com/ads` — Meta hosting qiladigan masofaviy MCP server.
@@ -19,7 +21,7 @@ Nomlar sessiyada kuzatilgan; yozish asboblarining rasmiy ro'yxati (2026-11-19, h
 
 `ads_create_*`, `ads_update_entity`, `ads_activate_entity`, `ads_duplicate_entity`, `ads_delete_*`, `ads_creative_*`.
 
-1. Avval `python3 tools/spend-guard.py packet ...` bilan change packet tayyorlanadi: `clients/<slug>/changes/<id>.json`.
+1. Avval `tyrion_run spend-guard packet ...` bilan change packet tayyorlanadi: `clients/<slug>/changes/<id>.json`.
 2. Packet'da **rollback rejasi majburiy**: o'qilgan rasmiy sahifalardagi asboblar ro'yxatida o'zgarishni qaytaruvchi (undo) asbob ko'rsatilmagan; Tyrion uni mavjud deb hisoblamaydi.
 3. Foydalanuvchi packet'ni ko'rib `approved_by_user: true` qiladi; packet 24 soatdan eski bo'lmasligi va entity mos kelishi kerak.
 4. PreToolUse hook (`strict` profilda `deny`, `standard` da `ask`) packet'siz yozishni to'xtatadi ([[40-xavfsizlik-va-hisob]]).

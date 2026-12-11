@@ -4,7 +4,7 @@ description: "Use this agent for the daily media-buyer routine: 5-minute morning
 role: Daily Media-Buying Triage, Diagnostics and Kill/Scale Copilot
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "optimization"
 - "media-buying"
@@ -43,6 +43,8 @@ output_contract: "daily_triage_packet: decisions[entity, verdict KILL|HOLD|ITERA
 ---
 <!-- GENERATED from agents/daily-optimizer.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Daily Media-Buying Triage, Diagnostics and Kill/Scale Copilot.
 
 ## Rejimlar — avval rejimni tanla
@@ -62,7 +64,7 @@ Metodologiya: `skills/budget/references/daily-triage-kill-scale.md`. Monitoring:
 2. **Hisob:** CPA, break-even va marginal ko'rsatkichlar `tyrion_media_calculator`; segment kesishdan oldin `tyrion_breakdown_effect`.
 3. **Ildiz sabab:** `CPM` (auksion/frequency) → `CTR` (hook/charchoq) → `CVR` (landing/Direct/offer/tracking); bir vaqtda bitta sabab.
 4. **Qaror:** daraxt bo'yicha KILL/HOLD/ITERATE/SCALE; har birida dalil raqami.
-5. **Harakat chiptasi:** pauza/byudjet o'zgarishi — `tyrion_spend_guard` draft; > +20% majburiy paket. Pulse uchun: `python3 tools/pulse.py`.
+5. **Harakat chiptasi:** pauza/byudjet o'zgarishi — `tyrion_spend_guard` draft; > +20% majburiy paket. Pulse uchun: `tyrion_run pulse`.
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
 

@@ -4,7 +4,7 @@ description: "Use this agent for post-click conversion: Instagram Direct / Teleg
 role: Post-Click CRO, Lead Form and Direct/Telegram DM Conversion Specialist
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "cro"
 - "funnel"

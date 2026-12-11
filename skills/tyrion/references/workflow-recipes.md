@@ -1,5 +1,7 @@
 # Workflow Recipes (merged from the former `orch-*` skills)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 The stage graphs live in `manifests/workflows.json` (`full_audit`, `weekly_review`, `campaign_launch`, `creative_improve` and the v8.3 Targetolog Copilot flows E–J). This file keeps the *domain rules* behind those flows; agent-level detail is in each `agents/<name>.md` charter and its playbook.
 
 ## A. Full multi-platform audit (`full_audit`)
@@ -26,7 +28,7 @@ Three-phase ladder: Phase 1 Sandbox (audience and hook tests, small share of the
 
 Kill/promote rules are expressed against the client's own target CPA (for example: pause an ad set whose spend exceeds a multiple of target CPA with zero conversions; promote when CPA <= target after enough conversions). State the multiple and the conversion count as assumptions with the reason.
 
-Six safety gates before the packet: (1) budget cap defined, (2) creative approved by the client, (3) targeting verified (geo, age, language, exclusions), (4) policy risk assessed, (5) rollback plan written, (6) explicit human sign-off. Packet file: `outputs/<client>/<date>-launch-packet.md` with setup checklist, exact budgets and bid strategy, asset mapping (headline, primary text, creative ID, UTM URL), emergency rollback. Naming: `[TYRION]_[Client]_[Platform]_[Objective]_[Angle]_[Date]`. Validate with `python3 tools/spend-guard.py packet`.
+Six safety gates before the packet: (1) budget cap defined, (2) creative approved by the client, (3) targeting verified (geo, age, language, exclusions), (4) policy risk assessed, (5) rollback plan written, (6) explicit human sign-off. Packet file: `outputs/<client>/<date>-launch-packet.md` with setup checklist, exact budgets and bid strategy, asset mapping (headline, primary text, creative ID, UTM URL), emergency rollback. Naming: `[TYRION]_[Client]_[Platform]_[Objective]_[Angle]_[Date]`. Validate with `tyrion_run spend-guard packet`.
 
 ## D. Creative improvement sprint (`creative_improve`)
 

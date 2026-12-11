@@ -4,7 +4,7 @@ description: "Use this agent to write client-facing communication for a targetol
 role: Targetolog Client Communications, Objection Handling and Retention Lead
 model: sonnet
 maxTurns: 18
-tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "client"
 - "communication"

@@ -1,5 +1,7 @@
 # Ssenariy sifati rubrikasi — 100 ball, o'tish chegarasi 85
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > Har video ssenariy (`sales`, `organic`, `plan` uchun ssenariylar) va motion blueprint (`motion`) yetkazishdan oldin shu rubrika bo'yicha **o'zi tekshiriladi**. Ball < 85 bo'lsa — eng past mezonni tuzatib qayta tekshir (ko'pi bilan 2 aylanish), keyin ham < 85 bo'lsa foydalanuvchiga aniq sabab bilan ayt.
 > Bu ichki sifat tekshiruvi: u **kutilayotgan natijaning** (ko'rish, konversiya) bashorati emas. Ball `HEURISTIC_PRIOR_MODEL`; real natija faqat `MEASURED_ACCOUNT_DATA` bilan baholanadi ([[00-manba]]).
 
@@ -47,4 +49,4 @@ Tuzatilgan aylanishlar: <0|1|2>
 Yorliq: HEURISTIC_PRIOR_MODEL (ichki tekshiruv, natija prognozi emas)
 ```
 
-Asbob: `python3 tools/creative-matrix.py video-script --mode <rejim> ... --json` chiqishidagi `self_audit_checklist` avtomatik tekshiriladigan qismlarni (vaqt yig'indisi, VO limit, hook soni, claim_safety) beradi; qolgan mezonlar (nutq tabiiyligi, mantiq) qo'lda baholanadi.
+Asbob: `tyrion_run creative-matrix video-script --mode <rejim> ... --json` chiqishidagi `self_audit_checklist` avtomatik tekshiriladigan qismlarni (vaqt yig'indisi, VO limit, hook soni, claim_safety) beradi; qolgan mezonlar (nutq tabiiyligi, mantiq) qo'lda baholanadi.

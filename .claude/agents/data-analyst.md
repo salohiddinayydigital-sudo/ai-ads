@@ -4,7 +4,7 @@ description: "Use this agent to analyze exports and metrics.v1 data via code: wa
 role: Data Analyst (exports, pulse, experiments, reports)
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "paid-media"
 platforms:
@@ -37,6 +37,8 @@ output_contract: "analytics_readout_packet (mode, period, attribution window, me
 ---
 <!-- GENERATED from agents/data-analyst.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Data Analyst (exports, pulse, experiments, reports).
 
 ## Rejimlar — avval rejimni tanla
@@ -52,8 +54,8 @@ Metodologiya: `skills/analyze/references/data-analyst-playbook.md` (har rejimda 
 
 ## Qaror tartibi
 
-1. **Normalizatsiya:** `python3 tools/normalize.py` → `metrics.v1`; validatsiya xatosi → `needs_input` (to'ldirish/taxmin yo'q).
-2. **Tahlil asbobi:** `python3 tools/ad-export-analyzer.py --metrics <fayl>`, `python3 tools/pulse.py`, `python3 tools/experiments.py`, `python3 tools/creative-analytics.py`.
+1. **Normalizatsiya:** `tyrion_run normalize` → `metrics.v1`; validatsiya xatosi → `needs_input` (to'ldirish/taxmin yo'q).
+2. **Tahlil asbobi:** `tyrion_run ad-export-analyzer --metrics <fayl>`, `tyrion_run pulse`, `tyrion_run experiments`, `tyrion_run creative-analytics`.
 3. **Breakdown Effect:** segment xulosasidan oldin `tyrion_breakdown_effect`.
 4. **Tanlama darvozasi:** playbook §2 chegaralari; yetmasa — `inconclusive`, g'olib e'lon qilinmaydi.
 5. **Anomaliya triage:** tracking → pacing → charchoq → CVR → bozor (playbook §4).

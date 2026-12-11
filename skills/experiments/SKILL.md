@@ -37,7 +37,9 @@ risk_level: low
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
 
-## Ish tartibi (`python3 tools/experiments.py <buyruq>`)
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
+## Ish tartibi (`tyrion_run experiments <buyruq>`)
 
 1. **design** — namuna hajmi va byudjet: `design --baseline 0.05 --mde 0.2 [--mde-abs] [--alpha] [--power] [--arms] [--cost-per-unit | --daily-budget --target-cpa] [--currency]`. Hisob `calculator.py` mantig'i bilan; chiqishdagi taxminlar o'qiladi.
 2. **register** — `register --client <slug> --name ... --hypothesis ... --metric ... --baseline ... --mde ... --n-per-arm ... [--owner --start --variants --domain --synthetic]` testni `clients/<slug>/ledger.jsonl` ga yozadi.

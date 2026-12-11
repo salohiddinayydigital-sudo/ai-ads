@@ -8,6 +8,8 @@ argument-hint: "<business> [1|2|4 weeks]"
 
 # `/video-plan` (Alias: `/video-reja`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Task: **$ARGUMENTS**
 
 Same workflow as `/video-reja` (canonical, Uzbek): Video content plan (weekly/monthly matrix) and batch shooting plan. Reply in the user's language. Pre-production only: no editing/rendering pipeline changes.
@@ -17,6 +19,6 @@ Same workflow as `/video-reja` (canonical, Uzbek): Video content plan (weekly/mo
 2. Load `skills/video/SKILL.md` Intent Router and read only the matching reference.
 3. Run the deterministic skeleton:
    ```bash
-   python3 tools/creative-matrix.py video-script --mode plan --lang <uz|ru|en> --weeks 2 --per-week 5 --niche <niche> --product "<business>" --json
+   tyrion_run creative-matrix video-script --mode plan --lang <uz|ru|en> --weeks 2 --per-week 5 --niche <niche> --product "<business>" --json
    ```
 4. Fill the skeleton with the user's real data; self-audit with `skills/video/references/script-quality-rubric.md` (>= 85/100) before delivering.

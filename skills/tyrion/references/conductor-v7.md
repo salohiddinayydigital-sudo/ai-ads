@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8: eski skill `tyrion-universal` (v7.1) matni; tavsif: Default entry point and conductor for EVERY marketing, advertising, targeting, creative, video-script, tracking, budget or client-strategy request, in Uzbek (Latin/Cyrillic), Russian or English. The user only describes the desired result; this skill routes the task (deterministic router + workflow m -->
 
 # Tyrion Universal — Conductor
@@ -19,7 +21,7 @@ Detect: language (reply in it; default Uzbek Latin), market (default `uz` for UZ
 ## 2. Route (deterministic, 0 tokens)
 
 ```bash
-python3 tools/skill-search.py route "<user request verbatim>" --context-mode manifest --json
+tyrion_run skill-search route "<user request verbatim>" --context-mode manifest --json
 ```
 (MCP equivalent: `tyrion_universal_router` with `context_mode: "manifest"`.) Read from the JSON:
 
@@ -37,7 +39,7 @@ Finding is not reading. Discovery gives you names; the instructions come only fr
 
 - `Read` in full: every path in `loaded_context.read_in_full_before_claiming` (router slices are marked `truncated`), the primary agent charter, and `rules/00-manba.md` + `rules/10-til-va-uslub.md`.
 - Per stage, immediately before it starts: that stage's `SKILL.md`, the 1-2 references it points to, and the agent charter (needed only for the fallback; a native sub-agent reads its own).
-- Never bulk-load `skills/`, `wiki/` or `references/`. For knowledge questions use `python3 tools/brain-search.py search "<topic>"` and open the top 1-2 notes.
+- Never bulk-load `skills/`, `wiki/` or `references/`. For knowledge questions use `tyrion_run brain-search search "<topic>"` and open the top 1-2 notes.
 - Ask the user only if a `ask_only_if_missing` item blocks the *first* stage; otherwise proceed with explicit labelled assumptions and list them in the deliverable. Max 3 questions, in one message.
 
 ## 4. Announce the plan (one line)

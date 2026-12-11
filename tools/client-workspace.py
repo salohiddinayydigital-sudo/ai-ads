@@ -29,7 +29,6 @@ from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
 VAULT = TOOLS.parent
-DEFAULT_CLIENTS_ROOT = VAULT / "clients"
 sys.path.insert(0, str(TOOLS))
 
 for _stream in (sys.stdout, sys.stderr):
@@ -431,14 +430,14 @@ def main(argv: list[str] | None = None) -> int:
     p_new.add_argument("--aov", type=tcore.positive_float, default=100.0)
     p_new.add_argument("--margin-pct", type=tcore.non_negative_float, default=40.0)
     p_new.add_argument("--geo", default="tashkent")
-    p_new.add_argument("--root", default=str(DEFAULT_CLIENTS_ROOT))
+    p_new.add_argument("--root", default=str(tcore.clients_root()))
     p_new.add_argument("--dry-run", action="store_true")
     p_new.add_argument("--json", action="store_true")
 
     p_list = sub.add_parser("list", help="Mavjud mijoz ish maydonlari ro'yxati")
-    p_list.add_argument("--root", default=str(DEFAULT_CLIENTS_ROOT))
+    p_list.add_argument("--root", default=str(tcore.clients_root()))
 
-    root_default = str(DEFAULT_CLIENTS_ROOT)
+    root_default = str(tcore.clients_root())
     p_init = sub.add_parser("init", help="state.json (Client Brain) yaratish")
     p_init.add_argument("--client", required=True)
     p_init.add_argument("--niche", default="ecom")

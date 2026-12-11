@@ -8,6 +8,8 @@ argument-hint: "<product/offer> [sales|organic] [15|30|45|60]"
 
 # `/video-script` (Alias: `/video-ssenariy`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Task: **$ARGUMENTS**
 
 Same workflow as `/video-ssenariy` (canonical, Uzbek): Sales or organic video script with 6-column AV table and modular hooks. Reply in the user's language. Pre-production only: no editing/rendering pipeline changes.
@@ -17,6 +19,6 @@ Same workflow as `/video-ssenariy` (canonical, Uzbek): Sales or organic video sc
 2. Load `skills/video/SKILL.md` Intent Router and read only the matching reference.
 3. Run the deterministic skeleton:
    ```bash
-   python3 tools/creative-matrix.py video-script --mode <sales|organic> --lang <uz|ru|en> --duration 30 --hooks 3 --niche <niche> --product "<product>" --json
+   tyrion_run creative-matrix video-script --mode <sales|organic> --lang <uz|ru|en> --duration 30 --hooks 3 --niche <niche> --product "<product>" --json
    ```
 4. Fill the skeleton with the user's real data; self-audit with `skills/video/references/script-quality-rubric.md` (>= 85/100) before delivering.

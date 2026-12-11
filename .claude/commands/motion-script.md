@@ -8,6 +8,8 @@ argument-hint: "<product/idea> [kinetic|ui|explainer|data|bumper] [15|30|45|60]"
 
 # `/motion-script` (Alias: `/motion-ssenariy`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Task: **$ARGUMENTS**
 
 Same workflow as `/motion-ssenariy` (canonical, Uzbek): Motion video script, scene-by-scene storyboard and design brief (no editing). Reply in the user's language. Pre-production only: no editing/rendering pipeline changes.
@@ -17,6 +19,6 @@ Same workflow as `/motion-ssenariy` (canonical, Uzbek): Motion video script, sce
 2. Load `skills/video/SKILL.md` Intent Router and read only the matching reference.
 3. Run the deterministic skeleton:
    ```bash
-   python3 tools/creative-matrix.py video-script --mode motion --lang <uz|ru|en> --duration 30 --niche <niche> --product "<product>" --json
+   tyrion_run creative-matrix video-script --mode motion --lang <uz|ru|en> --duration 30 --niche <niche> --product "<product>" --json
    ```
 4. Fill the skeleton with the user's real data; self-audit with `skills/video/references/script-quality-rubric.md` (>= 85/100) before delivering.

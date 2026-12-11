@@ -279,7 +279,9 @@ def render_md(m: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Mijoz hisoboti (HTML + Markdown)")
     ap.add_argument("--client")
-    ap.add_argument("--root", default=str(ROOT / "clients"))
+    sys.path.insert(0, str(TOOLS))
+    import tyrion_core as tcore  # workspace-aware default (never the plugin install folder)
+    ap.add_argument("--root", default=str(tcore.clients_root()))
     ap.add_argument("--state"); ap.add_argument("--metrics"); ap.add_argument("--ledger"); ap.add_argument("--pulse")
     ap.add_argument("--lang", choices=["uz", "ru", "en"], default=None)
     ap.add_argument("--out", required=True)

@@ -9,6 +9,8 @@ updated: 2026-10-18
 
 # 📉 META ADS "BREAKDOWN EFFECT" (MARGINAL VS AVERAGE CPA)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 ## 1. Muammo: Targetologlarning #1 Xatosi
 Meta Ads Manager'da `Breakdown -> By Placement` (yoki `Yosh / Jins / Hudud`) ochilganda ko'pincha bunday manzara ko'rinadi:
 - **Instagram Reels:** Sarf `$750` (83%), Konversiya `50` ta $	o$ **O'rtacha CPA = `$15.00`**
@@ -25,7 +27,7 @@ Meta Andromeda auktsioni **o'rtacha CPA (Average CPA)** bo'yicha emas, balki **n
 ## 3. Deterministik Tekshiruv (`0 token`)
 Har qanday placement yoki segmentni o'chirishdan oldin Tyrion CLI orqali tekshiring:
 ```bash
-python3 tools/ad-export-analyzer.py breakdown-effect --seg-a-name "Instagram Reels" --seg-a-spend 750 --seg-a-conv 50 --seg-b-name "Facebook Feed" --seg-b-spend 150 --seg-b-conv 12
+tyrion_run ad-export-analyzer breakdown-effect --seg-a-name "Instagram Reels" --seg-a-spend 750 --seg-a-conv 50 --seg-b-name "Facebook Feed" --seg-b-spend 150 --seg-b-conv 12
 ```
 
 **Bog'liq:** [[andromeda-scalability-signal]] · [[learning-phase-qoidalari]] · [[meta-auditoriya-arxitekturasi]] · [[akkaunt-audit-xatolari]]

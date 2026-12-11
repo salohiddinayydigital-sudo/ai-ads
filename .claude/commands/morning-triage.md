@@ -6,6 +6,8 @@ argument-hint: <eksport yoki 1/3/7 kunlik raqamlar> [morning_triage|cpl_spike_di
 
 # /morning-triage — kunlik qaror jadvali (`daily-optimizer`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Vazifa: **$ARGUMENTS**
 
 ## Oldindan
@@ -15,10 +17,10 @@ Vazifa: **$ARGUMENTS**
 
 ## Ijro
 
-1. Raqamlar: `python3 tools/normalize.py` → `python3 tools/pulse.py` (yoki MCP snapshot).
+1. Raqamlar: `tyrion_run normalize` → `tyrion_run pulse` (yoki MCP snapshot).
 2. Har entity: spend vs minimal chegara (< 1.5 × maqsadli CPA → HOLD), keyin daraxt bo'yicha qaror.
-3. Hisob: `python3 tools/calculator.py` / `tyrion_breakdown_effect` (segment kesishdan oldin).
-4. Harakat chiptalari: `python3 tools/spend-guard.py` draft; jonli o'zgarish faqat tasdiqdan keyin.
+3. Hisob: `tyrion_run calculator` / `tyrion_breakdown_effect` (segment kesishdan oldin).
+4. Harakat chiptalari: `tyrion_run spend-guard` draft; jonli o'zgarish faqat tasdiqdan keyin.
 
 ## Natija
 

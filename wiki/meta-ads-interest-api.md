@@ -9,6 +9,8 @@ updated: 2026-10-20
 
 # 📘 Meta Ads Detailed Targeting Accuracy Engine & API (`v26.0`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > **⚠️ Qat'iy Aniqlik va Xavfsizlik Qoidasi ([[40-xavfsizlik-va-hisob]] · [[00-manba]]):**
 > * **Hech qachon AI taxmini yoki statik ro'yxatni Meta'dagi real targeting opsiyasi sifatida ko'rsatmang!**
 > * Har bir variant rasmiy API dalili va 6 ta aniqlik holatidan (`VERIFIED_AVAILABLE`, `FOUND_NOT_VALIDATED`, `UNAVAILABLE_OR_CONSOLIDATED`, `RELATED_UNVERIFIED`, `NOT_FOUND`, `API_UNAVAILABLE`) biri bilan tamg'alanishi shart.
@@ -44,10 +46,10 @@ Quyidagi signallar **tasdiqlangan daromad filtri emas**, balki kampaniyada A/B s
 
 ```bash
 # 1. To'liq 6-statusli Detailed Targeting qidiruvi va tekshiruvi
-python3 tools/meta-targeting-engine.py search --product "Klassik erkaklar kostyumi" --niche ecom --account-id act_123456789 --suggestions
+tyrion_run meta-targeting-engine search --product "Klassik erkaklar kostyumi" --niche ecom --account-id act_123456789 --suggestions
 
 # 2. Ko'p tilli (O'zbek lotin, Kirill, Rus, Ingliz) so'rovlar bilan
-python3 tools/meta-audience.py detailed-targeting --product "Стоматология Ташкент" --niche medical --language ru --json
+tyrion_run meta-audience detailed-targeting --product "Стоматология Ташкент" --niche medical --language ru --json
 ```
 
 **Bog'liq:** [[meta-auditoriya-arxitekturasi]] · [[meta-ads-sozlamalari]] · [[meta-kampaniya-tuzilmalari]] · [[content-is-targeting]]

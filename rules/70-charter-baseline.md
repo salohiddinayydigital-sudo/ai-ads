@@ -8,6 +8,8 @@ updated: 2026-11-25
 
 # 🛡️ 70 — AGENT CHARTER BASELINE (UMUMIY XULQ, AVTONOM ROUTER VA CHARTER v2)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > **Nega bitta fayl:** ECC'da 68 agentga bir xil xavfsizlik va orkestratsiya matni nusxalangan (drift va bloat manbasi).
 > Tyrion'da [[AGENTS.md]] ("Nusxa emas, havola") tamoyiliga ko'ra barcha **19 ta kanonik agent charteri** (`agents/*.md`) shu yagona qoidaga bo'ysunadi. Charter faqat o'z domen intellektini (rejimlar, qaror tartibi, anti-patternlar, rubrika, handoff) saqlaydi; umumiy matn shu yerda.
 
@@ -35,7 +37,7 @@ Charter ichida faqat 3–5 qatorli havola qoladi; to'liq tartib shu yerda:
 
 ## 3. Universal Auto-Router va Avtonom Skill Yuklash Protokoli
 
-Foydalanuvchi `/skill-search`, `/agent` yoki `/brief` buyruqlarini qo'lda yozishga **majbur emas**. Har bir topshiriq avtomatik ravishda marshrutlanadi (`python3 tools/skill-search.py route "<vazifa>" --load`):
+Foydalanuvchi `/skill-search`, `/agent` yoki `/brief` buyruqlarini qo'lda yozishga **majbur emas**. Har bir topshiriq avtomatik ravishda marshrutlanadi (`tyrion_run skill-search route "<vazifa>" --load`):
 
 1. **Avtomatik skill va agent tanlash:** Topshiriq maqsadi, tili (`uz_latin`, `uz_cyrillic`, `ru`, `en`), platformasi, murakkabligi va xavf darajasidan kelib chiqib `primary_agent`, `supporting_agents`, `required_skills`, `supporting_skills` va `references_to_load` avtomatik aniqlanadi.
 2. **Haqiqiy fayl yuklash (`actually_loaded`):** Agent faqat skill nomini aytib qolmasdan, tanlangan `SKILL.md` va faqat vazifaga zarur `references/*.md` fayllarini amalda o'qiydi. Butun skill kutubxonasi yoppasiga yuklanmaydi.

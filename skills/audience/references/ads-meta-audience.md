@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8: eski skill `ads-meta-audience` (v7.1) matni; tavsif: Design, audit, and optimize Meta Ads audience architecture for Andromeda 2 and Uzbekistan/global markets — 4-layer funnel, Detailed Targeting Accuracy Engine (6-status official API verification), Exclusion matrices, static vs auction overlap math, and audience saturation sensitivity modeling. Use wh -->
 
 # 🎯 Meta Ads Audience Architecture & Detailed Targeting Accuracy Skill
@@ -31,16 +33,16 @@ Build evidence-backed, non-cannibalizing Meta Ads audience structures powered by
 
 1. **Step 1 — Search & Validate Detailed Targeting Options:**
    ```bash
-   python3 tools/meta-targeting-engine.py search --product "<mahsulot>" --problem "<muammo>" --customer-profile "<mijoz_profili>" --intent "<xarid_niyati>" --complementary "<yondosh_kategoriyalar>" --niche <niche> --objective <SALES|LEADS> --country <UZ|US|DE> --account-id <act_id> --max-queries 12 --json
+   tyrion_run meta-targeting-engine search --product "<mahsulot>" --problem "<muammo>" --customer-profile "<mijoz_profili>" --intent "<xarid_niyati>" --complementary "<yondosh_kategoriyalar>" --niche <niche> --objective <SALES|LEADS> --country <UZ|US|DE> --account-id <act_id> --max-queries 12 --json
    ```
 2. **Step 2 — Generate 4-Layer Audience Blueprint (with Unit Economics):**
    ```bash
-   python3 tools/meta-audience.py architect --niche <ecom|edu|real-estate|medical|b2b|beauty|auto|local> --daily-budget <USD> --aov <USD> --margin-pct <PCT> --geo <tashkent|regions|uzbekistan|global> --has-pixel --has-crm
+   tyrion_run meta-audience architect --niche <ecom|edu|real-estate|medical|b2b|beauty|auto|local> --daily-budget <USD> --aov <USD> --margin-pct <PCT> --geo <tashkent|regions|uzbekistan|global> --has-pixel --has-crm
    ```
 3. **Step 3 — Verify Overlap & Saturation Sensitivity Window:**
    ```bash
-   python3 tools/meta-audience.py overlap --size-a <N> --size-b <M> --shared <K>
-   python3 tools/meta-audience.py saturation --audience-size <N> --daily-budget <USD> --cpm <CPM>
+   tyrion_run meta-audience overlap --size-a <N> --size-b <M> --shared <K>
+   tyrion_run meta-audience saturation --audience-size <N> --daily-budget <USD> --cpm <CPM>
    ```
 
 ## Related Skills

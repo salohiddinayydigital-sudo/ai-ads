@@ -167,7 +167,7 @@ def evaluate(payload: dict, profile: str = "standard", now: dt.datetime | None =
         reasons.append(f"{path.name}: {'; '.join(why)}")
     base = (f"Spend-Guard: '{base_tool_name(tool)}' hisobni o'zgartiradi, lekin tasdiqlangan change packet topilmadi "
             f"(clients/<slug>/changes/<id>.json: approved_by_user, <{MAX_AGE_HOURS}s, rollback, entity). "
-            f"Avval `python3 tools/spend-guard.py packet <fayl>` va foydalanuvchi tasdig'i.")
+            f"Avval `tyrion_run spend-guard packet <fayl>` va foydalanuvchi tasdig'i.")
     if reasons:
         base += " Rad etilgan: " + " | ".join(reasons[:3])
     return {"decision": "deny" if profile == "strict" else "ask", "reason": base}

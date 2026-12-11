@@ -288,7 +288,7 @@ def _build_layer_2_targeting(
         ),
         "verification_instruction": (
             "MUHIM: Ushbu nomlar statik qidiruv lug'atidan olingan (`RELATED_UNVERIFIED`). "
-            "Reklamani yoqishdan oldin `python3 tools/meta-targeting-engine.py search --niche "
+            "Reklamani yoqishdan oldin `tyrion_run meta-targeting-engine search --niche "
             f"{niche} --account-id act_...` orqali ularning Meta API da `VERIFIED_AVAILABLE` ekanini tasdiqlang."
         ),
         "advantage_plus_mode": "Yuqori chekli/B2B nishada Hard Interest (Advantage+ Audience OFF), ommaviy B2C da Advantage+ Audience ON (Suggestion sifatida).",

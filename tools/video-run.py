@@ -35,7 +35,11 @@ from datetime import datetime
 from pathlib import Path
 
 VAULT = Path(__file__).resolve().parent.parent
-DEFAULT_ROOT = VAULT / "outputs" / "video-runs"
+sys.path.insert(0, str(VAULT / "tools"))
+import tyrion_core as _tcore  # noqa: E402
+
+# Runs belong to the operator's workspace, not to the (versioned, replaceable) plugin folder.
+DEFAULT_ROOT = _tcore.workspace_root() / "outputs" / "video-runs"
 FORMATS = {"9x16": (1080, 1920), "1x1": (1080, 1080), "16x9": (1920, 1080), "4x5": (1080, 1350)}
 
 for _stream in (sys.stdout, sys.stderr):

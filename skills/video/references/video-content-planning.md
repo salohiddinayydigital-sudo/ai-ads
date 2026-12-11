@@ -1,5 +1,7 @@
 # Video kontent reja va syomka kuni rejasi — `plan`
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > **Rejim:** `plan` · **Chiqish:** haftalik/oylik video kontent matritsasi + Batch Shooting Plan (`templates/video-content-plan.md`).
 > **Chegara:** reja va syomka tayyorgarligi. Ssenariyning o'zi — `organic-video-content.md` / `sales-video-scripting.md`; montaj — alohida.
 > **Manba qoidasi:** funnel nisbati va chastota `HEURISTIC_PRIOR_MODEL` — boshlang'ich taxmin, 4 haftalik o'z natijangiz (`MEASURED_ACCOUNT_DATA`) bilan sozlanadi. Mavzular `USER_PROVIDED` (haqiqiy savollar/mahsulotlar) yoki `ASSUMPTION` deb belgilanadi ([[00-manba]]).
@@ -61,7 +63,7 @@ Haftalik tekshiruv: format bo'yicha hold, saves, shares, DM; eng yaxshi 2 va eng
 ## 8. Tool
 
 ```bash
-python3 tools/creative-matrix.py video-script --mode plan --lang uz --duration 30 \
+tyrion_run creative-matrix video-script --mode plan --lang uz --duration 30 \
   --niche local --product "<biznes>" --json
 ```
 (`--duration` — tavsiya etilgan video uzunligi; `--weeks 1|2|4` — reja davri, standart 2; `--per-week` — haftasiga videolar soni, standart 5.)

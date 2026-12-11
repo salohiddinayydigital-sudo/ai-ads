@@ -3,6 +3,22 @@
 All notable changes to **Tyrion (`ai-ads`)** are documented in this file following [Semantic Versioning](https://semver.org/).
 
 
+## [Unreleased] — 9.0 "Operator" (`release/v9.0`)
+
+Maqsad: Tyrion operatorning kundalik ish quroli bo'lsin — istalgan papkada ishlasin, so'rovni to'g'ri yo'naltirsin, jonli hisobga faqat tasdiq bilan tegsin.
+
+### Tuzatildi
+- Route hook foydalanuvchi so'zlari o'rniga Claude Code qo'shadigan `<system-reminder>` matni bo'yicha yo'naltirardi ("Ha, boshla" kabi qisqa javoblar ham agentga ketardi); endi harness bloklari tashlanadi, slash-buyruqlar va 8 belgidan qisqa matn jim o'tadi.
+- Router: agent triggerlari oraliq so'zlar bilan ham mos keladi ("CPL 3 baravar oshdi" ~ "cpl oshdi"), aniq ibora baribir kuchliroq; CPL/CPA spike endi `daily-optimizer` ga (avval `platform-auditor`).
+- Til aniqlash: qisqa o'zbekcha ("CPA 2 marta oshdi") va ў/қ/ғ/ҳ siz yozilgan o'zbek kirill ("Менга реклама стратегияси керак") to'g'ri; ruscha "топ" endi o'zbekcha deb olinmaydi.
+- `pyproject.toml` versiyasi `VERSION` bilan sinxronlanadi (`catalog.py sync-claims`).
+- Mijoz ma'lumotlari (`clients/`), video run'lar va demo chiqishi endi plagin papkasiga emas, operatorning loyiha papkasiga yoziladi (`TYRION_WORKSPACE` > `CLAUDE_PROJECT_DIR` > cwd). Plagin yangilanganda ular yo'qolmaydi.
+
+### Qo'shildi
+- `tyrion_run` MCP asbobi: oq ro'yxatdagi 25 ta operator asbobini istalgan papkadan ishga tushiradi (python3/PATH taxmini shart emas). Loyihadan va plagindan tashqaridagi yo'llar, tashqariga yuborish (`crm-bridge send --confirm`, argparse qisqartmalari bilan) va maintainer buyruqlari rad etiladi; sirlar chiqishdan tozalanadi. Hamma 19 agentga ulangan.
+- Model ko'radigan hujjatlarda (agents, skills, commands, rules, wiki …) `python3 tools/X.py` → `tyrion_run X` (271 joy) va bir qatorli izoh; router chiqishida `tool_calls`. Maintainer asboblari (catalog, skill-eval, harness-export) repo shaklida qoldi.
+- Testlar: `tests/test_route_hook.py`, `tests/test_tyrion_run.py`, router/til testlari, `pyproject` versiya testi.
+
 ## [Unreleased] — Router audit
 
 Marshrutlash auditi: 30+ real so'rov sinab ko'rildi, topilgan nuqsonlar kodda tuzatildi.

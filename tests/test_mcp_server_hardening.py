@@ -67,7 +67,7 @@ class MalformedRpcTests(unittest.TestCase):
         init = mcp.handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
         self.assertEqual(init["result"]["serverInfo"]["name"], "tyrion-mcp-server")
         tools = mcp.handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
-        self.assertEqual(len(tools), 10)
+        self.assertEqual(len(tools), 11)
         for t in tools:
             self.assertIn("name", t)
             self.assertEqual(t["inputSchema"]["type"], "object")

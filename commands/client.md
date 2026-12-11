@@ -6,12 +6,14 @@ alias_of: mijoz
 
 # `/client` (Alias: `/mijoz`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Client workspace onboarding & 5-file campaign scaffolding (brief, unit economics, audience, creative, tracking) (Alias: /mijoz).
 
 ## Execution Workflow
 1. Detect user language and active market pack (`markets/<market>/pack.json`, default `global`).
 2. Run the deterministic CLI tool:
    ```bash
-   python3 tools/client-workspace.py --help
+   tyrion_run client-workspace --help
    ```
 3. Synthesize findings in the user's language with currency-accurate metrics and source citations.

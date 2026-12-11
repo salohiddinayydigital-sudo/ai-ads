@@ -1,5 +1,7 @@
 # Organik, ekspert va brend video ssenariy — `organic`
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > **Rejim:** `organic` · **Maqsad:** ishonch, qamrov, auditoriya yig'ish (sotuv emas, garchi oxirida yumshoq CTA bo'lishi mumkin).
 > **Chegara:** faqat pre-production (g'oya, ssenariy, syomka ko'rsatmasi). Oylik/haftalik reja — `video-content-planning.md`; montaj — `video-editing.md`.
 > **Manba qoidasi:** vaqt/ritm raqamlari `HEURISTIC_PRIOR_MODEL`; mavzu, keys va raqamlar mijozdan (`USER_PROVIDED`) yoki `[ADD VERIFIED ...]`. Hech qachon to'qilgan hikoya, sharh yoki natija yozilmaydi ([[00-manba]]).
@@ -55,7 +57,7 @@ Safe-zone va caption spetsifikatsiyasi — yagona manba: `sales-video-scripting.
 ## 7. Tool
 
 ```bash
-python3 tools/creative-matrix.py video-script --mode organic --lang uz --duration 30 \
+tyrion_run creative-matrix video-script --mode organic --lang uz --duration 30 \
   --niche edu --product "<ekspert/brend>" --problem "<auditoriya savoli>" --json
 ```
 

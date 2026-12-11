@@ -8,7 +8,9 @@ updated: 2026-11-22
 
 # Video kontent reja va syomka kuni (`plan`)
 
-> Reference: `skills/video/references/video-content-planning.md`. Skelet: `python3 tools/creative-matrix.py video-script --mode plan --weeks 2 --per-week 5 --product "..." --json`. Funnel ulushi — `HEURISTIC_PRIOR_MODEL`; mavzular `USER_PROVIDED` yoki `ASSUMPTION`.
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
+> Reference: `skills/video/references/video-content-planning.md`. Skelet: `tyrion_run creative-matrix video-script --mode plan --weeks 2 --per-week 5 --product "..." --json`. Funnel ulushi — `HEURISTIC_PRIOR_MODEL`; mavzular `USER_PROVIDED` yoki `ASSUMPTION`.
 
 ## 1. Brief
 

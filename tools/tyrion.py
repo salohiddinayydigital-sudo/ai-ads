@@ -100,7 +100,9 @@ def run_demo(argv: list[str]) -> int:
     """`/start demo`: sintetik demo-brand → state → baseline → pulse → HTML hisobot (jonli hisobsiz, tarmoqsiz)."""
     import argparse
     ap = argparse.ArgumentParser(prog="tyrion.py demo", description="Sintetik demo: init → baseline → pulse → HTML hisobot")
-    ap.add_argument("--out", default=str(VAULT / "output" / "demo"), help="chiqish papkasi (clients/ va hisobot shu yerda)")
+    sys.path.insert(0, str(TOOLS))
+    import tyrion_core as tcore  # demo output goes to the operator's project, never into the plugin folder
+    ap.add_argument("--out", default=str(tcore.workspace_root() / "output" / "demo"), help="chiqish papkasi (clients/ va hisobot shu yerda)")
     ap.add_argument("--lang", default="uz", choices=["uz", "ru", "en"])
     a = ap.parse_args(argv)
     out = Path(a.out)
