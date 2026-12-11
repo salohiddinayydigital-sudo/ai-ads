@@ -17,7 +17,10 @@ Maqsad: Tyrion operatorning kundalik ish quroli bo'lsin — istalgan papkada ish
 ### Qo'shildi
 - `tyrion_run` MCP asbobi: oq ro'yxatdagi 25 ta operator asbobini istalgan papkadan ishga tushiradi (python3/PATH taxmini shart emas). Loyihadan va plagindan tashqaridagi yo'llar, tashqariga yuborish (`crm-bridge send --confirm`, argparse qisqartmalari bilan) va maintainer buyruqlari rad etiladi; sirlar chiqishdan tozalanadi. Hamma 19 agentga ulangan.
 - Model ko'radigan hujjatlarda (agents, skills, commands, rules, wiki …) `python3 tools/X.py` → `tyrion_run X` (271 joy) va bir qatorli izoh; router chiqishida `tool_calls`. Maintainer asboblari (catalog, skill-eval, harness-export) repo shaklida qoldi.
-- Testlar: `tests/test_route_hook.py`, `tests/test_tyrion_run.py`, router/til testlari, `pyproject` versiya testi.
+- Hook launcher Python'ni ishonchli topadi: `TYRION_PYTHON` → Windows'da `py -3` birinchi; versiya ≥ 3.10 tekshiriladi; tanlov 24 soat keshlanadi, interpreter yo'qolsa qayta qidiriladi. Har prompt ~0,9 s → ~0,5 s (jim holat ~0,27 s); marketingga aloqasiz prompt router va katalogni umuman yuklamaydi. `doctor` interpreter yo'lini ko'rsatadi.
+- Route hook doirasi: plagin boshqa loyihada o'rnatilgan bo'lsa, kod/plagin haqidagi gaplarda jim turadi va kamida bitta reklama so'zini talab qiladi (`ai-ads` kabi nomlar sanalmaydi); Tyrion ish papkasida (`.tyrion/`, `clients/`, repo) router o'zi hal qiladi.
+- `/learn` (instincts) plagin rejimida saboqlarni `<loyiha>/.tyrion/instincts.json` va `.tyrion/MEMORY.md` ga yozadi; plagin bilan kelgan saboqlar ham ko'rinadi. SessionStart loyiha xotirasini eslatadi; graf eskiligi xabari faqat maintainer uchun.
+- Testlar: `tests/test_route_hook.py`, `tests/test_tyrion_run.py`, `tests/test_hook_runtime.py`, router/til testlari, `pyproject` versiya testi.
 
 ## [Unreleased] — Router audit
 

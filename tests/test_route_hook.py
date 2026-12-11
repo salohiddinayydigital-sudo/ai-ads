@@ -116,6 +116,67 @@ class RouteHookBehaviourTests(unittest.TestCase):
         self.assertEqual(buf.getvalue(), "")
 
 
+class RouteScopeTests(unittest.TestCase):
+    """v9: the plugin's hooks run in every project, so the route hint must not fire on code talk."""
+
+    ROUTED = (
+        "Meta reklamamda CPL 3 baravar oshdi nima qilay",
+        "lid narxi kecha keskin oshdi",
+        "Shu biznes uchun Meta Ads strategiya tuz",
+        "Почему CPL вырос в 2 раза",
+        "Need a Meta audit for my ads account",
+        "ROAS past, byudjetni oshirsam bo'ladimi",
+        "kreativlar charchadi, yangilarini tayyorla",
+        "fix my campaign, CPA doubled since the pixel change",  # dev-ish words but two paid-media words
+    )
+    SILENT_OUTSIDE_WORKSPACE = (
+        "routerni nima alosi bor san ai-ads ni yaxshilavosanimi?",  # project name, not ads
+        "Ha, boshla",
+        "hozir gi tyrion versiya yaxshi yoki yangi versiyami",
+        "fix the bug in tools/pulse.py where ads count is wrong",
+        "google sheets ga yozadigan funksiya yoz",
+        "write unit tests for the campaign router hook",
+        "mijozga haftalik hisobot yoz",  # no paid-media word: fine inside a workspace, silent elsewhere
+    )
+
+    def setUp(self) -> None:
+        self.hook = _load_hook()
+
+    def test_clear_paid_media_requests_route_everywhere(self) -> None:
+        for q in self.ROUTED:
+            for ws in (False, True):
+                with self.subTest(q=q, workspace=ws):
+                    self.assertTrue(self.hook.should_route(q, ws))
+
+    def test_code_and_meta_talk_is_silent_outside_a_workspace(self) -> None:
+        for q in self.SILENT_OUTSIDE_WORKSPACE:
+            with self.subTest(q=q):
+                self.assertFalse(self.hook.should_route(q, False))
+
+    def test_workspace_defers_to_router_but_still_skips_code_talk(self) -> None:
+        self.assertTrue(self.hook.should_route("mijozga haftalik hisobot yoz", True))
+        self.assertFalse(self.hook.should_route("routerni nima alosi bor san ai-ads ni yaxshilavosanimi?", True))
+        self.assertFalse(self.hook.should_route("hozir gi tyrion versiya yaxshi yoki yangi versiyami", True))
+
+    def test_workspace_detection(self) -> None:
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            base = {k: v for k, v in os.environ.items() if k != "TYRION_WORKSPACE"}
+            with mock.patch.dict(os.environ, {**base, "CLAUDE_PROJECT_DIR": d}, clear=True):
+                self.assertFalse(self.hook.is_tyrion_workspace())
+                os.mkdir(os.path.join(d, "clients"))
+                self.assertTrue(self.hook.is_tyrion_workspace())
+            with mock.patch.dict(os.environ, {**base, "CLAUDE_PROJECT_DIR": str(VAULT)}, clear=True):
+                self.assertTrue(self.hook.is_tyrion_workspace())
+
+    def test_graph_hint_is_maintainer_only(self) -> None:
+        buf = io.StringIO()
+        with mock.patch.object(self.hook, "is_maintainer_mode", return_value=False), redirect_stdout(buf):
+            self.hook.cmd_brief(None)
+        self.assertNotIn("brain-graph", buf.getvalue())
+        self.assertIn("Tyrion:", buf.getvalue())
+
+
 class RouteHookSubprocessTests(unittest.TestCase):
     """Same contract through the real entry point (run-hook.cjs when Node exists)."""
 

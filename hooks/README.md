@@ -15,7 +15,8 @@ updated: 2026-11-12
 
 | Hodisa | Skript | Nima qiladi | Bloklaydimi |
 |--------|--------|-------------|-------------|
-| `SessionStart` | `tyrion-hook.py brief` | 1 qator holat: qayd/agent soni, graf eskiligi, drift, git | yo'q |
+| `SessionStart` | `tyrion-hook.py brief` | 1 qator holat: qayd/agent soni, drift, loyiha xotirasi (`.tyrion/MEMORY.md`); graf eskiligi faqat maintainer rejimida | yo'q |
+| `UserPromptSubmit` | `tyrion-hook.py route` | aniq reklama so'rovida 1 qatorli marshrut maslahati; faqat foydalanuvchi so'zlari tahlil qilinadi (`<system-reminder>` tashlanadi). Tyrion ish papkasidan tashqarida (plagin boshqa loyihada) kod/plagin haqidagi gaplarda jim turadi; kamida bitta reklama so'zi kerak (`ai-ads` kabi nomlar hisoblanmaydi) | yo'q |
 | `PreToolUse` (Edit/Write/MultiEdit) | `tyrion-hook.py guard --warn-only --quiet` | sir fayllari (`.env`, kalit, sertifikat) va generatsiya fayllariga (`catalog.json`, `graph.json`) yozishni tekshiradi | **faqat `strict` profilida** (exit 2); `standard` da ogohlantiradi |
 | `PreToolUse` (MCP yozish asboblari: `ads_create/update/activate/duplicate/delete/creative/…`, Google `assets_*`, `labels_manage_*`) | `tyrion-hook.py spend` (mantiq: `tools/spend_gate.py`) | `clients/<slug>/changes/<id>.json` dagi tasdiqlangan `change-packet.v1` ni tekshiradi: `approved_by_user: true`, 24 soatdan yangi, rollback rejasi, entity mos, `spend-guard.py packet` o'tadi | `strict` — **deny**; `standard` — **ask**; `minimal` — o'chirilgan; o'qish asboblari o'tadi |
 | `PostToolUse` (Edit/Write) | `tyrion-hook.py ingest` | yangi qayd `INDEX.md` da bormi, `LOG.md` bugun yangilanganmi | yo'q (ogohlantiradi) |
@@ -36,6 +37,14 @@ Halol chegara: hook — bu **fayl nomi/yo'li bo'yicha** tekshiruv, xavfsizlik de
 | Hook xatosi | Fail-open: muhit xatosida (python topilmadi va h.k.) exit 0; `strict` da exit 2 | `run-hook.cjs` |
 
 `TYRION_DISABLED_HOOKS=pre:guard` yoki `minimal` profili himoyani butunlay o'chiradi — bu foydalanuvchi qarori.
+
+### Muhit o'zgaruvchilari (v9)
+
+| O'zgaruvchi | Nima qiladi |
+|---|---|
+| `TYRION_PYTHON` | Hook va MCP uchun Python yo'li (birinchi tekshiriladi). Bo'lmasa: Windows — `py -3` → `python` → `python3` (Store stub'lardan qochish uchun), boshqa OS — `python3` → `python`. Talab: ≥ 3.10. Tanlov 24 soat temp papkada keshlanadi (PATH bo'yicha); interpreter yo'qolsa qayta qidiriladi |
+| `TYRION_WORKSPACE` | Mijoz ma'lumotlari (`clients/`, `outputs/`) yoziladigan papka. Bo'lmasa `CLAUDE_PROJECT_DIR`, keyin joriy papka. Plagin papkasiga hech qachon yozilmaydi (yangilanishda o'chadi). O'rnatilgan bo'lsa, hook bu papkani "Tyrion ish papkasi" deb hisoblaydi |
+| Tyrion ish papkasi | repo'ning o'zi, `.tyrion/` yoki `clients/` papkasi bor loyiha: route hook bu yerda routerning o'z qaroriga tayanadi |
 Chiqish kodi siyosati (barcha asboblar): `0` o'tdi · `1` darvoza bloklandi · `2` validatsiya xatosi yoki hook bloki.
 
 Qo'lda **qat'iy** rejim (ishni bloklaydi, exit 1):

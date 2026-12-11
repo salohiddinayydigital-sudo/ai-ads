@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 /**
  * Tyrion Cross-Platform Hook & MCP Launcher (Windows / macOS / Linux)
- * Resolves ${CLAUDE_PLUGIN_ROOT} automatically, locates python3 -> python -> py -3,
- * runs maintainer hooks (ingest, dod) only when TYRION_DEV=1, and fails open (exit 0)
+ * Resolves ${CLAUDE_PLUGIN_ROOT} automatically and finds a Python >= 3.10:
+ * TYRION_PYTHON, then `py -3` -> python -> python3 on Windows (python/python3 there are often
+ * Microsoft Store stubs), python3 -> python elsewhere. The choice is cached for 24 h in the temp
+ * folder (keyed by PATH), because probing costs ~0.4 s on Windows and hooks run on every prompt.
+ * Runs maintainer hooks (ingest, dod) only when TYRION_DEV=1, and fails open (exit 0)
  * on environment errors unless TYRION_HOOK_PROFILE=strict.
  */
 "use strict";
 
 const { spawnSync, spawn } = require("child_process");
+const crypto = require("crypto");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 
 const PLUGIN_ROOT = process.env.CLAUDE_PLUGIN_ROOT
@@ -19,31 +24,63 @@ const PROFILE = (process.env.TYRION_HOOK_PROFILE || "standard").trim().toLowerCa
 const IS_STRICT = PROFILE === "strict";
 const IS_DEV = process.env.TYRION_DEV === "1" || process.env.TYRION_DEV === "true";
 
-function findPython() {
-  const candidates = process.platform === "win32"
-    ? [
-        { cmd: "python3", prefixArgs: [] },
-        { cmd: "python", prefixArgs: [] },
-        { cmd: "py", prefixArgs: ["-3"] },
-      ]
-    : [
-        { cmd: "python3", prefixArgs: [] },
-        { cmd: "python", prefixArgs: [] },
-      ];
+const PY_CHECK = "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 3)";
+const PY_CACHE_TTL_MS = 24 * 3600 * 1000;
 
-  for (const cand of candidates) {
+function pythonCandidates() {
+  const list = [];
+  const override = (process.env.TYRION_PYTHON || "").trim();
+  if (override) list.push({ cmd: override, prefixArgs: [] });
+  if (process.platform === "win32") {
+    list.push({ cmd: "py", prefixArgs: ["-3"] }, { cmd: "python", prefixArgs: [] }, { cmd: "python3", prefixArgs: [] });
+  } else {
+    list.push({ cmd: "python3", prefixArgs: [] }, { cmd: "python", prefixArgs: [] });
+  }
+  return list;
+}
+
+function pythonCachePath() {
+  const key = crypto.createHash("sha1")
+    .update([process.platform, process.env.PATH || "", process.env.TYRION_PYTHON || ""].join("|"))
+    .digest("hex").slice(0, 12);
+  return path.join(os.tmpdir(), `tyrion-python-${key}.json`);
+}
+
+function probePython(cand) {
+  try {
+    const res = spawnSync(cand.cmd, [...cand.prefixArgs, "-c", PY_CHECK], { stdio: "ignore", timeout: 5000, windowsHide: true });
+    return Boolean(res) && res.status === 0;
+  } catch (_) {
+    return false;
+  }
+}
+
+function findPython(opts = {}) {
+  const cacheFile = pythonCachePath();
+  if (!opts.fresh) {
     try {
-      const res = spawnSync(cand.cmd, [...cand.prefixArgs, "--version"], {
-        stdio: "ignore",
-        timeout: 3000,
-        windowsHide: true,
-      });
-      if (res && res.status === 0) {
-        return cand;
+      const c = JSON.parse(fs.readFileSync(cacheFile, "utf-8"));
+      if (c && typeof c.cmd === "string" && Array.isArray(c.prefixArgs) && Date.now() - Number(c.ts || 0) < PY_CACHE_TTL_MS) {
+        return { cmd: c.cmd, prefixArgs: c.prefixArgs, cached: true };
       }
     } catch (_) {
-      // Try next candidate
+      // no usable cache: probe below
     }
+  }
+  for (const cand of pythonCandidates()) {
+    if (probePython(cand)) {
+      try {
+        fs.writeFileSync(cacheFile, JSON.stringify({ cmd: cand.cmd, prefixArgs: cand.prefixArgs, ts: Date.now() }));
+      } catch (_) {
+        // read-only temp: fine, just slower next time
+      }
+      return cand;
+    }
+  }
+  try {
+    fs.unlinkSync(cacheFile);
+  } catch (_) {
+    // nothing cached
   }
   return null;
 }
@@ -62,23 +99,31 @@ if (args[0] === "--mcp") {
     process.stderr.write(`✗ tyrion-mcp-server.py not found at ${mcpScript}\n`);
     process.exit(1);
   }
-  const py = findPython();
-  if (!py) {
-    process.stderr.write("✗ Python 3.10+ interpreter not found (tried python3, python, py -3)\n");
-    process.exit(1);
-  }
-  const child = spawn(py.cmd, [...py.prefixArgs, mcpScript, ...args.slice(1)], {
-    stdio: "inherit",
-    env: { ...process.env, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, PYTHONIOENCODING: "utf-8" },
-    windowsHide: true,
-  });
-  child.on("error", (err) => {
-    process.stderr.write(`✗ Failed to start tyrion-mcp-server: ${err.message}\n`);
-    process.exit(1);
-  });
-  child.on("exit", (code) => {
-    process.exit(code === null ? 0 : code);
-  });
+  // Operator data (clients/, outputs/) belongs to the project Claude Code was opened in.
+  const workspace = process.env.TYRION_WORKSPACE || process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  const startServer = (py, retried) => {
+    if (!py) {
+      process.stderr.write("✗ Python 3.10+ interpreter not found (tried TYRION_PYTHON, py -3, python, python3)\n");
+      process.exit(1);
+    }
+    const child = spawn(py.cmd, [...py.prefixArgs, mcpScript, ...args.slice(1)], {
+      stdio: "inherit",
+      env: { ...process.env, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, TYRION_WORKSPACE: workspace, PYTHONIOENCODING: "utf-8" },
+      windowsHide: true,
+    });
+    child.on("error", (err) => {
+      if (!retried && py.cached) {
+        startServer(findPython({ fresh: true }), true); // cached interpreter vanished: probe again once
+        return;
+      }
+      process.stderr.write(`✗ Failed to start tyrion-mcp-server: ${err.message}\n`);
+      process.exit(1);
+    });
+    child.on("exit", (code) => {
+      process.exit(code === null ? 0 : code);
+    });
+  };
+  startServer(findPython(), false);
   return;
 }
 
@@ -95,9 +140,9 @@ if (!fs.existsSync(hookScript)) {
   failOpenOrStrict(`hook script not found at ${hookScript}`);
 }
 
-const py = findPython();
+let py = findPython();
 if (!py) {
-  failOpenOrStrict("Python interpreter not found");
+  failOpenOrStrict("Python 3.10+ interpreter not found");
 }
 
 // Extract target file path from Claude Code PreToolUse/PostToolUse stdin payload if available
@@ -132,13 +177,19 @@ if (hookMode === "route" || hookMode === "spend") {
 
 try {
   const timeoutMs = hookMode === "dod" ? 4500 : 15000;
-  const res = spawnSync(py.cmd, [...py.prefixArgs, hookScript, ...extraArgs], {
+  const runHook = (interp) => spawnSync(interp.cmd, [...interp.prefixArgs, hookScript, ...extraArgs], {
     encoding: "utf-8",
     ...(stdinPayload !== undefined ? { input: stdinPayload } : {}),
     timeout: timeoutMs,
     env: { ...process.env, CLAUDE_PLUGIN_ROOT: PLUGIN_ROOT, PYTHONIOENCODING: "utf-8" },
     windowsHide: true,
   });
+  let res = runHook(py);
+  if (res.error && res.error.code === "ENOENT" && py.cached) {
+    py = findPython({ fresh: true }); // cached interpreter vanished: probe again once
+    if (!py) failOpenOrStrict("Python 3.10+ interpreter not found");
+    res = runHook(py);
+  }
 
   if (res.stdout) process.stdout.write(res.stdout);
   if (res.stderr) process.stderr.write(res.stderr);

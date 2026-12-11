@@ -121,7 +121,7 @@ def check_runtime(report: Report) -> None:
     elif cur[:2] >= PY_MAX_EXCL:
         report.add("Python versiyasi", WARN, f"{label} sinovdan o'tmagan (qo'llab-quvvatlanadi: 3.10-3.13)")
     else:
-        report.add("Python versiyasi", OK, f"{label} (3.10-3.13)")
+        report.add("Python versiyasi", OK, f"{label} (3.10-3.13) · {sys.executable}")
 
     node = shutil.which("node")
     if not node:

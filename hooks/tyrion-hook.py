@@ -30,7 +30,6 @@ VAULT = HOOKS.parent
 TOOLS = VAULT / "tools"
 
 sys.path.insert(0, str(TOOLS))
-import catalog as cat  # noqa: E402
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
@@ -81,6 +80,7 @@ def run(cmd: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
 def cmd_brief(_args: argparse.Namespace) -> int:
     if is_disabled("session:brief"):
         return 0
+    import catalog as cat  # lazy: only brief/ingest need the catalog scan
     data = cat.scan()
     notes = [VAULT / i["path"] for i in data["items"]["wiki"]]
     total_skills = data["counts"].get("skills", 0) + data["counts"].get("skills.marketing", 0)
@@ -98,7 +98,7 @@ def cmd_brief(_args: argparse.Namespace) -> int:
     ]
 
     graph = VAULT / "graphify-out" / "graph.json"
-    if graph.is_file():
+    if graph.is_file() and is_maintainer_mode():  # operators cannot (and need not) rebuild the plugin's graph
         newest = max((p.stat().st_mtime for p in notes if p.is_file()), default=0)
         if newest > graph.stat().st_mtime:
             days = (newest - graph.stat().st_mtime) / 86400
@@ -107,6 +107,13 @@ def cmd_brief(_args: argparse.Namespace) -> int:
     drift = [m for m in data["mirrors"] if m["status"] != "identical"]
     if drift:
         bits.append(f"⚠ {len(drift)} nusxada drift → `catalog.py sync-mirrors`")
+
+    try:
+        proj = Path(os.environ.get("CLAUDE_PROJECT_DIR", "") or Path.cwd()).resolve()
+        if proj != VAULT.resolve() and (proj / ".tyrion" / "MEMORY.md").is_file():
+            bits.append("loyiha xotirasi: `.tyrion/MEMORY.md` (/learn saboqlari — avval o'qing)")
+    except Exception:
+        pass
 
     bits.append("Marketing vazifa -> `tyrion` skili (route -> o'qi -> bajar -> tekshir); agent/skill tanlash shart emas")
     print(" | ".join(bits))
@@ -156,6 +163,55 @@ def _read_hook_prompt() -> str:
     return raw
 
 
+# Paid-media words that rarely show up by accident in a coding conversation. Generic words the
+# router also accepts (google, client, content, video, launch, business ...) do not count here.
+# The look-behind skips names such as `ai-ads`, `tools/pulse` or `meta.ads`.
+STRONG_MARKETING_RE = re.compile(
+    r"(?<![\w\-/.])(?:reklam\w*|реклам\w*|таргет\w*|targetolog\w*|targeting|kampaniya\w*|кампани\w*|campaigns?|"
+    r"cpl|cpa|cpm|cpc|ctr|roas|lidlar\w*|lid|лид\w*|leads?|kreativ\w*|креатив\w*|auditoriya\w*|аудитори\w*|audiences?|"
+    r"pixel|пиксел\w*|capi|utm|byudjet\w*|бюджет\w*|voronka\w*|воронк\w*|funnels?|ads|advert\w*|smm|"
+    r"konversiya\w*|конверси\w*|conversions?|retarget\w*|lookalike|ad ?sets?|adset\w*|"
+    r"marketing\w*|маркетинг\w*|targetga|targetda|sotuv\w*|продаж\w*)(?![\w\-/.])",
+    re.I,
+)
+# Signs that the user is talking about code or the plugin itself, not about an ad account.
+DEV_CONTEXT_RE = re.compile(
+    r"```|(?<![\w/])[\w\-/]+\.(?:py|js|cjs|mjs|ts|tsx|json|md|ya?ml|toml|sh|ps1)\b|"
+    r"\b(?:commit\w*|push|merge\w*|branch\w*|pull request|refactor\w*|traceback|stack ?trace|unittest|pytest|"
+    r"test(?:lar\w*|s)?|funksiya\w*|function|class|repo\w*|plugin\w*|pulgin\w*|plagin\w*|hook\w*|router\w*|mcp|"
+    r"kod\w*|code|deploy\w*|build|compile\w*|versiya\w*|version)\b",
+    re.I,
+)
+
+
+def is_tyrion_workspace() -> bool:
+    """A folder where the operator runs client work: the repo itself, a `.tyrion/` marker or a `clients/` folder."""
+    if os.environ.get("TYRION_WORKSPACE", "").strip():
+        return True
+    try:
+        cwd = Path(os.environ.get("CLAUDE_PROJECT_DIR", "") or Path.cwd()).resolve()
+    except Exception:
+        return False
+    return cwd == VAULT.resolve() or (cwd / ".tyrion").is_dir() or (cwd / "clients").is_dir()
+
+
+def should_route(prompt: str, workspace: bool) -> bool:
+    """Cheap pre-filter before the router.
+
+    Two or more distinct paid-media words always route. Inside a Tyrion workspace the router's own
+    scope gate decides everything else, except prompts that read as a code/plugin conversation
+    with no paid-media word. Elsewhere (Tyrion installed as a plugin, user coding in another
+    project) one paid-media word is needed and the prompt must not read as a code conversation.
+    """
+    hits = {m.group(0).lower() for m in STRONG_MARKETING_RE.finditer(prompt)}
+    if len(hits) >= 2:
+        return True
+    dev = DEV_CONTEXT_RE.search(prompt) is not None
+    if workspace:
+        return bool(hits) or not dev
+    return bool(hits) and not dev
+
+
 def cmd_route(_args: argparse.Namespace) -> int:
     """UserPromptSubmit: stdin JSON {"prompt": ...}. Marketing so'rovlari uchun 1 qatorli marshrut maslahati chiqaradi
     (0 token tahlil; fayl yuklamaydi). Marketingga aloqasiz xabarda JIM turadi. Hech qachon bloklamaydi.
@@ -167,6 +223,8 @@ def cmd_route(_args: argparse.Namespace) -> int:
     except Exception:
         return 0
     if len(prompt) < 8 or prompt.startswith("/"):
+        return 0
+    if not should_route(prompt, is_tyrion_workspace()):
         return 0
     try:
         sys.path.insert(0, str(TOOLS))
@@ -292,6 +350,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     if is_disabled("post:ingest") or not is_maintainer_mode():
         return 0
     problems: list[str] = []
+    import catalog as cat  # lazy: only brief/ingest need the catalog scan
     data = cat.scan()
     notes = data["items"]["wiki"]
 
