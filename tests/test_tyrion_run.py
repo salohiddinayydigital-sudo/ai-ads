@@ -93,7 +93,8 @@ class TyrionRunTests(unittest.TestCase):
                 self.assertIn("operator", resp["error"]["message"])
 
     def test_paths_outside_project_and_plugin_refused(self) -> None:
-        for bad in ("../outside", "--clients-dir=../../x", "C:/Windows/System32", "/etc/passwd", "sub/../../escape"):
+        for bad in ("../outside", "--clients-dir=../../x", "C:/Windows/System32", "/etc/passwd", "sub/../../escape",
+                    "..\\outside", "sub\\..\\..\\escape", "C:\\Windows\\System32", "--clients-dir=c:/x"):
             with self.subTest(arg=bad):
                 self.assertEqual(rpc({"tool": "pulse", "args": ["run", "--clients-dir", bad]})["error"]["code"], -32602)
 

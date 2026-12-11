@@ -43,6 +43,7 @@ RUN_MAX_ARGS = 64
 RUN_MAX_ARG_CHARS = 4000
 RUN_MAX_OUTPUT_CHARS = 60_000
 _ABS_PATH_RE = re.compile(r"^(?:[A-Za-z]:|[\\/])")
+_DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 MCP_TOOLS = [
     {
@@ -241,10 +242,14 @@ def _check_run_arg(tool: str, arg: str, roots: tuple[Path, ...]) -> None:
     if flag.startswith("--") and len(flag) > 2 and any(b.startswith(flag) for b in RUN_BLOCKED_FLAGS.get(tool, ())):
         raise PermissionError(f"tyrion_run: `{tool} {flag}` sends data out; the operator must run it by hand after approval")
     value = arg.split("=", 1)[1] if arg.startswith("--") and "=" in arg else arg
-    parts = re.split(r"[\\/]", value)
-    if not (_ABS_PATH_RE.match(value) or ".." in parts):
+    # Judge Windows-style paths the same way on every OS: on POSIX `C:/x` and `..\\x` would otherwise
+    # pass as harmless relative names, so the same argument would be refused on one OS and allowed on another.
+    norm = value.replace("\\", "/")
+    if not (_ABS_PATH_RE.match(value) or ".." in norm.split("/")):
         return
-    resolved = (roots[0] / value).resolve()
+    if os.name != "nt" and _DRIVE_RE.match(norm):
+        raise PermissionError(f"tyrion_run: path outside the project and the plugin is refused: {value}")
+    resolved = (roots[0] / norm).resolve()
     for root in roots:
         r = root.resolve()
         if resolved == r or r in resolved.parents:
