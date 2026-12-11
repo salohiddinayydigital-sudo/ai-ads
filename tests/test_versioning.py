@@ -84,6 +84,19 @@ class VersionDriftDetectionTests(unittest.TestCase):
             catalog.version_sync(root)
             self.assertEqual(json.loads((root / "plugin.json").read_text())["version"], "7.0.0")
 
+    def test_pyproject_version_drift_detected_and_fixed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _tmp_repo(tmp, {
+                "pyproject.toml": '[project]\nname = "tyrion-ai"\nversion = "6.0.1"\ndependencies = []\n',
+                "tools/other.py": 'version = "1.2.3"\n',
+            })
+            found = catalog.version_scan(root)
+            self.assertEqual([(f["file"], f["found"]) for f in found], [("pyproject.toml", "6.0.1")])
+            catalog.version_sync(root)
+            self.assertEqual(catalog.version_scan(root), [])
+            self.assertIn('version = "7.0.0"', (root / "pyproject.toml").read_text(encoding="utf-8"))
+            self.assertEqual((root / "tools/other.py").read_text(encoding="utf-8"), 'version = "1.2.3"\n')
+
     def test_doctor_flags_future_drift(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = _tmp_repo(tmp, {"README.md": "Tyrion v6.0 here\n"})

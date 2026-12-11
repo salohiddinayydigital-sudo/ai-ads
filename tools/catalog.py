@@ -352,6 +352,8 @@ VERSION_TEXT_PATTERNS: list[tuple[str, "re.Pattern[str]", bool]] = [
     ("banner", re.compile(r"(ECC v)(\d+\.\d+)( SINGLE-ROOT)"), False),
     ("evals-schema", re.compile(r"(tyrion-evals/v)(\d+\.\d+)()"), False),
     ("security-table", re.compile(r"(\| \*\*)(\d+\.\d+)(\.x\*\* \| Supported \(Current)"), False),
+    # pyproject.toml [project] table; anchored on the package name so other `version = "..."` lines never match.
+    ("pyproject-version", re.compile(r'(name = "tyrion-ai"\r?\nversion = ")(\d+\.\d+\.\d+)(")'), True),
 ]
 
 

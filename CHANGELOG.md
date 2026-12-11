@@ -27,6 +27,7 @@ Marshrutlash auditi: 30+ real so'rov sinab ko'rildi, topilgan nuqsonlar kodda tu
 ### Tuzatildi
 - `spend_gate`: change packet'dagi `current_daily`/`proposed_daily` nan, 0, matn yoki bir tomonlama bo'lsa +20% qoidasi jimgina o'tkazib yuborilardi; endi darvoza yopiq tomonga xato qiladi.
 - `skill-search` PyYAML'siz zaxira parser: inline `[]`/`[a, b]` ro'yxatlar to'g'ri o'qiladi (`skills:check` endi PyYAML'siz ham o'tadi).
+- `catalog.py`: `pyproject.toml` versiyasi `VERSION` bilan sinxronlanmasdi (8.0.1 da qolib ketgandi); `pyproject-version` naqshi qo'shildi, `sync-claims` uni avtomatik yangilaydi.
 
 ### Qo'shildi
 - `pyproject.toml` (nol bog'liqlik, `requires-python >=3.10,<3.14`), `package.json` `engines.node >=18`, `doctor` Python/Node versiya tekshiruvi.
