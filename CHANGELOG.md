@@ -3,6 +3,65 @@
 All notable changes to **Tyrion (`ai-ads`)** are documented in this file following [Semantic Versioning](https://semver.org/).
 
 
+## [9.0.0] — 2026-12-11 — "Operator"
+
+Maqsad: Tyrion operatorning kundalik ish quroli bo'lsin — istalgan papkada ishlasin, so'rovni to'g'ri yo'naltirsin, jonli hisobga faqat tasdiq bilan tegsin.
+
+### Tuzatildi
+- Route hook foydalanuvchi so'zlari o'rniga Claude Code qo'shadigan `<system-reminder>` matni bo'yicha yo'naltirardi ("Ha, boshla" kabi qisqa javoblar ham agentga ketardi); endi harness bloklari tashlanadi, slash-buyruqlar va 8 belgidan qisqa matn jim o'tadi.
+- Router: agent triggerlari oraliq so'zlar bilan ham mos keladi ("CPL 3 baravar oshdi" ~ "cpl oshdi"), aniq ibora baribir kuchliroq; CPL/CPA spike endi `daily-optimizer` ga (avval `platform-auditor`).
+- Til aniqlash: qisqa o'zbekcha ("CPA 2 marta oshdi") va ў/қ/ғ/ҳ siz yozilgan o'zbek kirill ("Менга реклама стратегияси керак") to'g'ri; ruscha "топ" endi o'zbekcha deb olinmaydi.
+- `pyproject.toml` versiyasi `VERSION` bilan sinxronlanadi (`catalog.py sync-claims`).
+- Mijoz ma'lumotlari (`clients/`), video run'lar va demo chiqishi endi plagin papkasiga emas, operatorning loyiha papkasiga yoziladi (`TYRION_WORKSPACE` > `CLAUDE_PROJECT_DIR` > cwd). Plagin yangilanganda ular yo'qolmaydi.
+
+### Qo'shildi
+- `tyrion_run` MCP asbobi: oq ro'yxatdagi 25 ta operator asbobini istalgan papkadan ishga tushiradi (python3/PATH taxmini shart emas). Loyihadan va plagindan tashqaridagi yo'llar, tashqariga yuborish (`crm-bridge send --confirm`, argparse qisqartmalari bilan) va maintainer buyruqlari rad etiladi; sirlar chiqishdan tozalanadi. Hamma 19 agentga ulangan.
+- Model ko'radigan hujjatlarda (agents, skills, commands, rules, wiki …) `python3 tools/X.py` → `tyrion_run X` (271 joy) va bir qatorli izoh; router chiqishida `tool_calls`. Maintainer asboblari (catalog, skill-eval, harness-export) repo shaklida qoldi.
+- Hook launcher Python'ni ishonchli topadi: `TYRION_PYTHON` → Windows'da `py -3` birinchi; versiya ≥ 3.10 tekshiriladi; tanlov 24 soat keshlanadi, interpreter yo'qolsa qayta qidiriladi. Har prompt ~0,9 s → ~0,5 s (jim holat ~0,27 s); marketingga aloqasiz prompt router va katalogni umuman yuklamaydi. `doctor` interpreter yo'lini ko'rsatadi.
+- Route hook doirasi: plagin boshqa loyihada o'rnatilgan bo'lsa, kod/plagin haqidagi gaplarda jim turadi va kamida bitta reklama so'zini talab qiladi (`ai-ads` kabi nomlar sanalmaydi); Tyrion ish papkasida (`.tyrion/`, `clients/`, repo) router o'zi hal qiladi.
+- `/learn` (instincts) plagin rejimida saboqlarni `<loyiha>/.tyrion/instincts.json` va `.tyrion/MEMORY.md` ga yozadi; plagin bilan kelgan saboqlar ham ko'rinadi. SessionStart loyiha xotirasini eslatadi; graf eskiligi xabari faqat maintainer uchun.
+- Jonli Meta o'qish yo'li: `normalize meta_mcp` rasmiy Meta Ads MCP `ads_get_ad_entities` javobini o'qiydi (`amount_spent`, `link_click`, `lead`, `omni_purchase(_values)`, `results`; `{"values":[…attribution_windows]}` dan `default` oyna; `ad_entities` o'rami, sahifalar ro'yxati, MCP `content[].text` o'rami). Level noma'lum bo'lsa taxmin qilinmaydi (`--level` so'raladi); `next_cursor` qolsa `pagination_incomplete: true`. Eski Graph-shakl snapshotlar o'qilaveradi. Maydonlar nomi asbob katalogidan; jonli javob o'rami hali haqiqiy snapshot bilan tekshirilmagan (`source_status: unverified`).
+- `normalize --merge`: kunlik tortishlar tarixga qo'shiladi (bir xil sana+entity yangilanadi). `ad-export-analyzer analyze --days N`: ertalabki triage uchun faqat oxirgi N kun.
+- `/morning-triage` va `daily-optimizer`: MCP snapshot → `clients/<slug>/data/raw/` → `normalize meta_mcp --merge` → `pulse run` + `ad-export-analyzer --days 7` zanjiri hujjatlashtirildi va uchidan-uchigacha test qilindi (sintetik ma'lumot, jonli hisobga tegilmadi).
+- Tasdiq bilan jonli ijro (opt-in, default `off`): `live_execution=approve` (plagin sozlamasi, `TYRION_LIVE_EXECUTION` yoki `<loyiha>/.tyrion/config.json`) bo'lsa Meta/Google MCP yozuvi faqat `change-packet.v2` bilan o'tadi — aynan shu chaqiruvning sha256 xeshi (meta-maydonlarsiz, `fields` JSON matni ochilgan holda) tasdiqlangan, 24 soat ichida, bir martalik; hook `ask` qaytaradi, ya'ni Claude Code har yozishda baribir so'raydi. Doim rad: `ads_delete_*`, `status: DELETED/ARCHIVED`, `discard_draft_changes`; byudjet bir entity uchun kuniga jami ≤ +20%; kuniga ≤ 10 o'zgarish (`max_changes_per_day`). PostToolUse `spend-post` hook natijani packetga va `clients/<slug>/changes/log.jsonl` ga yozadi; `spend-guard live draft|approve|verify|status|rollback-draft` CLI. Cheklov o'zgarmadi: tasdiq — fayldagi yozuv; haqiqiy inson darvozasi Claude Code so'rovi. Jonli hisobda sinalmagan (faqat sintetik payloadlar).
+- Dalil yorliqlari majburiy: audit, launch packet, kreativ brief va haftalik hisobot andozalarida "Dalil va manba" bo'limi (har raqamga yorliq + `Manba:` satri). Yangi Stop hook `evidence`: Tyrion ish papkasida javobda yorliqsiz KPI raqamlari bo'lsa, model javobni bir marta yorliqlar bilan qayta yozadi (`minimal` profilda va boshqa loyihalarda o'chiq).
+- Hujjatlar: `docs/operator-runbook.uz.md` (operator qo'llanmasi), `MIGRATION.md` da 8.x → 9.0 bo'limi.
+- Katalog: MCP asboblari soni (`mcp_tools`) va wiki qaydlari soni plagin manifestlari, `.mcp.json`, `AGENTS.md` va MCP tavsifida avtomatik sinxronlanadi (eski "100 notes", "10 tools" e'lonlari tuzatildi); `sync-claims` Windows'da ham LF bilan yozadi. README token da'vosi o'lchovga moslandi (≈2.7K, `token-budget.py`).
+- Testlar: `tests/test_route_hook.py`, `tests/test_tyrion_run.py`, `tests/test_hook_runtime.py`, `tests/test_meta_mcp_triage.py`, `tests/test_live_execution.py`, `tests/test_evidence_hook.py`, router/til testlari, `pyproject` versiya testi.
+
+## [9.0.0] — Router audit (shu relizga kirdi)
+
+Marshrutlash auditi: 30+ real so'rov sinab ko'rildi, topilgan nuqsonlar kodda tuzatildi.
+
+### Tuzatildi
+- Scope-darvoza: A/B test, eksperiment, statistik ahamiyat, variant, CBO/ABO, naming, custdev kabi so'zlar marketing lug'atida yo'q edi — "A/B test natijasi statistik ahamiyatli mi" noto'g'ri `out_of_scope` bo'lardi. Endi agent trigger iboralari ham scope-darvozadan o'tadi.
+- Qurish niyati ("kampaniya tuz", "составь/создай/build") platforma nomi tufayli `audit`/`platform-auditor` ga ketardi; endi `apply_intent_bias` (audit niyati bo'lmasa) `strategy`/`campaign-launcher` ga yo'naltiradi. Aniq `agent_hint` ustun.
+- Agent tanlashda ko'p so'zli aniq trigger ibora kuchliroq signal; teng ballda alifbo tartibi hal qilardi ("landing sahifa konversiyasi past" → `content-planner`, endi `funnel-cro-doctor`).
+- Qisqa o'zbekcha jumlalar `lang=en` deb aniqlanardi (akkauntim, tuz, yoz, sahifa, byudjet…); lug'at kengaytirildi.
+- `video_script` workflow DM/Direct skriptlarni egallamaydi.
+- Skill triggerlari: `experiments` (test natijasi, variant yutdi…), `strategy` (kampaniya tuz, план запуска…); agent triggerlari: `data-analyst`, `funnel-cro-doctor`, `campaign-launcher`, `creative-strategist`, `account-recovery-specialist`, `research-verifier`, `release-verifier`, `strategist`.
+- So'rov butunlay bitta agentning trigger iborasiga teng bo'lsa, boshqa agentli workflow uni bosib ketmaydi ("pinterest ads" → `platform-auditor`, avval `audience-architect`). Barcha 383 agent triggeri o'z egasiga yo'naladi.
+- 13 ta bir tomonlama handoff tuzatildi: yuboruvchi agent qabul qiluvchi charterning `Upstream` qatoriga qo'shildi (platform-auditor, creative-strategist, compliance-reviewer, client-comms-lead, campaign-launcher, video-producer, budget-analyst).
+- `graphify-out/` bilim grafi deterministik (0 token) qayta qurildi.
+
+### Qo'shildi
+- `tests/test_agent_handoff_reciprocity.py`.
+- `tests/test_router_intent.py` (13 marshrut + til + out-of-scope + hint testlari); `evals/scenarios.json` 59 → 64 (R38–R42).
+
+## [9.0.0] — Hardening (`chore/v8.0.2-hardening` tarmog'idan, shu relizga kirdi)
+
+### Tuzatildi
+- `spend_gate`: change packet'dagi `current_daily`/`proposed_daily` nan, 0, matn yoki bir tomonlama bo'lsa +20% qoidasi jimgina o'tkazib yuborilardi; endi darvoza yopiq tomonga xato qiladi.
+- `skill-search` PyYAML'siz zaxira parser: inline `[]`/`[a, b]` ro'yxatlar to'g'ri o'qiladi (`skills:check` endi PyYAML'siz ham o'tadi).
+- `catalog.py`: `pyproject.toml` versiyasi `VERSION` bilan sinxronlanmasdi (8.0.1 da qolib ketgandi); `pyproject-version` naqshi qo'shildi, `sync-claims` uni avtomatik yangilaydi.
+
+### Qo'shildi
+- `pyproject.toml` (nol bog'liqlik, `requires-python >=3.10,<3.14`), `package.json` `engines.node >=18`, `doctor` Python/Node versiya tekshiruvi.
+- 92 ta yangi test: `tyrion_core`, MCP server (JSON-RPC, nan/inf, 1 MB limit, timeout), spend-guard/spend_gate chegaralari, runtime tekshiruvi.
+
+### O'zgardi
+- `tyrion.py`, `tyrion_core.py`, `spend_gate.py`, `spend-guard.py` docstring/izohlari inglizchaga o'tkazildi; o'lik importlar va ishlatilmagan o'zgaruvchilar olib tashlandi (CLI bayroqlari va MCP sxemalari o'zgarmadi).
+
 ## [8.3.1] — 2026-11-25
 
 Ishlatishga tayyorlik: v8.3 hisobotidagi barcha follow-up'lar yopildi.

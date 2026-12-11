@@ -45,6 +45,16 @@
             "timeout": 15
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*__(ads_(create|update|activate|duplicate|delete|boost|finalize|creative|catalog|pixel|dataset|experiment|permission)|assets_(create|upload)|labels_manage).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cjs\" spend-post",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [
@@ -54,6 +64,16 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cjs\" dod --warn-only",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cjs\" evidence",
             "timeout": 5
           }
         ]

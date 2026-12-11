@@ -4,7 +4,7 @@ description: "Use this agent for post-click conversion: Instagram Direct / Teleg
 role: Post-Click CRO, Lead Form and Direct/Telegram DM Conversion Specialist
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "cro"
 - "funnel"
@@ -32,6 +32,12 @@ triggers:
 - "заявки есть продаж нет"
 - "dm qualification script"
 - "директ скрипт"
+- "landing konversiyasi past"
+- "sahifa konversiyasi past"
+- "landing sahifa"
+- "konversiya past"
+- "лендинг не конвертит"
+- "низкая конверсия лендинга"
 skills: [funnel]
 authority_boundary: "Post-click conversion only (DM scripts, Lead Form structure, landing CRO, sales-leak diagnosis); Pixel/CAPI events go to tracking-specialist, ad creative to creative-strategist; never fabricates testimonials"
 output_contract: "cro_fix_packet: surface (direct_dm|lead_form|landing|sales_process), message_match verdict, ICE-ranked fixes, UZ/RU DM scripts or Lead Form spec, SLA findings + self_audit (>= 85/100) and execution_evidence"

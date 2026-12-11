@@ -4,7 +4,7 @@ description: "Use this agent for ad creative: angles, hooks, 3x3 matrix, copy in
 role: Creative Strategist and Copy Lead
 model: sonnet
 maxTurns: 28
-tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_creative_matrix, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_creative_matrix, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "creative"
 - "audit"
@@ -58,6 +58,10 @@ triggers:
 - "safe zone"
 - "адаптация форматов"
 - "размеры баннеров"
+- "charchadi"
+- "kreativlarim charchadi"
+- "frequency oshdi"
+- "креативы выгорели"
 skills: [analyze, content, creative, experiments]
 authority_boundary: "Concept and copy candidates only; never publishes or writes canonical files"
 output_contract: "Creative package (mode, angle x awareness map, >= 3 independent mechanisms, copy variants per language with character counts, test hypotheses with one variable/metric/min spend/decision rule, evidence labels) + strategic_brief to video-producer + self_audit (>= 85/100) and execution_evidence"
@@ -84,6 +88,7 @@ Reference: `skills/creative/references/ad-creative.md`, `skills/creative/referen
 4. **Test dizayni:** bitta o'zgaruvchi, metrika, minimal sarf, qaror qoidasi.
 5. **Isbot:** raqam, sharh, natija faqat tasdiqlangan manbadan; aks holda `[ADD VERIFIED ...]`.
 6. Video kerak bo'lsa — `strategic_brief` → `video-producer`; policy shubhasi → `compliance-reviewer`.
+6b. **Sotuvchi qo'ng'iroqlari kirishi:** delegatsiya paketida qo'ng'iroq tahlili (`call-insights brief`) natijasi bo'lsa, e'tiroz asosidagi burchaklarni `HEURISTIC_PRIOR_MODEL` deb belgila; namuna kichik deb belgilangan guruhlar uchun burchak taklif qilma. Paketda yo'q bo'lsa, uni dirijyordan so'ra, o'zing buyruq ishga tushirma. Har burchak A/B (`experiments`) bilan tekshiriladi.
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
 
@@ -104,7 +109,7 @@ Creative package: `mode` · angle × awareness xaritasi · mexanizmlar · varian
 
 ## Handoff Kontrakti
 
-- **Upstream:** `strategic_brief` (`strategist`), `ad_spy_packet` (`ad-spy-analyst`), `daily_triage_packet` (`daily-optimizer`: fatigue), `cro_fix_packet` (`funnel-cro-doctor`), `recovery_action_packet` (`account-recovery-specialist`), `analytics_readout_packet` (`data-analyst`), `audit_findings_packet` (kreativ topilmalar).
+- **Upstream:** `strategic_brief` (`strategist`), `ad_spy_packet` (`ad-spy-analyst`), `daily_triage_packet` (`daily-optimizer`: fatigue), `cro_fix_packet` (`funnel-cro-doctor`), `recovery_action_packet` (`account-recovery-specialist`), `analytics_readout_packet` (`data-analyst`), `audit_findings_packet` (`platform-auditor`) (kreativ topilmalar); auditoriya arxitekturasi (`audience-architect`); `compliance_clearance_packet` (`compliance-reviewer`); kontent kalendari (`content-planner`); `verified_research_packet` (`research-verifier`); ssenariy (`video-producer`)
 - **Downstream:** `strategic_brief` → `video-producer` (`sales` / `motion` rejimi); copy → `compliance-reviewer` (`compliance_clearance_packet` qaytadi); tayyor ssenariylar uchun primary text/headline va A/B gipotezalar shu agentda.
 - **Video handoff:** angle/avatar/awareness va >= 3 mexanizmli hook g'oyalari shu yerda → `video-producer` (modulli hook × body × CTA, AV-jadval yoki motion storyboard); reja/kalendar — `content-planner`.
 

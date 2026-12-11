@@ -1,5 +1,7 @@
 # Sotuvchi video ssenariy (Direct-Response / Performance Video) — `sales`
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > **Rejim:** `sales` · **Chiqish:** Creative Brief + modulli (Lego) test to'plami + 6 ustunli AV-jadval + Production Notes (shablon: `templates/sales-video-script.md`, §7).
 > **Chegara:** faqat pre-production. Montaj/render — `video-editing.md` va `tools/video-run.py` (bu fayl ularga tegmaydi).
 > **Manba qoidasi:** raqamli chegaralar (2–4 s pattern interrupt, 3–5 hook, so'z/soniya) — `HEURISTIC_PRIOR_MODEL`; o'z hisobingizdagi hook/hold rate bilan almashtiring. Statistika, sharh, narx, kafolat to'qilmaydi: `[ADD VERIFIED ...]` placeholder ([[00-manba]]).
@@ -86,7 +88,7 @@ Boshqa fayllar (`skills/creative/references/ad-creative/references/video-ad-scri
 ## 9. Tool
 
 ```bash
-python3 tools/creative-matrix.py video-script --mode sales --lang uz --duration 30 --hooks 3 \
+tyrion_run creative-matrix video-script --mode sales --lang uz --duration 30 --hooks 3 \
   --niche medical --product "<mahsulot>" --problem "<muammo>" [--price <narx>] --json
 ```
 Chiqish — skelet va placeholderlar; strategiya, isbot va da'volar mijoz ma'lumotidan keladi. Eski `video-script` (rejimsiz) o'zgarmagan.

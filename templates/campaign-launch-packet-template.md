@@ -51,3 +51,18 @@ Agar kampaniya kutilmagan yuqori CPA yoki xatolik bersa:
 1. Reklama kabinetiga kirish.
 2. `[Kampaniya nomi]` ni tanlash va statusini **PAUSED** ga o'tkazish.
 3. Hisob balansi va sarf limitini tekshirish.
+
+---
+
+## Dalil va manba (majburiy)
+
+Har raqam va da'vo shu jadvalda yorliq va manbaga ega bo'ladi; yorliqsiz raqam yozilmaydi, manbasi yo'q raqam o'rniga "ma'lumot yo'q" ([[00-manba]]).
+
+| Raqam / da'vo | Qiymat | Yorliq | Manba · sana |
+|---|---|---|---|
+| `[Kunlik byudjet]` | `[qiymat]` | `USER_PROVIDED` | `[brief]` |
+| `[Kutilgan CPA oralig'i]` | `[qiymat]` | `HEURISTIC_PRIOR_MODEL` / `ASSUMPTION` | `[hisob-kitob: calculator]` |
+
+Yorliqlar: `MEASURED_ACCOUNT_DATA` · `USER_PROVIDED` · `PLATFORM_BENCHMARK` · `SOURCED` · `HEURISTIC_PRIOR_MODEL` · `ASSUMPTION` · `UNVERIFIED`.
+
+Manba: `[fayl / eksport / MCP asbobi]` · `[YYYY-MM-DD]`

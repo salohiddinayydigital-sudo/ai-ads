@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8: eski skill `video-editing` (v7.1) matni; tavsif: Foydalanuvchi bergan videoni professional edit va montaj qilish: ingest triage (VFR, HDR, aylanish, ovoz), paper edit → EDL cut list, ritm va kesish intizomi (beat, j-cut/l-cut, dead-air), vertikal 9:16 reframe, shot matching va rang, ovoz tozalash va miks (−14 LUFS), subtitr (o'zbek-lotin/kirill/ru -->
 
 # Video edit va montaj — professional daraja
@@ -9,7 +11,7 @@ video + yetkazish manifesti. Manba material **o'zgartirilmaydi** — faqat nusxa
 ## 0. Kirish sharti — SKILL TALASH SO'ROVI (majburiy, birinchi qadam)
 
 1. E'lon: `Skill so'rovi: "<vazifa kalit so'zlari>" · agent: video-editor`
-2. Qidiruv (0 token): `python3 tools/skill-search.py brief "<vazifa>" --agent video-editor` (repo ildizi)
+2. Qidiruv (0 token): `tyrion_run skill-search brief "<vazifa>" --agent video-editor` (repo ildizi)
 3. Chiqqan `fayl:` yo'lini `Read` qilib, **faqat shu skill tartibi** bo'yicha ishla.
 4. Skill topilmasa (exit 1) — ish boshlanmaydi, `needs_input` qaytariladi.
 
@@ -133,9 +135,9 @@ Zanjir tartibi: `highpass → afftdn (shovqin) → deesser → acompressor → l
 **Ish maydoni standart buyruq bilan ochiladi** (papka tuzilishi qo'lda o'ylab topilmaydi):
 
 ```powershell
-python3 tools/video-run.py new --client <mijoz> --topic "<mavzu>" --format 9x16
+tyrion_run video-run new --client <mijoz> --topic "<mavzu>" --format 9x16
 # → assets/ renders/ build.py props.json MANIFEST.md qa.md  (mavjud fayl ustiga yozilmaydi)
-python3 tools/video-run.py status <run_id>     # nima bor, nima yetishmayapti
+tyrion_run video-run status <run_id>     # nima bor, nima yetishmayapti
 ```
 `props.json` — cut_list (sababi bilan), matn, rang, spec, subtitr fayli; `build.py` — normalizatsiya →
 kesim → rang → subtitr → miks → eksport → **QA** zanjiri (qayta ishga tushiriladi, natijani

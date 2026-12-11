@@ -8,6 +8,8 @@ updated: 2026-09-16
 
 # ✅ 50 — TOPSHIRISH DARVOZASI (DoD)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > "Tayyor" deyish — **dalil** talab qiladi, ishonch emas. Tekshirilmagan ish topshirilmaydi.
 
 ## Har topshiriq uchun majburiy
@@ -31,7 +33,7 @@ updated: 2026-09-16
 
 - `python3 tools/vault-audit.py` — 0 muammo
 - `python3 tools/catalog.py check` — katalog mos
-- `python3 tools/doctor.py` — umumiy hisobot yashil
+- `tyrion_run doctor` — umumiy hisobot yashil
 - Yangi bilim → `INDEX.md` + `LOG.md` yangilangan
 - Kod o'zgargan bo'lsa → `tests/` da testi bor
 

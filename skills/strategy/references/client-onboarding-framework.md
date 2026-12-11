@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8.3 Targetolog Copilot Pack: client-onboarder metodologiyasi. Ref: agents/client-onboarder.md, rules/60-loyiha-papkasi.md -->
 
 # Mijozni qabul qilish (Client Onboarding) freymvorki
@@ -52,4 +54,4 @@ Ruxsat holati: `granted | pending | missing`.
 
 ## 5. Asboblar
 
-`tyrion_media_calculator` (break-even), `python3 tools/client-workspace.py` (mijoz papkasi: `BRIEF`, `AUDIENCE-MAP`, `journal`), `tyrion_brain_search` (nisha playbooklari).
+`tyrion_media_calculator` (break-even), `tyrion_run client-workspace` (mijoz papkasi: `BRIEF`, `AUDIENCE-MAP`, `journal`), `tyrion_brain_search` (nisha playbooklari).

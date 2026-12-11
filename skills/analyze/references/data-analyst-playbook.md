@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8.2 Charter v2: data-analyst metodologiyasi (yangi). Ref: agents/data-analyst.md, rules/00-manba.md -->
 
 # Data Analyst Playbook — eksportdan qarorgacha
@@ -6,7 +8,7 @@
 
 ## 1. Kirish va `metrics.v1` validatsiyasi
 
-1. Xom fayl (`clients/<slug>/data/raw/`) → `python3 tools/normalize.py` → `metrics.v1` (`schemas/metrics.v1.json`).
+1. Xom fayl (`clients/<slug>/data/raw/`) → `tyrion_run normalize` → `metrics.v1` (`schemas/metrics.v1.json`).
 2. Tekshir: ustunlar (spend, impressions, clicks, results, revenue), valyuta, sana oralig'i, takroriy qatorlar, bo'sh/nol maxrajlar, timezone.
 3. Validatsiya xatosi bo'lsa — tahlil to'xtaydi, `needs_input` + xato ro'yxati. "Taxminiy to'ldirish" yo'q.
 

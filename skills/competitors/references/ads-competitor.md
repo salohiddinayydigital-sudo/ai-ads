@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8: eski skill `ads-competitor` (v7.1) matni; tavsif: Research competitor paid-ad presence, messaging, creative, formats, landing pages, keyword and auction signals, transparent ad libraries, and strategic gaps across supported platforms. Use for competitor ads, ad libraries, ad spy, competitive PPC analysis, competitor creative, Google Ads Transparenc -->
 
 # Competitor Ad Intelligence
@@ -36,12 +38,12 @@ privacy. Do not bypass authentication or scrape private account surfaces.
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)
-Before generating recommendations or mutating plans for `ads-competitor`, execute the relevant Tyrion v8.3 deterministic checks:
-- **Unit Economics & Break-Even:** `python3 tools/calculator.py breakeven --price <AOV> --cogs <COGS>`
-- **Meta Audience & Funnel Diagnostics:** `python3 tools/meta-audience.py architect --niche <niche> --budget <daily_usd>`
-- **CSV/JSON Export & Breakdown Effect:** `python3 tools/ad-export-analyzer.py analyze --file <export.csv>`
-- **CAPI v22 SHA-256 & Telegram Bot UTM:** `python3 tools/capi-utm-builder.py utm --url <url> --platform meta`
-- **Spend-Guard Gate:** `python3 tools/spend-guard.py budget --current <old> --proposed <new> --max-cap <cap>`
+Before generating recommendations or mutating plans for `ads-competitor`, execute the relevant Tyrion v9.0 deterministic checks:
+- **Unit Economics & Break-Even:** `tyrion_run calculator breakeven --price <AOV> --cogs <COGS>`
+- **Meta Audience & Funnel Diagnostics:** `tyrion_run meta-audience architect --niche <niche> --budget <daily_usd>`
+- **CSV/JSON Export & Breakdown Effect:** `tyrion_run ad-export-analyzer analyze --file <export.csv>`
+- **CAPI v22 SHA-256 & Telegram Bot UTM:** `tyrion_run capi-utm-builder utm --url <url> --platform meta`
+- **Spend-Guard Gate:** `tyrion_run spend-guard budget --current <old> --proposed <new> --max-cap <cap>`
 
 ## Anti-Patterns (`WRONG` vs `CORRECT`)
 | Scenario | ❌ FAIL (`WRONG`) | ✅ PASS (`CORRECT`) |
@@ -51,4 +53,4 @@ Before generating recommendations or mutating plans for `ads-competitor`, execut
 | **Audience Isolation** | Running cold prospecting (`TOF`) without excluding `Purchase 180d`, `Leads 30d`, and `Active DM 14d`. | Enforcing the 4-layer Exclusion Matrix via `tools/meta-audience.py architect` (`[[meta-auditoriya-arxitekturasi]]`). |
 | **Placement Pruning** | Pausing high-volume placements (e.g., Instagram Reels) solely due to higher average CPA (*Breakdown Effect*). | Running `tools/ad-export-analyzer.py breakdown-effect` to evaluate marginal CPA impact (`[[meta-breakdown-effekti]]`). |
 
-- **Audience, Competitor & Segment-Matched Offer Engine (`0 Token`):** `python3 tools/tyrion.py intel --product "<Offer>" --niche <niche> --price <AOV>`
+- **Audience, Competitor & Segment-Matched Offer Engine (`0 Token`):** `tyrion_run tyrion intel --product "<Offer>" --niche <niche> --price <AOV>`

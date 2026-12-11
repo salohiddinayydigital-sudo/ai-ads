@@ -6,6 +6,8 @@ argument-hint: <raqamlar yoki e'tiroz matni> [telegram_digest|objection_handler|
 
 # /client-update — mijozga xabar (`client-comms-lead`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Vazifa: **$ARGUMENTS**
 
 ## Oldindan
@@ -17,7 +19,7 @@ Vazifa: **$ARGUMENTS**
 
 1. Raqamlar faqat `data-analyst` / `budget-analyst` / `daily-optimizer` paketidan yoki foydalanuvchidan; yo'q bo'lsa — so'ra.
 2. Mijoz tili (UZ/RU), jargonsiz, ko'pi bilan 4 raqam; aniq keyingi qadam + muddat.
-3. Byudjet ta'siri diapazoni kerak bo'lsa: `python3 tools/calculator.py` (`HEURISTIC_PRIOR_MODEL`).
+3. Byudjet ta'siri diapazoni kerak bo'lsa: `tyrion_run calculator` (`HEURISTIC_PRIOR_MODEL`).
 
 ## Natija
 

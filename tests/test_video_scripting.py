@@ -302,7 +302,7 @@ class VideoKnowledgeLayerTests(unittest.TestCase):
             uz_text = self.read(f"commands/{uz}.md")
             self.assertIn("disable-model-invocation: true", uz_text)
             self.assertIn("$ARGUMENTS", uz_text)
-            self.assertIn("creative-matrix.py video-script --mode", uz_text)
+            self.assertIn("tyrion_run creative-matrix video-script --mode", uz_text)
             self.assertEqual(uz_text, self.read(f".claude/commands/{uz}.md"))
 
     def test_agents_wired_and_mirrors_in_sync(self) -> None:
@@ -369,15 +369,31 @@ class VideoKnowledgeLayerTests(unittest.TestCase):
                 self.assertIn("video", plan["required_skills"] + plan["supporting_skills"])
 
     def test_scope_boundary_render_and_edit_pipeline_untouched(self) -> None:
+        # v9: the only allowed change to video-run.py is where runs are stored by default
+        # (operator workspace instead of the plugin folder); the render/edit pipeline itself stays as on main.
+        allowed = re.compile(r"^[+-](?:\s*$|\s*#|sys\.path\.insert\(0, str\(VAULT / \"tools\"\)\)$|import tyrion_core as _tcore|DEFAULT_ROOT = )")
         try:
-            out = subprocess.run(["git", "diff", "--name-only", "main", "--", "tools/video-run.py", "skills/video/references/video-editing.md",
+            out = subprocess.run(["git", "diff", "-U0", "main", "--", "tools/video-run.py", "skills/video/references/video-editing.md",
                                   "skills/video/references/video-editing", "skills/video/references/video-motion-graphics.md"],
-                                 cwd=VAULT, capture_output=True, text=True, timeout=30)
+                                 cwd=VAULT, capture_output=True, text=True, encoding="utf-8", timeout=30)
         except (OSError, subprocess.SubprocessError):
             self.skipTest("git mavjud emas")
         if out.returncode != 0:
             self.skipTest("main branch mavjud emas")
-        self.assertEqual(out.stdout.strip(), "", "montaj/render qatlamiga tegilmasligi kerak")
+        diff = [ln for ln in out.stdout.splitlines() if ln[:1] in "+-" and not ln.startswith(("+++", "---")) and not allowed.match(ln)]
+        # v9 also allows the mechanical CLI-notation rewrite (`python3 tools/X.py` -> `tyrion_run X`) and its legend line.
+        removed = [ln[1:] for ln in diff if ln.startswith("-")]
+        changed = []
+        for ln in diff:
+            if not ln.startswith("+") or ln.startswith("+> CLI: `tyrion_run"):
+                continue
+            legacy = re.sub(r"tyrion_run ([\w\-]+)", r"python3 tools/\1.py", ln[1:])
+            if legacy in removed:
+                removed.remove(legacy)
+            else:
+                changed.append(ln)
+        changed += ["-" + ln for ln in removed]
+        self.assertEqual(changed, [], "montaj/render qatlamiga tegilmasligi kerak")
 
 
 if __name__ == "__main__":

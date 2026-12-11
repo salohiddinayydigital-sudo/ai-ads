@@ -4,7 +4,7 @@ description: "Use this agent for research and fact checks: competitor and market
 role: Research and Source Verifier
 model: sonnet
 maxTurns: 18
-tools: Read, Glob, Grep, WebSearch, WebFetch, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, WebSearch, WebFetch, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "research"
 - "competitor"
@@ -25,6 +25,9 @@ triggers:
 - "fact check"
 - "benchmark haqiqiymi"
 - "проверка фактов"
+- "bozor tadqiqoti"
+- "custdev savollari"
+- "market research"
 skills: [competitors]
 authority_boundary: "Evidence and verification only; does not edit canonical guidance"
 output_contract: "verified_research_packet: claims[claim,url,date,confidence high|medium|low,evidence_tier per wiki/dalil-tasnifi.md], stale (>12 months) sources flagged, contradictions + self_audit (pass/fail) and execution_evidence"

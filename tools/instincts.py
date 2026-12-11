@@ -38,16 +38,61 @@ for _stream in (sys.stdout, sys.stderr):
             pass
 
 
-def load_data() -> dict:
-    if not MANIFEST.is_file():
+def user_dir() -> Path | None:
+    """Where the operator's own lessons live when Tyrion runs as an installed plugin.
+
+    The plugin folder is a versioned cache that updates replace, so lessons written there would be
+    lost: outside the repo they go to `<project>/.tyrion/`. In the repo itself (maintainer mode) the
+    shipped manifest and MEMORY.md are edited directly, as before.
+    """
+    sys.path.insert(0, str(TOOLS))
+    import tyrion_core as tcore
+    ws = tcore.workspace_root()
+    return None if ws == VAULT.resolve() else ws / ".tyrion"
+
+
+def _read_store(path: Path) -> dict:
+    if not path.is_file():
         return {"schema": SCHEMA, "updated": date.today().isoformat(), "instincts": []}
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_data() -> dict:
+    """Shipped instincts plus the project's own (a project entry with the same id wins)."""
+    data = _read_store(MANIFEST)
+    udir = user_dir()
+    if udir is None:
+        return data
+    user = _read_store(udir / "instincts.json").get("instincts", [])
+    by_id = {i.get("id"): i for i in user}
+    merged = [by_id.pop(i.get("id"), i) for i in data.get("instincts", [])]
+    data["instincts"] = merged + [i for i in user if i.get("id") in by_id]
+    return data
 
 
 def save_data(data: dict) -> None:
     data["updated"] = date.today().isoformat()
+    sys.path.insert(0, str(TOOLS))
     import tyrion_core as tcore
-    tcore.atomic_write_json(MANIFEST, data)
+    udir = user_dir()
+    if udir is None:
+        tcore.atomic_write_json(MANIFEST, data)
+        return
+    shipped = {i.get("id"): i for i in _read_store(MANIFEST).get("instincts", [])}
+    own = [i for i in data.get("instincts", []) if shipped.get(i.get("id")) != i]
+    udir.mkdir(parents=True, exist_ok=True)
+    tcore.atomic_write_json(udir / "instincts.json", {"schema": SCHEMA, "updated": data["updated"], "instincts": own})
+
+
+def memory_file() -> Path:
+    udir = user_dir()
+    if udir is None:
+        return MEMORY
+    mem = udir / "MEMORY.md"
+    if not mem.is_file():
+        udir.mkdir(parents=True, exist_ok=True)
+        mem.write_text("# Tyrion — operator memory for this project\n\n## 6. Lessons (from `/learn`)\n", encoding="utf-8")
+    return mem
 
 
 def cmd_list(args: argparse.Namespace) -> int:
@@ -116,11 +161,18 @@ def cmd_promote(args: argparse.Namespace) -> int:
         print(f"✗ '{args.id}' ishonch balli past ({target.get('confidence')}/5 < 4). "
               f"Faqat >=4 ball olgan tasdiqlangan instinktlar memory.md ga ko'tariladi.")
         return 1
-    if not MEMORY.is_file():
+    udir = user_dir()
+    if udir is None:
+        memory = MEMORY
+    elif args.dry_run:
+        memory = udir / "MEMORY.md"  # a dry run creates nothing
+    else:
+        memory = memory_file()
+    if udir is None and not memory.is_file():
         print("✗ MEMORY.md topilmadi", file=sys.stderr)
         return 1
 
-    mem_text = MEMORY.read_text(encoding="utf-8")
+    mem_text = memory.read_text(encoding="utf-8") if memory.is_file() else ""
     if target["id"] in mem_text or target["action"][:40] in mem_text:
         print(f"✓ '{args.id}' allaqachon memory.md da mavjud")
         return 0
@@ -135,7 +187,7 @@ def cmd_promote(args: argparse.Namespace) -> int:
         print(f"REJA (dry-run): memory.md §6 ga qo'shiladi:\n  {bullet}")
         return 0
 
-    MEMORY.write_text(mem_text.rstrip() + "\n" + bullet + "\n", encoding="utf-8")
+    memory.write_text(mem_text.rstrip() + "\n" + bullet + "\n", encoding="utf-8")
     print(f"✓ '{args.id}' memory.md §6 bo'limiga ko'tarildi")
     return 0
 

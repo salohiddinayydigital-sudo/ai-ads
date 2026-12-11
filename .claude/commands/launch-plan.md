@@ -6,6 +6,8 @@ argument-hint: <platforma, kunlik byudjet, maqsadli CPA, offer> [meta_structure|
 
 # /launch-plan — kampaniya arxitekturasi (`campaign-launcher`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Vazifa: **$ARGUMENTS**
 
 ## Oldindan
@@ -15,10 +17,10 @@ Vazifa: **$ARGUMENTS**
 
 ## Ijro
 
-1. Byudjet ↔ ad set soni: har ad set >= maqsadli CPA × 1.5–2 (`python3 tools/calculator.py meta-155 ...`).
+1. Byudjet ↔ ad set soni: har ad set >= maqsadli CPA × 1.5–2 (`tyrion_run calculator meta-155 ...`).
 2. CBO/ABO, placements, optimizatsiya hodisasi, exclusion'lar; naming `YYYY-MM_GEO_OBJ_AUD_OFFER_V1` + UTM jadvali.
 3. 20 bandli pre-launch checklist + 72 soat "tegmaslik" qoidalari.
-4. Jonli o'zgarish kerak bo'lsa: `python3 tools/spend-guard.py` draft + foydalanuvchi tasdig'i.
+4. Jonli o'zgarish kerak bo'lsa: `tyrion_run spend-guard` draft + foydalanuvchi tasdig'i.
 
 ## Natija
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tyrion v8.3 Master CLI — Butun tizim uchun yagona boshqaruv markazi (0 token).
+"""Tyrion Master CLI — single control center for the whole system (0 tokens).
 
-Ishlatish:
+Usage:
   python3 tools/tyrion.py status
-  python3 tools/tyrion.py route "<topshiriq>" [--json]
-  python3 tools/tyrion.py execute "<topshiriq>" [--json]
+  python3 tools/tyrion.py route "<task>" [--json]
+  python3 tools/tyrion.py execute "<task>" [--json]
   python3 tools/tyrion.py doctor [--quick]
   python3 tools/tyrion.py shield
   python3 tools/tyrion.py audience <subcommand> [args...]
@@ -15,7 +15,7 @@ Ishlatish:
   python3 tools/tyrion.py client <subcommand> [args...]
   python3 tools/tyrion.py calc <subcommand> [args...]
   python3 tools/tyrion.py guard <subcommand> [args...]
-  python3 tools/tyrion.py search "<so'z>"
+  python3 tools/tyrion.py search "<keyword>"
   python3 tools/tyrion.py skills <subcommand> [args...]
   python3 tools/tyrion.py instincts <subcommand> [args...]
 """
@@ -100,7 +100,9 @@ def run_demo(argv: list[str]) -> int:
     """`/start demo`: sintetik demo-brand → state → baseline → pulse → HTML hisobot (jonli hisobsiz, tarmoqsiz)."""
     import argparse
     ap = argparse.ArgumentParser(prog="tyrion.py demo", description="Sintetik demo: init → baseline → pulse → HTML hisobot")
-    ap.add_argument("--out", default=str(VAULT / "output" / "demo"), help="chiqish papkasi (clients/ va hisobot shu yerda)")
+    sys.path.insert(0, str(TOOLS))
+    import tyrion_core as tcore  # demo output goes to the operator's project, never into the plugin folder
+    ap.add_argument("--out", default=str(tcore.workspace_root() / "output" / "demo"), help="chiqish papkasi (clients/ va hisobot shu yerda)")
     ap.add_argument("--lang", default="uz", choices=["uz", "ru", "en"])
     a = ap.parse_args(argv)
     out = Path(a.out)

@@ -305,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def client_args(p):
         p.add_argument("--client", required=True)
-        p.add_argument("--clients-dir", default=str(ROOT / "clients"))
+        p.add_argument("--clients-dir", default=str(tcore.clients_root()))
 
     d = sub.add_parser("design")
     d.add_argument("--baseline", required=True)
@@ -338,7 +338,7 @@ def main(argv: list[str] | None = None) -> int:
 
     o = sub.add_parser("readout")
     o.add_argument("--client")
-    o.add_argument("--clients-dir", default=str(ROOT / "clients"))
+    o.add_argument("--clients-dir", default=str(tcore.clients_root()))
     o.add_argument("--id")
     o.add_argument("--control-n", required=True)
     o.add_argument("--control-conv", required=True)

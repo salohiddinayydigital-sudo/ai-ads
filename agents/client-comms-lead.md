@@ -4,7 +4,7 @@ description: "Use this agent to write client-facing communication for a targetol
 role: Targetolog Client Communications, Objection Handling and Retention Lead
 model: sonnet
 maxTurns: 18
-tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_media_calculator, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_media_calculator, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
 - "client"
 - "communication"
@@ -73,7 +73,7 @@ Metodologiya: `skills/report/references/client-comms-playbooks.md`. Til uslubi: 
 
 ## Handoff Kontrakti
 
-- **Upstream:** `analytics_readout_packet` (`data-analyst`), `daily_triage_packet` (`daily-optimizer`), `cro_fix_packet` (`funnel-cro-doctor`), `recovery_action_packet` (`account-recovery-specialist`), `budget_guard_packet` (`budget-analyst`).
+- **Upstream:** `analytics_readout_packet` (`data-analyst`), `daily_triage_packet` (`daily-optimizer`), `cro_fix_packet` (`funnel-cro-doctor`), `recovery_action_packet` (`account-recovery-specialist`), `budget_guard_packet` (`budget-analyst`); `compliance_clearance_packet` (`compliance-reviewer`)
 - **Downstream:** `client_comms_packet` → Conductor (foydalanuvchi tasdiqlab, o'zi yuboradi).
 
 ## Rol bilimlari

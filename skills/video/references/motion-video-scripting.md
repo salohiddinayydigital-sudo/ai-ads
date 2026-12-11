@@ -1,5 +1,7 @@
 # Motion video ssenariy va storyboard (Pre-Production Blueprint) — `motion`
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > **Rejim:** `motion` · **Chiqish:** motion dizayner, kreativ direktor yoki AI video/motion vositasiga topshiriladigan **blueprint** (`templates/motion-video-blueprint.md`).
 > **Chegara:** bu fayl **kod, rendering va montaj yozmaydi.** Remotion/After Effects/ffmpeg ishi — `video-motion-graphics.md` (kod/render) va `video-editing.md`; ularga faqat foydalanuvchi aniq render so'rasa o'tiladi. Blueprint → render handoff §7.
 > **Manba qoidasi:** BPM, so'z/soniya, matn uzunligi — `HEURISTIC_PRIOR_MODEL`. Raqamlar, narx, UI skrinshot mazmuni — `USER_PROVIDED`; yo'q bo'lsa `[ADD VERIFIED ...]` ([[00-manba]]).
@@ -75,7 +77,7 @@ Blueprint JSON'ga eksport qilinadi (`--json`; sxema `schemas/motion-blueprint-sc
 ## 8. Tool
 
 ```bash
-python3 tools/creative-matrix.py video-script --mode motion --lang uz --duration 30 \
+tyrion_run creative-matrix video-script --mode motion --lang uz --duration 30 \
   --niche b2b --product "<mahsulot>" --problem "<muammo>" --json
 ```
 Chiqish — sahna skeleti, vaqt yig'indisi, VO limit (so'z/sahna) va asset checklist; kontent mijoz materialidan to'ldiriladi.

@@ -6,6 +6,8 @@ argument-hint: <mahsulot/taklif> [sales|organic] [15|30|45|60]
 
 # /video-ssenariy — video ssenariy (sotuvchi va umumiy)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Vazifa: **$ARGUMENTS**
 
 ## Oldindan
@@ -19,7 +21,7 @@ Vazifa: **$ARGUMENTS**
 1. **Kirish** (`video-producer`): mahsulot/taklif, avatar, awareness bosqichi, asosiy e'tiroz, **tasdiqlangan** isbot, til, davomiylik. Yetishmasa — so'ra.
 2. **Skelet:**
    ```bash
-   python3 tools/creative-matrix.py video-script --mode sales --lang uz --duration 30 --hooks 3 --niche <niche> --product "<mahsulot>" --problem "<muammo>" --json
+   tyrion_run creative-matrix video-script --mode sales --lang uz --duration 30 --hooks 3 --niche <niche> --product "<mahsulot>" --problem "<muammo>" --json
    ```
    (`--mode organic` — organik uchun.)
 3. **Yozish:** Creative Brief Header → 6 ustunli AV-jadval (sales: 3–5 hook × 2 body × 2 CTA) → Production Notes.

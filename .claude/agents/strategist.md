@@ -4,7 +4,7 @@ description: "Use this agent for strategy: positioning and ICP, offers, launch/g
 role: Strategist (positioning, launch, ideas)
 model: sonnet
 maxTurns: 28
-tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_meta_audience, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_meta_audience, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "positioning"
 - "strategy"
@@ -42,6 +42,8 @@ triggers:
 - "aktsiya g'oyasi"
 - "идеи для кампании"
 - "упаковка оффера"
+- "yandex direct strategiya"
+- "reklama strategiyasi"
 authority_boundary: "Strategy documents only; no account mutation"
 output_contract: "Strategic brief (mode, ICP, positioning, offer, channel sequence, unit economics from tyrion_media_calculator, KPI table metric/target/deadline/owner, assumptions with evidence labels) + strategic_brief handoff packet + self_audit (>= 85/100) and execution_evidence"
 ---

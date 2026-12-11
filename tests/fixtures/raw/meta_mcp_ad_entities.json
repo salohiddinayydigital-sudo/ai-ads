@@ -1,0 +1,54 @@
+{
+  "synthetic": true,
+  "_note": "SYNTHETIC contract fixture for the official Meta Ads MCP `ads_get_ad_entities` (level=ad, time_increment=1). Field names follow the tool's catalog; values are invented.",
+  "ad_entities": [
+    {
+      "id": "120200000000000101",
+      "name": "SYN | UGC hook A",
+      "adset_id": "120200000000000011",
+      "adset_name": "SYN | Broad UZ",
+      "campaign_id": "120200000000000001",
+      "campaign_name": "SYN | Leads",
+      "date_start": "2026-12-08",
+      "date_stop": "2026-12-08",
+      "amount_spent": "185000.50",
+      "impressions": "21000",
+      "reach": 9800,
+      "frequency": "2.14",
+      "clicks": 410,
+      "link_click": {"value": "305"},
+      "lead": {"values": [{"value": "17", "attribution_windows": ["default"]}, {"value": "21", "attribution_windows": ["7d_click"]}]},
+      "results": {"values": [{"value": "17", "attribution_windows": ["default"]}]},
+      "cost_per_result": {"values": [{"value": "10882.38", "attribution_windows": ["default"]}]},
+      "video_thruplay_watched_actions": "1200",
+      "ctr": "1.95",
+      "cpm": "8809.5",
+      "effective_status": "ACTIVE",
+      "creative_diversity_label": "SYN_NEW_FIELD"
+    },
+    {
+      "id": "120200000000000101",
+      "name": "SYN | UGC hook A",
+      "date_start": "2026-12-09",
+      "date_stop": "2026-12-09",
+      "amount_spent": 190000,
+      "impressions": 22000,
+      "reach": 10100,
+      "link_click": 290,
+      "lead": 9,
+      "effective_status": "ACTIVE"
+    },
+    {
+      "id": "120200000000000102",
+      "name": "SYN | Catalog B",
+      "date_start": "2026-12-08",
+      "date_stop": "2026-12-08",
+      "amount_spent": "90000",
+      "impressions": 15000,
+      "omni_purchase": "3",
+      "omni_purchase_values": "1350000",
+      "link_click": 120
+    }
+  ],
+  "pagination": {"next_cursor": null}
+}

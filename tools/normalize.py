@@ -17,8 +17,13 @@ Manba holati (source_status):
 - meta_graph — Graph API insights formati (`spend`, `actions`, `action_values`, `date_start`) repo kodidan
   (`meta-insights-sync.py`) olingan: verified-in-repo. `video_view` (3s) va `video_thruplay_watched_actions`
   maydonlari: source_status: unverified (repo'da yo'q; developers.facebook.com bu muhitda tekshirilmagan).
-- meta_mcp — rasmiy Meta Ads MCP javob shakli: source_status: unverified. Adapter Graph-mos maydonlarni
-  (`data|rows|entities|results` o'rami, `date|date_start`, `entity_id|*_id`) qabul qiladi.
+- meta_mcp — rasmiy Meta Ads MCP `ads_get_ad_entities` javobi: maydon nomlari asbobning o'z katalogidan
+  (`amount_spent`, `link_click`, `lead`, `omni_purchase`, `results` ...); jonli javobning aniq o'rami repo'da
+  yozib olinmagan — source_status: unverified. Adapter `ad_entities|data|rows|entities` o'rami, sahifalar ro'yxati
+  yoki `pages`, MCP `content[].text` o'rami va `{"values":[{"value","attribution_windows"}]}` qiymatlarni qabul qiladi
+  (`default` oyna olinadi). Eski Graph-mos snapshotlar ham o'qiladi. Kunlik qatorlar uchun MCP'dan
+  `time_increment: "1"` so'rang; sanasiz agregat uchun `--date` bering.
+- `--merge`: mavjud `--out` metrics.v1 fayliga qo'shadi (bir xil sana+entity qatori yangilanadi).
 - google_ads — GAQL natijalari (`metrics.cost_micros`, `segments.date`, `campaign.id`, camelCase yoki snake_case):
   source_status: unverified (developers.google.com bu muhitda tekshirilmagan).
 - tiktok_csv, telegram_csv — ustun nomlari: source_status: unverified; sarlavha taxalluslari tolerant.
@@ -231,10 +236,146 @@ def _expand_meta_rows(rows: list[Any]) -> list[dict]:
     return out
 
 
+# --------------------------------------------------------------------------- official Meta Ads MCP (`ads_get_ad_entities`)
+# Field names come from the tool's own catalog (`ads_get_ad_entities` description / `ads_get_field_context`):
+# `amount_spent`, `link_click`, `lead`, `omni_purchase`, `results` ... The exact JSON envelope of a live
+# answer was not captured in this repo (source_status: unverified), so the reader is tolerant: `ad_entities`
+# | `data` | `rows` | `entities`, pages saved as a list or under `pages`, an MCP `content[].text` wrapper,
+# and metric values given as numbers, numeric strings, {"value": ...} or {"values": [{"value", "attribution_windows"}]}.
+_MCP_IDENTITY = ("id", "name", "level", "account_id", "campaign_id", "campaign_name", "adset_id", "adset_name",
+                 "ad_id", "ad_name", "date_start", "date_stop", "date", "account_currency", "currency",
+                 "entity_id", "entity_name")
+_MCP_SCALARS = {"amount_spent": "spend", "spend": "spend", "impressions": "impressions", "reach": "reach",
+                "frequency": "frequency", "clicks": "clicks", "link_click": "inline_link_clicks",
+                "inline_link_clicks": "inline_link_clicks"}
+_MCP_ACTIONS = {  # MCP field -> Graph action_type understood by meta-insights-sync CONVERSION_FAMILIES
+    "lead": "lead", "onsite_conversion_lead_grouped": "onsite_conversion.lead_grouped",
+    "omni_purchase": "omni_purchase", "offsite_conversion_fb_pixel_purchase": "offsite_conversion.fb_pixel_purchase",
+    "actions:onsite_conversion.messaging_conversation_started_7d": "onsite_conversion.messaging_conversation_started_7d",
+    "onsite_conversion.messaging_conversation_started_7d": "onsite_conversion.messaging_conversation_started_7d",
+}
+_MCP_ACTION_VALUES = {"omni_purchase_values": "omni_purchase",
+                      "offsite_conversion_fb_pixel_purchase_values": "offsite_conversion.fb_pixel_purchase"}
+_MCP_VIDEO = {"video_thruplay_watched_actions": "video_thruplay_watched_actions",
+              "3_second_video_plays": "video_3_sec_watched_actions"}
+# Read but not stored in metrics.v1 (derived ratios or fields the schema has no slot for).
+_MCP_IGNORED = {"ctr", "cpm", "cpc", "cpp", "cost_per_result", "cost_per_lead", "cost_per_link_click", "status",
+                "effective_status", "delivery", "objective", "optimization_goal", "result_roas", "purchase_roas",
+                "website_purchase_roas", "outbound_clicks_ctr", "unique_link_clicks_ctr", "website_ctr", "pagination",
+                "daily_budget", "lifetime_budget", "budget_remaining", "bid_strategy", "learning_stage_info"}
+_MCP_MARKERS = ("amount_spent", "link_click", "omni_purchase", "lead", "results", "onsite_conversion_lead_grouped")
+
+
+def _mcp_scalar(v: Any) -> float | None:
+    if isinstance(v, dict):
+        vals = v.get("values")
+        if isinstance(vals, list):
+            items = [x for x in vals if isinstance(x, dict)]
+            pick = next((x for x in items if "default" in (x.get("attribution_windows") or [])), items[0] if items else None)
+            return _mcp_scalar(pick.get("value")) if pick else None
+        return _mcp_scalar(v.get("value")) if "value" in v else None
+    if isinstance(v, (list, bool)):
+        return None
+    return num(v)
+
+
+def _mcp_unwrap(raw: Any) -> Any:
+    """MCP tool result saved verbatim: {"content":[{"type":"text","text":"{...}"}]} -> parsed JSON."""
+    if isinstance(raw, dict) and isinstance(raw.get("content"), list) and not raw.get("ad_entities"):
+        for part in raw["content"]:
+            if isinstance(part, dict) and part.get("type") == "text":
+                try:
+                    return json.loads(part.get("text") or "")
+                except (TypeError, ValueError):
+                    continue
+    return raw
+
+
+def _mcp_pages(raw: Any) -> tuple[list[Any], dict[str, Any]]:
+    """Entity rows from one or many saved `ads_get_ad_entities` pages, plus envelope-level hints."""
+    raw = _mcp_unwrap(raw)
+    pages = raw.get("pages") if isinstance(raw, dict) and isinstance(raw.get("pages"), list) else None
+    if pages is None and isinstance(raw, list) and raw and all(isinstance(x, dict) and isinstance(x.get("ad_entities"), list) for x in raw):
+        pages = raw
+    if pages is None:
+        pages = [raw]
+    rows: list[Any] = []
+    hints: dict[str, Any] = {}
+    if isinstance(raw, dict):
+        hints = {k: raw[k] for k in ("synthetic", "level", "account_currency", "currency", "ad_account_id", "account_id") if k in raw}
+    for page in pages:
+        page = _mcp_unwrap(page)
+        if isinstance(page, dict):
+            pg = page.get("pagination")
+            hints["next_cursor"] = pg.get("next_cursor") if isinstance(pg, dict) else page.get("next_cursor")
+            for k in ("level", "account_currency", "currency", "ad_account_id", "account_id"):
+                if k in page and k not in hints:
+                    hints[k] = page[k]
+            if page.get("synthetic") is True:
+                hints["synthetic"] = True
+            for key in ("ad_entities", "data", "rows", "entities", "results"):
+                if isinstance(page.get(key), list):
+                    rows.extend(page[key])
+                    break
+            else:
+                rows.append(page)
+        elif isinstance(page, list):
+            rows.extend(page)
+    return rows, hints
+
+
+def _mcp_entity_to_graph(r: dict, unmapped: set[str], default_date: str | None) -> dict:
+    """One `ads_get_ad_entities` entity -> the Graph-insights row shape `normalize_meta` already reads."""
+    if not any(k in r for k in _MCP_MARKERS):
+        return r  # already Graph-shaped (older snapshots, nested insights)
+    out: dict[str, Any] = {k: r[k] for k in _MCP_IDENTITY if k in r}
+    if "date_start" not in out and "date" not in out:
+        tr = r.get("time_range")
+        since = tr.get("since") if isinstance(tr, dict) else None
+        out["date"] = r.get("day") or since or default_date
+    for src, dst in _MCP_SCALARS.items():
+        if src in r and dst not in out:
+            val = _mcp_scalar(r[src])
+            if val is not None:
+                out[dst] = val
+    actions = [{"action_type": at, "value": _mcp_scalar(r[f])} for f, at in _MCP_ACTIONS.items()
+               if f in r and _mcp_scalar(r[f]) is not None]
+    if actions:
+        out["actions"] = actions
+    values = [{"action_type": at, "value": _mcp_scalar(r[f])} for f, at in _MCP_ACTION_VALUES.items()
+              if f in r and _mcp_scalar(r[f]) is not None]
+    if values:
+        out["action_values"] = values
+    for f, key in _MCP_VIDEO.items():
+        if f in r and _mcp_scalar(r[f]) is not None:
+            out[key] = [{"action_type": "video_view", "value": _mcp_scalar(r[f])}]
+    if not actions and "results" in r and _mcp_scalar(r["results"]) is not None:
+        out["conversions"] = _mcp_scalar(r["results"])  # generic optimisation result (event unknown)
+    if "result_values" in r and not values and _mcp_scalar(r["result_values"]) is not None:
+        out["conversion_value"] = _mcp_scalar(r["result_values"])
+    known = set(_MCP_IDENTITY) | set(_MCP_SCALARS) | set(_MCP_ACTIONS) | set(_MCP_ACTION_VALUES) | set(_MCP_VIDEO) \
+        | _MCP_IGNORED | {"results", "result_values", "time_range", "day", "synthetic"}
+    unmapped.update(k for k in r if k not in known)
+    return out
+
+
 def normalize_meta(raw: Any, *, source: str, level: str | None = None, account_id: str | None = None,
-                   currency: str | None = None, synthetic: bool = False) -> dict:
+                   currency: str | None = None, synthetic: bool = False, default_date: str | None = None) -> dict:
     sync = _sync()
-    rows_in, env_syn = _envelope(raw, ("data", "rows", "entities", "results", "insights"))
+    mcp_unmapped: set[str] = set()
+    hints: dict[str, Any] = {}
+    if source == "meta_mcp":
+        rows_in, hints = _mcp_pages(raw)
+        env_syn = hints.get("synthetic") is True
+        level = level or (hints.get("level") if hints.get("level") in ("campaign", "adset", "ad") else None)
+        currency = currency or hints.get("account_currency") or hints.get("currency")
+        account_id = account_id or hints.get("ad_account_id") or hints.get("account_id")
+        if not level and any(isinstance(r, dict) and "id" in r and "level" not in r
+                             and any(m in r for m in _MCP_MARKERS) for r in rows_in):
+            raise NormalizeError("meta_mcp: entity darajasi noma'lum — MCP so'rovidagi level'ni bering (--level campaign|adset|ad)")
+        rows_in = [_mcp_entity_to_graph(r, mcp_unmapped, default_date) if isinstance(r, dict) else r for r in rows_in]
+    else:
+        rows_in, env_syn = _envelope(raw, ("data", "rows", "entities", "results", "insights"))
     rows_in = _expand_meta_rows(rows_in)
     synthetic = synthetic or env_syn
     if level and level not in ("campaign", "adset", "ad"):
@@ -301,7 +442,10 @@ def normalize_meta(raw: Any, *, source: str, level: str | None = None, account_i
         if rev:
             row["conversion_value"] = _num_str(_nonneg(rev, where, "conversion_value") or 0)
         out.append(row)
-    return _finish(out, unmapped, synthetic=synthetic)
+    doc = _finish(out, unmapped | mcp_unmapped, synthetic=synthetic)
+    if source == "meta_mcp" and hints.get("next_cursor"):
+        doc["pagination_incomplete"] = True  # last saved page still had a next_cursor: fetch and append the rest
+    return doc
 
 
 # --------------------------------------------------------------------------- Google Ads (GAQL)
@@ -544,13 +688,28 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
 
 
 # --------------------------------------------------------------------------- dispatcher
+def merge_metrics(old_doc: Any, new_doc: dict) -> dict:
+    """Daily pulls on top of history: rows keyed by (date, platform, account, level, entity); new rows win."""
+    if validate_metrics(old_doc):
+        raise NormalizeError("mavjud --out fayli metrics.v1 emas; birlashtirilmadi")
+    key = lambda r: (r.get("date"), r.get("platform"), r.get("account_id"), r.get("level"), r.get("entity_id"))  # noqa: E731
+    merged = {key(r): r for r in rows_of(old_doc)}
+    merged.update({key(r): r for r in new_doc.get("rows", [])})
+    rows = sorted(merged.values(), key=lambda r: (str(r.get("date")), str(r.get("level")), str(r.get("entity_id"))))
+    out = _finish(rows, set(new_doc.get("unmapped_columns", [])))
+    if not all(r.get("synthetic") for r in rows):
+        out.pop("synthetic", None)
+    return out
+
+
 def normalize(adapter: str, input_path: Path, **opts: Any) -> dict:
     if adapter not in ADAPTERS:
         raise NormalizeError(f"Noma'lum adapter: {adapter!r} ({', '.join(ADAPTERS)})")
     synthetic = bool(opts.get("synthetic"))
     if adapter in ("meta_mcp", "meta_graph"):
         return normalize_meta(_load_json(input_path), source=adapter, level=opts.get("level"),
-                              account_id=opts.get("account_id"), currency=opts.get("currency"), synthetic=synthetic)
+                              account_id=opts.get("account_id"), currency=opts.get("currency"), synthetic=synthetic,
+                              default_date=parse_date(opts.get("date")) if opts.get("date") else None)
     if adapter == "google_ads":
         return normalize_google_ads(_load_json(input_path), level=opts.get("level"),
                                     account_id=opts.get("account_id"), currency=opts.get("currency"), synthetic=synthetic)
@@ -654,6 +813,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--platform")
     ap.add_argument("--date", help="CSV'da sana ustuni bo'lmasa, standart sana (YYYY-MM-DD)")
     ap.add_argument("--synthetic", action="store_true")
+    ap.add_argument("--merge", action="store_true",
+                    help="--out mavjud bo'lsa unga qo'shish: bir xil (sana, platforma, akkaunt, level, entity) qatori yangisi bilan almashadi")
     try:
         args = ap.parse_args(argv)
     except SystemExit as exc:
@@ -687,6 +848,14 @@ def main(argv: list[str] | None = None) -> int:
     errs = validate_metrics(doc)
     if errs:
         return fail("normalizatsiya natijasi sxemaga mos emas: " + "; ".join(errs[:5]), doc.get("unmapped_columns"))
+    if args.merge and args.out and Path(args.out).is_file():
+        try:
+            doc = merge_metrics(_load_json(Path(args.out)), doc)
+        except NormalizeError as exc:
+            return fail(f"--merge: {exc}")
+        errs = validate_metrics(doc)
+        if errs:
+            return fail("--merge natijasi sxemaga mos emas: " + "; ".join(errs[:5]))
     text = json.dumps(doc, ensure_ascii=False, indent=2)
     if args.out:
         tcore.atomic_write_text(Path(args.out), text + "\n")

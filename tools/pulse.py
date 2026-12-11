@@ -455,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run", help="Tekshiruvlarni ishga tushirish")
     run.add_argument("--client", required=True, help="mijoz slug")
-    run.add_argument("--clients-dir", default=str(ROOT / "clients"))
+    run.add_argument("--clients-dir", default=str(tcore.clients_root()))
     run.add_argument("--metrics", help="metrics.v1 fayli (default clients/<slug>/data/metrics.v1.json)")
     run.add_argument("--state", help="state.json yo'li (default clients/<slug>/state.json; yo'q bo'lsa {} )")
     run.add_argument("--anomaly-signal", help="ads_insights_anomaly_signal natijasi (JSON)")

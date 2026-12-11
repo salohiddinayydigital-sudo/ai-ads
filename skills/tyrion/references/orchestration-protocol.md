@@ -1,6 +1,8 @@
 # Orchestration Protocol (conductor reference)
 
-Single source of truth for routing is `manifests/workflows.json` (validated by `python3 tools/tyrion_workflows.py check`) consumed by `tools/skill-search.py route`. This file only defines how the conductor executes a plan.
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
+Single source of truth for routing is `manifests/workflows.json` (validated by `tyrion_run tyrion_workflows check`) consumed by `tools/skill-search.py route`. This file only defines how the conductor executes a plan.
 
 ## 1. Delegation packet (native sub-agent call)
 

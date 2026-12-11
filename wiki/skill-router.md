@@ -9,6 +9,8 @@ updated: 2026-09-21
 
 # Skill router (agent ↔ skill ulash protokoli)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > Bog'lanishlar: [[sop-xarita]] · [[20-token-gigiyena]] · [[AGENTS.md]] · [[50-topshirish-dod]]
 
 ## Muammo
@@ -38,7 +40,7 @@ davom etadi va buni hech kim sezmaydi.
 
 1. E'lon: `Skill so'rovi: "<vazifa>" · agent: <nom>`
 2. Qidiruv (0 token, LLM'siz, ish papkasi `D:/tyrion`):
-   `python3 tools/skill-search.py brief "<vazifa>" --agent <nom>`
+   `tyrion_run skill-search brief "<vazifa>" --agent <nom>`
 3. Chiqqan `fayl:` yo'lidagi `SKILL.md` o'qiladi va **faqat shu tartib** bo'yicha ishlanadi
    (`qo'shimcha:` ko'rsatgan `references/*.md` — kerak bo'lganda).
 4. Mos skill topilmasa (chiqish kodi 1) — **ish boshlanmaydi**: conductor'ga `needs_input`
@@ -75,7 +77,7 @@ faqat bittasiga xos so'z ("animatsion", "kinetik") ko'proq vazn beradi. Sabab: r
   `research-verifier` (2) · `content-planner` (2) va boshqalar.
 - **33 platforma skill** (`skills/ads-*`) ulanish talab qilmaydi — ularni
   `skills/audit/references/ads-conductor.md` orchestration routeri boshqaradi.
-- Nazorat: `python3 tools/doctor.py` → "Skill reyestri" qatori (ulanishlar soni va uzilishlar).
+- Nazorat: `tyrion_run doctor` → "Skill reyestri" qatori (ulanishlar soni va uzilishlar).
 
 ## Qoidalar
 
@@ -83,7 +85,7 @@ faqat bittasiga xos so'z ("animatsion", "kinetik") ko'proq vazn beradi. Sabab: r
 - Yangi skill qo'shilsa: papka `SKILL.md` bilan + `attached_agents` + agentda `skills:` + `check` o'tishi.
 - Skill tavsifi (`description`) va `triggers` — qidiruv sifati shu yerga bog'liq; erkin tarzda
   "after effects", "montaj qil" kabi **foydalanuvchi aytadigan so'zlar** yoziladi.
-- Har ish oxirida: `python3 tools/skill-search.py check` va `python3 tools/doctor.py` — skill qatlami
+- Har ish oxirida: `tyrion_run skill-search check` va `tyrion_run doctor` — skill qatlami
   sog'ligi boshqa qatlamlar kabi nazoratda ([[50-topshirish-dod]]).
 
 ## Bog'liq
@@ -93,7 +95,7 @@ faqat bittasiga xos so'z ("animatsion", "kinetik") ko'proq vazn beradi. Sabab: r
 - Misol: `agents/video-editor.md` → `.agents/skills/video/references/video-editing/`, `.agents/skills/video/references/video-motion-graphics/`
 
 
-## Universal Auto-Router v8.3 (To'liq Kontekst Yuklash va Amaliy Ijro)
+## Universal Auto-Router v9.0 (To'liq Kontekst Yuklash va Amaliy Ijro)
 
-- **6-Bosqichli Kanonik Oqim:** `python3 tools/skill-search.py execute "<vazifa>"` (yoki `route "<vazifa>" --load`) tabiiy tildagi so'rovdan `primary_agent`, `supporting_agents`, `required_skills` va `references_to_load` ni tanlaydi hamda ularning **to'liq matnini (`compiled_context_package`)** yuklaydi.
+- **6-Bosqichli Kanonik Oqim:** `tyrion_run skill-search execute "<vazifa>"` (yoki `route "<vazifa>" --load`) tabiiy tildagi so'rovdan `primary_agent`, `supporting_agents`, `required_skills` va `references_to_load` ni tanlaydi hamda ularning **to'liq matnini (`compiled_context_package`)** yuklaydi.
 - **Keshlash (`SessionContextCache`):** Odatiy holatda bitta Python/MCP jarayoni ichida xotirada (`in-memory`) ishlaydi; CLI chaqiruvlar oralig'ida saqlash uchun `--persist-session-cache` (`output/.cache/router_session_cache.json`) yoki `--session-cache-file` ishlatiladi va fayl SHA-256 o'zgarganda avtomatik yangilanadi ([[token-gigiyenasi]], [[bosh-agent-protokoli]]).

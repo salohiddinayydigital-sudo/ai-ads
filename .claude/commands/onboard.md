@@ -6,6 +6,8 @@ argument-hint: <mijoz xabari yoki transkript> [intake_brief|readiness_filter|acc
 
 # /onboard — yangi mijozni qabul qilish (`client-onboarder`)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Vazifa: **$ARGUMENTS**
 
 ## Oldindan
@@ -17,9 +19,9 @@ Vazifa: **$ARGUMENTS**
 ## Ijro
 
 1. 8 biznes parametrini ajrat; yetishmaganlarini mijozga oddiy savollar sifatida yoz.
-2. Break-even CPA: `python3 tools/calculator.py breakeven ...` (yoki `tyrion_media_calculator`).
+2. Break-even CPA: `tyrion_run calculator breakeven ...` (yoki `tyrion_media_calculator`).
 3. Tayyorlik hukmi (Go / Fix-First / No-Go) + ruxsatlar cheklisti (`granted/pending/missing`).
-4. Mijoz papkasi kerak bo'lsa: `python3 tools/client-workspace.py`.
+4. Mijoz papkasi kerak bo'lsa: `tyrion_run client-workspace`.
 
 ## Natija
 

@@ -137,6 +137,8 @@ output_contract: "Structured deliverable with evidence labels, assumptions, tool
 
 # video
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Video pre-production (g'oya → ssenariy → reja → storyboard) va alohida post-production (montaj/render). Ssenariy qatlami montaj qatlamidan **aniq ajratilgan**.
 
 ## Intent Router (4 ustun) — avval rejimni tanla
@@ -155,7 +157,7 @@ Noaniq bo'lsa (maqsad sotuvmi yoki ishonchmi?) — **bitta** aniqlovchi savol be
 
 1. Rejimni tanla → tegishli reference'ni `Read` qil (hammasini emas).
 2. Kirish ma'lumotlarini tekshir; yetishmasa `needs_input`. Isbot/raqam/sharh to'qilmaydi — `[ADD VERIFIED ...]`.
-3. Skelet: `python3 tools/creative-matrix.py video-script --mode <sales|organic|plan|motion> --lang <uz|ru|en> --duration <15|30|45|60> --hooks 3 ...` (mijoz ma'lumoti bilan to'ldiriladi).
+3. Skelet: `tyrion_run creative-matrix video-script --mode <sales|organic|plan|motion> --lang <uz|ru|en> --duration <15|30|45|60> --hooks 3 ...` (mijoz ma'lumoti bilan to'ldiriladi).
 4. Chiqish: Creative Brief Header + 6 ustunli AV-jadval (yoki Motion Storyboard) + Production Notes.
 5. **Self-Audit:** `script-quality-rubric.md` bo'yicha ≥ 85/100 (anti-cliché, compliance, vaqt yig'indisi) — oldin yetkazma.
 

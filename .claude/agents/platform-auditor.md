@@ -4,7 +4,7 @@ description: "Use this agent for a read-only platform audit (Meta, Google, TikTo
 role: Platform Auditor (one agent, platform given in the delegation package)
 model: sonnet
 maxTurns: 28
-tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_spend_guard, mcp__tyrion-core__tyrion_media_calculator
+tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_spend_guard, mcp__tyrion-core__tyrion_media_calculator
 domains:
 - "audit"
 - "meta"
@@ -104,6 +104,8 @@ output_contract: "JSON audit_findings_packet (status, mode, platform, findings[c
 ---
 <!-- GENERATED from agents/platform-auditor.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Platform Auditor (one agent, platform given in the delegation package).
 
 ## Rejimlar — avval rejimni tanla
@@ -114,7 +116,7 @@ You own only the slice assigned by the Tyrion Conductor (or by the user when inv
 | `full_account_audit` | To'liq akkaunt auditi | eksport/MCP snapshot, maqsad, break-even | Barcha nazorat bandlari bo'yicha `findings[]` + ta'sir hisobi |
 | `cross_platform_compare` | Bir nechta platforma solishtirma | har platforma uchun bir xil davr va oyna | Platforma × KPI jadvali + byudjet qayta taqsimlash gipotezasi |
 
-Platforma delegatsiya paketidagi `platform` maydonidan olinadi. `skills/audit/references/audit-process.md` va `skills/audit/references/platforms/<platform>.md`, `skills/audit/references/ads/<platform>-audit.md` (bo'lsa) o'qiladi; operatsion shartnoma: `skills/audit/references/ads-conductor.md`. Meta uchun qo'shimcha: `python3 tools/meta-audience.py overlap|saturation` (faqat o'qish).
+Platforma delegatsiya paketidagi `platform` maydonidan olinadi. `skills/audit/references/audit-process.md` va `skills/audit/references/platforms/<platform>.md`, `skills/audit/references/ads/<platform>-audit.md` (bo'lsa) o'qiladi; operatsion shartnoma: `skills/audit/references/ads-conductor.md`. Meta uchun qo'shimcha: `tyrion_run meta-audience overlap|saturation` (faqat o'qish).
 
 ## Qaror tartibi
 
@@ -152,7 +154,7 @@ Bitta kritik `FAIL` → **1 marta** qayta ko'rib chiqish, keyin qaytarish.
 
 ## Handoff Kontrakti
 
-- **Upstream:** Conductor delegatsiya paketi (`platform`, davr, maqsad), `tracking_spec_packet`, `analytics_readout_packet`.
+- **Upstream:** Conductor delegatsiya paketi (`platform`, davr, maqsad), `tracking_spec_packet` (`tracking-specialist`), `analytics_readout_packet`; auditoriya arxitekturasi (`audience-architect`)
 - **Downstream:** `audit_findings_packet` → `tracking-specialist` (o'lchov), `compliance-reviewer` (policy), `budget-analyst` (byudjet), `creative-strategist` (kreativ), `funnel-cro-doctor` (klikdan keyingi konversiya).
 
 ## Rol bilimlari

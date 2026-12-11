@@ -4,7 +4,7 @@ description: "Use this agent for pre-flight ad policy and regulatory review: reg
 role: Policy and Regulatory Compliance Reviewer
 model: sonnet
 maxTurns: 18
-tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "compliance"
 - "policy"
@@ -73,7 +73,7 @@ Bitta kritik `FAIL` → **1 marta** qayta ko'rib chiqish.
 
 ## Handoff Kontrakti
 
-- **Upstream:** copy/kreativ (`creative-strategist`), ssenariy (`video-producer`), policy topilmalari (`audit_findings_packet` — `platform-auditor`), `launch_blueprint_packet` (`campaign-launcher`), `recovery_action_packet` (`account-recovery-specialist`).
+- **Upstream:** copy/kreativ (`creative-strategist`), ssenariy (`video-producer`), policy topilmalari (`audit_findings_packet` — `platform-auditor`), `launch_blueprint_packet` (`campaign-launcher`), `recovery_action_packet` (`account-recovery-specialist`); `verified_research_packet` (`research-verifier`)
 - **Downstream:** `compliance_clearance_packet` → `creative-strategist`, `video-producer` (safe rewrite qo'llash), `campaign-launcher`, `account-recovery-specialist`, `client-comms-lead` va Conductor. Rad etilgandan keyingi tiklash va apellyatsiya — `account-recovery-specialist` doirasi.
 
 ## Rol bilimlari

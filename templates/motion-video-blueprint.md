@@ -8,7 +8,9 @@ updated: 2026-11-22
 
 # Motion video blueprint (`motion`)
 
-> Kod, render va montaj bu shablonga kirmaydi. Reference: `skills/video/references/motion-video-scripting.md`. Skelet: `python3 tools/creative-matrix.py video-script --mode motion --motion-type kinetic --duration 30 --product "..." --json`. BPM, so'z/soniya — `HEURISTIC_PRIOR_MODEL`.
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
+> Kod, render va montaj bu shablonga kirmaydi. Reference: `skills/video/references/motion-video-scripting.md`. Skelet: `tyrion_run creative-matrix video-script --mode motion --motion-type kinetic --duration 30 --product "..." --json`. BPM, so'z/soniya — `HEURISTIC_PRIOR_MODEL`.
 
 ## 1. Concept & Visual Direction Brief
 

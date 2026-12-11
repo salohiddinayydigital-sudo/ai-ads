@@ -9,6 +9,8 @@ updated: 2026-09-16
 
 # Agent-OS qatlami (Tyrion)
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 2026-09-16 da Tyrion ildiziga **agent-OS qatlami** qo'shildi: tizim endi o'zini o'zi
 tekshiradi, raqamlari qo'lda yozilmaydi va nusxalar bir-biridan uzoqlashmaydi.
 
@@ -44,7 +46,7 @@ tekshiradi, raqamlari qo'lda yozilmaydi va nusxalar bir-biridan uzoqlashmaydi.
 ## Tekshirish
 
 ```powershell
-python3 tools/doctor.py            # 11 tekshiruv, bitta hisobot (0 xato bo'lishi kerak)
+tyrion_run doctor            # 11 tekshiruv, bitta hisobot (0 xato bo'lishi kerak)
 python3 tools/catalog.py drift     # nusxalar kanonikdan farq qiladimi
 python3 -m unittest discover tests # 21 test
 python3 hooks\tyrion-hook.py dod   # topshirish darvozasi

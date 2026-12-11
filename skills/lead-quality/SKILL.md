@@ -25,14 +25,17 @@ risk_level: medium
 output_contract: "Structured deliverable with evidence labels and honest execution report"
 ---
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 ## Ish tartibi
 
 1. Muammoni aniqla: sifatsiz lid — forma, auditoriya, kreativ yoki ta'qib (CRM) muammosimi? Avval CRM eksportini so'ra (AmoCRM/Bitrix24 JSON yoki CSV).
 2. `stage_map` ni foydalanuvchi bilan tasdiqla (qaysi bosqich "saralangan"?).
-3. `python3 tools/crm-bridge.py report ...` — lead→qualified campaign/adset/ad/forma bo'yicha. Kichik namunada xulosa qilma.
+3. `tyrion_run crm-bridge report ...` — lead→qualified campaign/adset/ad/forma bo'yicha. Kichik namunada xulosa qilma.
 4. Tuzatish gipotezalari: saralash savollari, Higher Intent forma, Telegram bot kvalifikatsiyasi, kreativ filtri (narx/shart oldindan aytiladi). Har biri `experiments` bilan tekshiriladi.
 5. CAPI: avval `payload` (dry-run), consent va dedup tekshiriladi; `send` faqat foydalanuvchi `--confirm` desa.
-6. Natijani `pulse` va `creative-analytics.py` ga ber (qaysi kreativ sifatli lid keltiradi).
+6. Sotuvchi qo'ng'iroq transkriptlari bo'lsa: `tyrion_run call-insights report --input <papka|fayl> --group-by ad` (reklama bo'yicha e'tirozlar) va `brief` (kreativ burchak nomzodlari). Audio→matn tashqarida qilinadi; consent yo'q yozuvlar tashlanadi, PII chop etilmaydi; natija HEURISTIC, `--min-calls` dan kichik namunada xulosa yo'q.
+7. Natijani `pulse` va `creative-analytics.py` ga ber (qaysi kreativ sifatli lid keltiradi).
 
 Rasmiy Meta maydonlari (`action_source`, CRM-lead hodisa maydonlari, Higher Intent shartlari) tasdiqlanmaguncha `unverified`.
 

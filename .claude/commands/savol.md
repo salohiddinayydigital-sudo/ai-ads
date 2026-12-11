@@ -6,14 +6,16 @@ argument-hint: <savol>
 
 # /savol — grafdan javob
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Foydalanuvchi savoli: **$ARGUMENTS**
 
 ## Qadamlar
 
-0. Savol bilim emas, **ish** bo'lsa (strategiya, tahlil, skript, audit...) — `tyrion` skilli bilan davom eting: `python3 tools/skill-search.py route "$ARGUMENTS" --context-mode manifest --json`, so'ng skilldagi protokol (o'qi → bajar → tekshir → sintez). Quyidagi graf yo'li faqat sof bilim savollari uchun.
+0. Savol bilim emas, **ish** bo'lsa (strategiya, tahlil, skript, audit...) — `tyrion` skilli bilan davom eting: `tyrion_run skill-search route "$ARGUMENTS" --context-mode manifest --json`, so'ng skilldagi protokol (o'qi → bajar → tekshir → sintez). Quyidagi graf yo'li faqat sof bilim savollari uchun.
 1. Grafdan so'ra (arzon yo'l — [[20-token-gigiyena]]):
    ```powershell
-   python3 tools/brain-search.py query "$ARGUMENTS" --budget 1200
+   tyrion_run brain-search query "$ARGUMENTS" --budget 1200
    ```
 2. Graf javob bermasa: `INDEX.md` dan mos qatorni topib, **faqat o'sha qayd(lar)ni** o'qi.
 3. Javobni ber: o'zbekcha, zich, har fakt yonida manba ([[00-manba]]).

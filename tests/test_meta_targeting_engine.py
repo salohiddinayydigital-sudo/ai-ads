@@ -270,8 +270,8 @@ class DetailedTargetingUpgradeTests(unittest.TestCase):
 
             # 4. Verify commands/audience.md invokes meta-targeting-engine.py search rather than --help
             cmd_txt = (VAULT / "commands" / "audience.md").read_text(encoding="utf-8")
-            self.assertIn("meta-targeting-engine.py search", cmd_txt)
-            self.assertNotIn("meta-audience.py --help", cmd_txt)
+            self.assertIn("tyrion_run meta-targeting-engine search", cmd_txt)  # v9 notation (MCP tyrion_run)
+            self.assertNotIn("meta-audience --help", cmd_txt)
         finally:
             srv.shutdown()
             srv.server_close()

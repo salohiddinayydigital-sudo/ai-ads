@@ -49,3 +49,18 @@ updated: 2026-10-17
 1. `[1-Harakat — kim mas'ul, muddat]`
 2. `[2-Harakat — kim mas'ul, muddat]`
 3. `[3-Harakat — kim mas'ul, muddat]`
+
+---
+
+## Dalil va manba (majburiy)
+
+Har raqam va da'vo shu jadvalda yorliq va manbaga ega bo'ladi; yorliqsiz raqam yozilmaydi, manbasi yo'q raqam o'rniga "ma'lumot yo'q" ([[00-manba]]).
+
+| Raqam / da'vo | Qiymat | Yorliq | Manba · sana |
+|---|---|---|---|
+| `[Sarf, CPA, ROAS — hafta]` | `[qiymat]` | `MEASURED_ACCOUNT_DATA` | `clients/<slug>/data/metrics.v1.json · YYYY-MM-DD` |
+| `[CRM sotuvlar / sof kesh]` | `[qiymat]` | `USER_PROVIDED` | `[CRM eksport · sana]` |
+
+Yorliqlar: `MEASURED_ACCOUNT_DATA` · `USER_PROVIDED` · `PLATFORM_BENCHMARK` · `SOURCED` · `HEURISTIC_PRIOR_MODEL` · `ASSUMPTION` · `UNVERIFIED`.
+
+Manba: `[fayl / eksport / MCP asbobi]` · `[YYYY-MM-DD]`

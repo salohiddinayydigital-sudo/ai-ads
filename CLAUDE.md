@@ -1,16 +1,16 @@
 ---
 name: CLAUDE
-description: "Tyrion v8.3 — yopiq siklli media-buyer miyasi: skill/agent routeri, ma'lumot qatlami, Spend-Guard"
+description: "Tyrion v9.0 — yopiq siklli media-buyer miyasi: skill/agent routeri, ma'lumot qatlami, Spend-Guard"
 tags: [router, tyrion, ecc, v8]
 source: "affaan-m/ECC arxitekturasi asosida Tyrion uchun"
 updated: 2026-11-19
 ---
 
-# 🧠 TYRION v8.3 — AI PAID MEDIA & TARGETOLOGY OS
+# 🧠 TYRION v9.0 — AI PAID MEDIA & TARGETOLOGY OS
 
 > **Kanonik shartnoma:** [[AGENTS.md]] · **Operator xotirasi:** [[MEMORY.md]] · **Bilim xaritasi:** [[INDEX.md]] · **Kirish:** [[README.md]]
 
-Tyrion v8.3 — pullik reklama va targetologiya uchun yopiq siklli tizim: rasmiy konnektorlardan ma'lumot oladi, raqamlarni kod bilan hisoblaydi (`schemas/metrics.v1.json`), hisobni kuzatadi (`pulse`), testlardan o'rganadi (`experiments`), CRM lid sifatini Meta'ga qaytaradi (`lead-quality`). Arxitektura: yagona ildiz, `affaan-m/ECC` naqshi. 7.x dan o'tish: [[MIGRATION.md]].
+Tyrion v9.0 — pullik reklama va targetologiya uchun yopiq siklli tizim: rasmiy konnektorlardan ma'lumot oladi, raqamlarni kod bilan hisoblaydi (`schemas/metrics.v1.json`), hisobni kuzatadi (`pulse`), testlardan o'rganadi (`experiments`), CRM lid sifatini Meta'ga qaytaradi (`lead-quality`). Arxitektura: yagona ildiz, `affaan-m/ECC` naqshi. 8.x/7.x dan o'tish: [[MIGRATION.md]]; operator qo'llanmasi: `docs/operator-runbook.uz.md`.
 
 ## 1. Yagona Ildizli Tuzilma (Single-Root Architecture)
 
@@ -26,7 +26,7 @@ Tyrion v8.3 — pullik reklama va targetologiya uchun yopiq siklli tizim: rasmiy
 | `playbooks/` | **9 ta playbook fayli** (8 ta amaliy nisha/platforma playbooki + `playbooks/README.md`) | Kampaniya / nisha strategiyasida ([[playbooks/README]]) |
 | `wiki/` | **101 ta atomik bilim qaydi** (Andromeda 2, Meta Audience, Google Coliseum, Telegram Ads, CJM, 16 SOP) | Faqat kerakli qayd (`brain-search.py`) |
 | `rules/` | **9 ta qoida fayli** (`00-manba` .. `70-charter-baseline` + `rules/README.md`) | Vazifaga mos 1–2 qoida ([[rules/README]]) |
-| `tools/` | **40 ta 0-token deterministik CLI asbob** (`tyrion.py`, `normalize.py`, `pulse.py`, `experiments.py`, `crm-bridge.py`, `creative-analytics.py`, `report-html.py`, `meta-targeting-engine.py`, `meta-audience.py`, `meta-insights-sync.py`, `ad-export-analyzer.py`, `capi-utm-builder.py`, `creative-matrix.py`, `client-workspace.py`, `calculator.py`, `spend-guard.py`, `doctor.py`, `tyrion-shield.py`, `instincts.py`) | Har tahlil, hisob va tekshiruvda ([[tools/README]]) |
+| `tools/` | **41 ta 0-token deterministik CLI asbob** (`tyrion.py`, `normalize.py`, `pulse.py`, `experiments.py`, `crm-bridge.py`, `creative-analytics.py`, `report-html.py`, `meta-targeting-engine.py`, `meta-audience.py`, `meta-insights-sync.py`, `ad-export-analyzer.py`, `capi-utm-builder.py`, `creative-matrix.py`, `client-workspace.py`, `calculator.py`, `spend-guard.py`, `doctor.py`, `tyrion-shield.py`, `instincts.py`) | Har tahlil, hisob va tekshiruvda ([[tools/README]]) |
 | `hooks/` | **Deterministik lifecycle hooklar** (`SessionStart`, `PreToolUse` — shu jumladan MCP yozish asboblari uchun Spend-Guard darvozasi, `PostToolUse`, `Stop`) | Avtomatik ([[hooks/README]]) |
 | `manifests/` | `catalog.json` (generatsiya reestri) va `instincts.json` (`/learn` xotirasi) | `tools/catalog.py` va `tools/instincts.py` |
 
@@ -46,7 +46,7 @@ Tyrion v8.3 — pullik reklama va targetologiya uchun yopiq siklli tizim: rasmiy
 | `python3 tools/tyrion.py status` | **Yagona Master CLI** — tizim holati va barcha buyruqlar menyusi |
 | `python3 tools/tyrion.py route "<vazifa>"` | **Universal Auto-Router** — oddiy tildagi topshiriqdan agent, skill, reference va workflow'ni avtomatik tanlash va yuklash |
 | `python3 tools/doctor.py` | **Tizim sog'lig'i** — ko'p qatlamli tekshiruv (bilim, katalog, skill, sirlar, testlar) |
-| `python3 tools/tyrion-shield.py scan` | **TyrionShield v8.3 (/shield)** — 6 qavatli statik xavfsizlik, AST va governance skaneri |
+| `python3 tools/tyrion-shield.py scan` | **TyrionShield v9.0 (/shield)** — 6 qavatli statik xavfsizlik, AST va governance skaneri |
 | `python3 tools/meta-targeting-engine.py search` | **Detailed Targeting Accuracy Engine (/auditoriya)** — 6-statusli rasmiy Graph API v26.0 interest qidiruv va validation dvigateli |
 | `python3 tools/meta-audience.py <cmd>` | **Meta Ads Audience Studio (/auditoriya)** — `architect`, `interests`, `overlap` (<20%), `saturation`, `retargeting`, `lookalike`, `diagnose` |
 | `python3 tools/meta-insights-sync.py pull` | **Live Meta Ads Insights (/eksport)** — Graph API v26.0 `/act_<id>/insights` sinxronizatsiyasi va auditi |

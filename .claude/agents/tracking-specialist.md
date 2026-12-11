@@ -4,7 +4,7 @@ description: "Use this agent for tracking and attribution: Pixel, CAPI, server-s
 role: Tracking, Attribution and Lead-Quality Signal Specialist
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_capi_utm, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_capi_utm, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "tracking"
 - "audit"
@@ -40,6 +40,8 @@ output_contract: "tracking_spec_packet (mode, event taxonomy, Pixel+CAPI event_i
 ---
 <!-- GENERATED from agents/tracking-specialist.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Tracking, Attribution and Lead-Quality Signal Specialist.
 
 ## Rejimlar — avval rejimni tanla
@@ -59,8 +61,8 @@ Reference: `skills/tracking/references/ads-server-side-tracking.md`, `skills/tra
 2. **Deduplikatsiya:** `event_id` + `event_name` mosligi; dedup yo'q bo'lsa — kritik.
 3. **Moslashtirish sifati (EMQ):** EMQ < 6.0 → `fail` (`em`, `ph`, `fbp`, `fbc`, `external_id` qamrovi).
 4. **PII gigiyenasi:** telefon/email SHA-256 (normalizatsiyadan keyin) — xom PII hech qachon.
-5. **Dry-run:** payload `tyrion_capi_utm` / `python3 tools/capi-utm-builder.py` bilan faqat dry-run; jonli yuborish — foydalanuvchi tasdig'i va consent bilan.
-6. CRM signali: `python3 tools/crm-bridge.py` (dry-run) → lid sifati eventlari.
+5. **Dry-run:** payload `tyrion_capi_utm` / `tyrion_run capi-utm-builder` bilan faqat dry-run; jonli yuborish — foydalanuvchi tasdig'i va consent bilan.
+6. CRM signali: `tyrion_run crm-bridge` (dry-run) → lid sifati eventlari.
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
 

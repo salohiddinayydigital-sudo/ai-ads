@@ -288,7 +288,7 @@ def _build_layer_2_targeting(
         ),
         "verification_instruction": (
             "MUHIM: Ushbu nomlar statik qidiruv lug'atidan olingan (`RELATED_UNVERIFIED`). "
-            "Reklamani yoqishdan oldin `python3 tools/meta-targeting-engine.py search --niche "
+            "Reklamani yoqishdan oldin `tyrion_run meta-targeting-engine search --niche "
             f"{niche} --account-id act_...` orqali ularning Meta API da `VERIFIED_AVAILABLE` ekanini tasdiqlang."
         ),
         "advantage_plus_mode": "Yuqori chekli/B2B nishada Hard Interest (Advantage+ Audience OFF), ommaviy B2C da Advantage+ Audience ON (Suggestion sifatida).",
@@ -1091,8 +1091,8 @@ def analyze_audience_competitors_and_offers(
         "4_effort_reduction_lever": "Mijozdan minimal harakat talab qilinadigan 'Tayyor Tizim' (Done-For-You / shaxsiy kuzatuv).",
         "5_bonus_stack": [
             f"Bonus #1 (Boshlang'ich to'siqni yechish): Bepul dastlabki audit / shaxsiy reja ({mloc.format_currency(round(price * 0.25, 2), currency)} qiymatida — bugun murojaat qilganlarga 0).",
-            f"Bonus #2 (Tezlikni oshirish): Tayyor shablonlar / tekshiruv ro'yxati / ekspress yo'riqnoma.",
-            f"Bonus #3 (Xavfsizlik): 30 kunlik qo'llab-quvvatlash va sifat nazorati.",
+            "Bonus #2 (Tezlikni oshirish): Tayyor shablonlar / tekshiruv ro'yxati / ekspress yo'riqnoma.",
+            "Bonus #3 (Xavfsizlik): 30 kunlik qo'llab-quvvatlash va sifat nazorati.",
         ],
         "6_risk_reversal_guarantee": "Shartli Natija Kafolati: Kelishilgan standart va muddat bajarilmasa, kamchilik o'z hisobimizdan bepul bartaraf etiladi.",
         "7_honest_scarcity": "Sifatni saqlash uchun har haftada jamoa sig'imiga qarab cheklangan miqdordagi mijozlar qabul qilinadi (soxta taymerlarsiz).",
@@ -1262,7 +1262,7 @@ def build_launch_blueprint(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="meta-audience.py",
-        description="Tyrion v8.3 Meta Ads Audience & Detailed Targeting Accuracy Engine",
+        description="Tyrion v9.0 Meta Ads Audience & Detailed Targeting Accuracy Engine",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -1503,7 +1503,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print("=" * 66)
-    print(f"  🎯 TYRION v8.3 META AUDIENCE ENGINE — {args.command.upper()}")
+    print(f"  🎯 TYRION v9.0 META AUDIENCE ENGINE — {args.command.upper()}")
     print("=" * 66)
     for k, v in res.items():
         if isinstance(v, list):

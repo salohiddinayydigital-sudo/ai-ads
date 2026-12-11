@@ -9,6 +9,8 @@ updated: 2026-10-17
 
 # 🧬 Uzluksiz O'rganish va Instinktlar Tizimi
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 > **Muammo:** Kampaniya auditi yoki kreativ sprint yakunlangach, topilgan qimmatli naqshlar chat tarixida qolib ketadi. Keyingi sessiyada agent xuddi shu xatoni qayta takrorlaydi.
 > **Yechim:** Har bir tasdiqlangan marketing yoki tizim sabog'i **atomik instinkt** sifatida `manifests/instincts.json` reestriga yoziladi va `tools/instincts.py` orqali boshqariladi.
 
@@ -26,9 +28,9 @@ Har bir instinkt 5 ta majburiy maydondan iborat ([[agent-os-qatlami]]):
 
 ## Hayot Sikli (`/learn` → Instinkt → Wiki)
 
-1. **Ajratib olish (`/learn`):** Sessiya yoki haftalik hisobot ([[haftalik-audit]]) yakunida `python3 tools/instincts.py add` orqali yangi saboq kiritiladi.
+1. **Ajratib olish (`/learn`):** Sessiya yoki haftalik hisobot ([[haftalik-audit]]) yakunida `tyrion_run instincts add` orqali yangi saboq kiritiladi.
 2. **Tekshirish (`confidence 1 → 3`):** Gipoteza ikkinchi mijoz yoki kampaniyada ham tasdiqlansa, ishonch balli oshiriladi ([[dalil-tasnifi]]).
-3. **Ko'tarish (`promote`, `confidence >= 4`):** Ishonch balli 4–5 ga yetgan instinkt `python3 tools/instincts.py promote <id>` buyrug'i bilan `MEMORY.md` §6 (Saboqlar) bo'limiga yoki `wiki/` da alohida atomik qaydga aylantiriladi.
+3. **Ko'tarish (`promote`, `confidence >= 4`):** Ishonch balli 4–5 ga yetgan instinkt `tyrion_run instincts promote <id>` buyrug'i bilan `MEMORY.md` §6 (Saboqlar) bo'limiga yoki `wiki/` da alohida atomik qaydga aylantiriladi.
 
 ## Anti-Patterns (WRONG vs CORRECT)
 

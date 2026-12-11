@@ -7,6 +7,8 @@ argument-hint: "<product/service> [--niche ecom|edu|real-estate|medical|b2b|beau
 
 # `/audience` (Alias: `/auditoriya`) — Live Meta Detailed Targeting & 4-Layer Audience Architect
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Task: **$ARGUMENTS**
 
 ## Mandatory Live Execution Workflow (Never Stop at `--help` or Static Taxonomy!)
@@ -14,7 +16,7 @@ Task: **$ARGUMENTS**
 1. **Step 1 — Discover, Verify & Rank Detailed Targeting Interests (`tools/meta-targeting-engine.py`):**
    Always execute the live Detailed Targeting engine first using the business context (product/service, problem solved, customer profile, purchase intent, complementary categories, market country, and campaign objective):
    ```bash
-   python3 tools/meta-targeting-engine.py search \
+   tyrion_run meta-targeting-engine search \
      --product "<product_or_service>" \
      --problem "<main_problem_solved>" \
      --customer-profile "<target_customer_and_needs>" \
@@ -31,7 +33,7 @@ Task: **$ARGUMENTS**
 
 2. **Step 2 — Build the 4-Layer Audience Architecture & Exclusion Matrix (`tools/meta-audience.py`):**
    ```bash
-   python3 tools/meta-audience.py architect \
+   tyrion_run meta-audience architect \
      --niche <niche> \
      --daily-budget <daily_budget> \
      --geo <country_or_city> \

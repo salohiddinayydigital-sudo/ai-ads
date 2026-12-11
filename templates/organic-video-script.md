@@ -8,7 +8,9 @@ updated: 2026-11-22
 
 # Organik / ekspert / brend video ssenariy (`organic`)
 
-> Mavzu va keys haqiqiy bo'ladi (`USER_PROVIDED`) yoki `ASSUMPTION` deb belgilanadi. Reference: `skills/video/references/organic-video-content.md`. Skelet: `python3 tools/creative-matrix.py video-script --mode organic --content-format expert --lang uz --duration 30 --product "..." --json`.
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
+> Mavzu va keys haqiqiy bo'ladi (`USER_PROVIDED`) yoki `ASSUMPTION` deb belgilanadi. Reference: `skills/video/references/organic-video-content.md`. Skelet: `tyrion_run creative-matrix video-script --mode organic --content-format expert --lang uz --duration 30 --product "..." --json`.
 
 ## 1. Creative Brief Header
 

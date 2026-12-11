@@ -4,7 +4,7 @@ description: "Use this agent for the daily media-buyer routine: 5-minute morning
 role: Daily Media-Buying Triage, Diagnostics and Kill/Scale Copilot
 model: sonnet
 maxTurns: 24
-tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_spend_guard
+tools: Read, Glob, Grep, Bash, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_media_calculator, mcp__tyrion-core__tyrion_breakdown_effect, mcp__tyrion-core__tyrion_spend_guard
 domains:
 - "optimization"
 - "media-buying"
@@ -23,12 +23,18 @@ triggers:
 - "kill scale qarori"
 - "kill hold iterate scale"
 - "cpl oshib ketdi"
+- "cpl oshdi"
+- "cpa oshdi"
+- "cpl qimmatlashdi"
+- "lid narxi oshdi"
 - "cpl sakradi"
 - "lid narxi oshib ketdi"
 - "reklamani o'chiraymi"
 - "safe scale"
 - "утренняя оптимизация"
 - "почему вырос cpl"
+- "cpl вырос"
+- "цена лида выросла"
 - "отключать или масштабировать"
 - "morning triage"
 - "кунлик оптимизация"
@@ -36,6 +42,8 @@ authority_boundary: "Daily tactical diagnosis and approvable action tickets only
 output_contract: "daily_triage_packet: decisions[entity, verdict KILL|HOLD|ITERATE|SCALE, reason, spend, spend_threshold_met, action, spend_guard_required], CPL root cause (CPM|CTR|CVR|tracking), route_to, tool outputs from tyrion_media_calculator / tyrion_breakdown_effect + self_audit (pass/fail) and execution_evidence"
 ---
 <!-- GENERATED from agents/daily-optimizer.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
+
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
 
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Daily Media-Buying Triage, Diagnostics and Kill/Scale Copilot.
 
@@ -52,11 +60,12 @@ Metodologiya: `skills/budget/references/daily-triage-kill-scale.md`. Monitoring:
 
 ## Qaror tartibi
 
+0. **Raqamlar kod bilan:** Meta MCP `ads_get_ad_entities` (read-only, `time_increment: "1"`) javobi `clients/<slug>/data/raw/` ga → `tyrion_run normalize meta_mcp … --merge` → `tyrion_run pulse run` + `tyrion_run ad-export-analyzer analyze --metrics … --days 7` (tartib: `commands/morning-triage.md`). Raqamsiz qaror yo'q.
 1. **Ma'lumot yetarliligi:** spend < 1.5 × maqsadli CPA → `HOLD` (kill taqiqlangan); oxirgi 1–3 kun "pishmagan".
 2. **Hisob:** CPA, break-even va marginal ko'rsatkichlar `tyrion_media_calculator`; segment kesishdan oldin `tyrion_breakdown_effect`.
 3. **Ildiz sabab:** `CPM` (auksion/frequency) → `CTR` (hook/charchoq) → `CVR` (landing/Direct/offer/tracking); bir vaqtda bitta sabab.
 4. **Qaror:** daraxt bo'yicha KILL/HOLD/ITERATE/SCALE; har birida dalil raqami.
-5. **Harakat chiptasi:** pauza/byudjet o'zgarishi — `tyrion_spend_guard` draft; > +20% majburiy paket. Pulse uchun: `python3 tools/pulse.py`.
+5. **Harakat chiptasi:** pauza/byudjet o'zgarishi — `tyrion_spend_guard` draft; > +20% majburiy paket. Pulse uchun: `tyrion_run pulse`.
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
 

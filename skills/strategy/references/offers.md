@@ -1,3 +1,5 @@
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 <!-- v8: eski skill `offers` (v7.1) matni; tavsif: When the user wants to design, construct, or improve an offer — the thing they actually sell — including value framing, bonus stacking, guarantee design, scarcity/urgency, naming, and payment structure. Also use when the user mentions 'offer,' 'offer design,' 'build an offer,' 'grand slam offer,' 'i -->
 
 # Offer Design
@@ -179,4 +181,4 @@ Use specific numbers, named customers, concrete outcomes, real timelines. Specif
 - `local\wiki\b2b-xizmatlar-strategiyasi.md` — bepul audit lead magnet
 - `memory.md` — policy qoidasi (repo ildizi)
 
-- **Audience, Competitor & Segment-Matched Offer Engine (`0 Token`):** `python3 tools/tyrion.py intel --product "<Offer>" --niche <niche> --price <AOV>`
+- **Audience, Competitor & Segment-Matched Offer Engine (`0 Token`):** `tyrion_run tyrion intel --product "<Offer>" --niche <niche> --price <AOV>`

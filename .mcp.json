@@ -8,7 +8,7 @@
         "--",
         "--mcp"
       ],
-      "description": "Tyrion built-in 0-token STDIO MCP server (10 deterministic paid-media & routing tools: Universal Auto-Router, Detailed Targeting Accuracy Engine, Meta Audience, Live Meta Insights, Breakdown Effect, Creative Matrix, CAPI/UTM, Spend-Guard, Calculator, Brain Search). Plugin mode: CLAUDE_PLUGIN_ROOT; repo opened as a project: CLAUDE_PROJECT_DIR (set by Claude Code in the server environment), then cwd."
+      "description": "Tyrion built-in 0-token STDIO MCP server (11 deterministic paid-media & routing tools: Universal Auto-Router, Detailed Targeting Accuracy Engine, Meta Audience, Live Meta Insights, Breakdown Effect, Creative Matrix, CAPI/UTM, Spend-Guard, Calculator, Brain Search). Plugin mode: CLAUDE_PLUGIN_ROOT; repo opened as a project: CLAUDE_PROJECT_DIR (set by Claude Code in the server environment), then cwd."
     }
   }
 }

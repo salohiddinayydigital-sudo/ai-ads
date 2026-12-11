@@ -53,3 +53,18 @@ updated: 2026-10-17
 1. **1-Qadam (Bugun):** `[Aniq harakat va kampaniya nomi]`
 2. **2-Qadam (48 soat ichida):** `[Byudjet yoki ad set harakati]`
 3. **Kuzatuv davri:** `[7 kunlik monitoring oynasi]`
+
+---
+
+## Dalil va manba (majburiy)
+
+Har raqam va da'vo shu jadvalda yorliq va manbaga ega bo'ladi; yorliqsiz raqam yozilmaydi, manbasi yo'q raqam o'rniga "ma'lumot yo'q" ([[00-manba]]).
+
+| Raqam / da'vo | Qiymat | Yorliq | Manba · sana |
+|---|---|---|---|
+| `[CPA, oxirgi 7 kun]` | `[qiymat]` | `MEASURED_ACCOUNT_DATA` | `clients/<slug>/data/metrics.v1.json · YYYY-MM-DD` |
+| `[Break-even CPA]` | `[qiymat]` | `USER_PROVIDED` / `ASSUMPTION` | `[brief / foydalanuvchi xabari]` |
+
+Yorliqlar: `MEASURED_ACCOUNT_DATA` · `USER_PROVIDED` · `PLATFORM_BENCHMARK` · `SOURCED` · `HEURISTIC_PRIOR_MODEL` · `ASSUMPTION` · `UNVERIFIED`.
+
+Manba: `[fayl / eksport / MCP asbobi]` · `[YYYY-MM-DD]`

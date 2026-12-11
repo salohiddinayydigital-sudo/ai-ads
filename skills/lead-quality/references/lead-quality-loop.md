@@ -1,12 +1,14 @@
 # Lid sifati sikli: CRM → CAPI
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Maqsad: Meta lid emas, **sifatli lid** uchun optimallashsin. CRM bosqichlari hodisaga aylanib Meta'ga qaytadi.
 
 ## 1. Bosqichlarni moslash (`stage_map`)
 
 CRM bosqichi → `Lead | QualifiedLead | Appointment | Shown | Purchase | ignore`. Namuna: `tests/fixtures/crm/stage_map.json` (sintetik). Purchase uchun qiymat (summa) CRM'dan olinadi.
 
-## 2. crm-bridge (`python3 tools/crm-bridge.py <report|payload|send> --input F --format amocrm|bitrix24|csv --stage-map M.json [--currency] [--out] [--dataset-id] [--confirm]`)
+## 2. crm-bridge (`tyrion_run crm-bridge <report|payload|send> --input F --format amocrm|bitrix24|csv --stage-map M.json [--currency] [--out] [--dataset-id] [--confirm]`)
 
 - `report` — lead→qualified konversiyasi campaign/adset/ad/forma bo'yicha (creative-analytics va pulse'ga kirish).
 - `payload` — CAPI batch payload (SHA-256 hash, `+998` telefon normalizatsiyasi, `event_id`/`lead_id` dedup, consent bo'lmasa tashlanadi).

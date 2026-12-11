@@ -56,6 +56,9 @@ def tool_list(fm: dict[str, str]) -> list[str]:
 def required_tools(body: str) -> set[str]:
     """Charter matnidagi CLI qadamlari uchun zarur asbob nomlari ("Bash" yoki MCP qisqa nomi)."""
     need: set[str] = set()
+    # v9: `tyrion_run <tool>` is one MCP tool that starts any whitelisted CLI tool from any folder.
+    for tool in re.findall(r"tyrion_run ([\w\-]+)", body):
+        need.add("run:" + tool)
     for script, sub in re.findall(r"python3 tools/([\w\-]+\.py)(?:\s+([\w\-]+))?", body):
         if script in CLI_TO_MCP:
             need.add("mcp:" + CLI_TO_MCP[script] + "|Bash")
@@ -81,7 +84,10 @@ class AgentCharterTests(unittest.TestCase):
 
                 # 1. Asbob = protsedura
                 for need in required_tools(body):
-                    if need == "Bash":
+                    if need.startswith("run:"):
+                        self.assertIn(need[4:], mcp_server.RUNNABLE_TOOLS, f"{name}: `tyrion_run {need[4:]}` — bunday asbob ruxsat ro'yxatida yo'q")
+                        self.assertIn(PLUGIN_SERVER + "tyrion_run", tools, f"{name}: `tyrion_run` qadami bor, tools: da yo'q")
+                    elif need == "Bash":
                         self.assertIn("Bash", tools, f"{name}: CLI qadami bor, Bash ham MCP ham yo'q")
                     else:
                         mcp_name = need.split(":")[1].split("|")[0]

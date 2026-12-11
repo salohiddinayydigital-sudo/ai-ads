@@ -3,7 +3,7 @@
 
 Qo'llab-quvvatlanadigan muhit o'zgaruvchilari (ECC 2.2 mos):
   TYRION_HOOK_PROFILE   : minimal | standard | strict (default: standard)
-  TYRION_DISABLED_HOOKS : vergul bilan ajratilgan hook ID ro'yxati (session:brief,prompt:route,pre:guard,pre:spend,post:ingest,stop:dod)
+  TYRION_DISABLED_HOOKS : vergul bilan ajratilgan hook ID ro'yxati (session:brief,prompt:route,pre:guard,pre:spend,post:spend,post:ingest,stop:dod,stop:evidence)
 
 Buyruqlar:
   python3 hooks/tyrion-hook.py brief     # sessiya boshi: holat + instinktlar (SessionStart, ID: session:brief)
@@ -22,7 +22,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
 HOOKS = Path(__file__).resolve().parent
@@ -30,7 +30,6 @@ VAULT = HOOKS.parent
 TOOLS = VAULT / "tools"
 
 sys.path.insert(0, str(TOOLS))
-import catalog as cat  # noqa: E402
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
@@ -81,6 +80,7 @@ def run(cmd: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
 def cmd_brief(_args: argparse.Namespace) -> int:
     if is_disabled("session:brief"):
         return 0
+    import catalog as cat  # lazy: only brief/ingest need the catalog scan
     data = cat.scan()
     notes = [VAULT / i["path"] for i in data["items"]["wiki"]]
     total_skills = data["counts"].get("skills", 0) + data["counts"].get("skills.marketing", 0)
@@ -98,7 +98,7 @@ def cmd_brief(_args: argparse.Namespace) -> int:
     ]
 
     graph = VAULT / "graphify-out" / "graph.json"
-    if graph.is_file():
+    if graph.is_file() and is_maintainer_mode():  # operators cannot (and need not) rebuild the plugin's graph
         newest = max((p.stat().st_mtime for p in notes if p.is_file()), default=0)
         if newest > graph.stat().st_mtime:
             days = (newest - graph.stat().st_mtime) / 86400
@@ -107,6 +107,13 @@ def cmd_brief(_args: argparse.Namespace) -> int:
     drift = [m for m in data["mirrors"] if m["status"] != "identical"]
     if drift:
         bits.append(f"⚠ {len(drift)} nusxada drift → `catalog.py sync-mirrors`")
+
+    try:
+        proj = Path(os.environ.get("CLAUDE_PROJECT_DIR", "") or Path.cwd()).resolve()
+        if proj != VAULT.resolve() and (proj / ".tyrion" / "MEMORY.md").is_file():
+            bits.append("loyiha xotirasi: `.tyrion/MEMORY.md` (/learn saboqlari — avval o'qing)")
+    except Exception:
+        pass
 
     bits.append("Marketing vazifa -> `tyrion` skili (route -> o'qi -> bajar -> tekshir); agent/skill tanlash shart emas")
     print(" | ".join(bits))
@@ -117,19 +124,190 @@ def cmd_brief(_args: argparse.Namespace) -> int:
 # route — har foydalanuvchi xabarida deterministik marshrut maslahati (ID: prompt:route)
 # --------------------------------------------------------------------------- #
 
-def cmd_route(_args: argparse.Namespace) -> int:
-    """UserPromptSubmit: stdin JSON {"prompt": ...}. Marketing so'rovlari uchun 1 qatorli marshrut maslahati chiqaradi
-    (0 token tahlil; fayl yuklamaydi). Marketingga aloqasiz xabarda JIM turadi. Hech qachon bloklamaydi."""
-    if is_disabled("prompt:route") or get_profile() == "minimal":
+# Harness-injected blocks that are not the user's words. Claude Code (desktop and CLI) prepends
+# <system-reminder> blocks (CLAUDE.md contents, directory changes, memory notices) to the prompt;
+# routing on them sends every message to whatever the reminder text mentions.
+HARNESS_BLOCK_RE = re.compile(
+    r"<(system-reminder|local-command-stdout|local-command-stderr|local-command-caveat|"
+    r"user-prompt-submit-hook|ide_selection|ide_opened_file|ide_diagnostics)\b[^>]*>.*?</\1>",
+    re.S | re.I,
+)
+UNCLOSED_HARNESS_RE = re.compile(r"<(system-reminder|local-command-[a-z]+)\b[^>]*>.*\Z", re.S | re.I)
+SLASH_COMMAND_RE = re.compile(r"<command-(name|message)\b[^>]*>", re.I)
+ROUTE_INPUT_MAX = 2000
+
+
+def extract_user_prompt(raw: str) -> str:
+    """Return only the user's own words from a UserPromptSubmit prompt.
+
+    Strips harness blocks (closed ones anywhere, an unclosed one up to the end), returns "" for
+    slash-command invocations (they carry their own instructions) and caps the result length.
+    """
+    if not raw:
+        return ""
+    if SLASH_COMMAND_RE.search(raw):
+        return ""
+    text = HARNESS_BLOCK_RE.sub(" ", raw)
+    text = UNCLOSED_HARNESS_RE.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:ROUTE_INPUT_MAX]
+
+
+def _read_hook_prompt() -> str:
+    if sys.stdin.isatty():
+        return ""
+    raw = sys.stdin.read().strip()
+    if raw.startswith("{"):
+        data = json.loads(raw)
+        return str(data.get("prompt", "") or "") if isinstance(data, dict) else ""
+    return raw
+
+
+# Paid-media words that rarely show up by accident in a coding conversation. Generic words the
+# router also accepts (google, client, content, video, launch, business ...) do not count here.
+# The look-behind skips names such as `ai-ads`, `tools/pulse` or `meta.ads`.
+STRONG_MARKETING_RE = re.compile(
+    r"(?<![\w\-/.])(?:reklam\w*|реклам\w*|таргет\w*|targetolog\w*|targeting|kampaniya\w*|кампани\w*|campaigns?|"
+    r"cpl|cpa|cpm|cpc|ctr|roas|lidlar\w*|lid|лид\w*|leads?|kreativ\w*|креатив\w*|auditoriya\w*|аудитори\w*|audiences?|"
+    r"pixel|пиксел\w*|capi|utm|byudjet\w*|бюджет\w*|voronka\w*|воронк\w*|funnels?|ads|advert\w*|smm|"
+    r"konversiya\w*|конверси\w*|conversions?|retarget\w*|lookalike|ad ?sets?|adset\w*|"
+    r"marketing\w*|маркетинг\w*|targetga|targetda|sotuv\w*|продаж\w*)(?![\w\-/.])",
+    re.I,
+)
+# Signs that the user is talking about code or the plugin itself, not about an ad account.
+DEV_CONTEXT_RE = re.compile(
+    r"```|(?<![\w/])[\w\-/]+\.(?:py|js|cjs|mjs|ts|tsx|json|md|ya?ml|toml|sh|ps1)\b|"
+    r"\b(?:commit\w*|push|merge\w*|branch\w*|pull request|refactor\w*|traceback|stack ?trace|unittest|pytest|"
+    r"test(?:lar\w*|s)?|funksiya\w*|function|class|repo\w*|plugin\w*|pulgin\w*|plagin\w*|hook\w*|router\w*|mcp|"
+    r"kod\w*|code|deploy\w*|build|compile\w*|versiya\w*|version)\b",
+    re.I,
+)
+
+
+def is_tyrion_workspace() -> bool:
+    """A folder where the operator runs client work: the repo itself, a `.tyrion/` marker or a `clients/` folder."""
+    if os.environ.get("TYRION_WORKSPACE", "").strip():
+        return True
+    try:
+        cwd = Path(os.environ.get("CLAUDE_PROJECT_DIR", "") or Path.cwd()).resolve()
+    except Exception:
+        return False
+    return cwd == VAULT.resolve() or (cwd / ".tyrion").is_dir() or (cwd / "clients").is_dir()
+
+
+# --------------------------------------------------------------------------- evidence labels (stop:evidence)
+KPI_NUMBER_RE = re.compile(
+    r"\b(?:CPA|CPL|CPC|CPM|CTR|ROAS|ROMI|ROI|CVR|CAC|LTV|MER|AOV|CPI|CPV)\b[^\n|]{0,24}?\d", re.I)
+EVIDENCE_LABEL_RE = re.compile(
+    r"\b(?:MEASURED_ACCOUNT_DATA|PLATFORM_BENCHMARK|HEURISTIC_PRIOR_MODEL|USER_PROVIDED|SOURCED|ASSUMPTION|UNVERIFIED)\b|"
+    r"(?:^|\n)\s*[*_>-]*\s*(?:Manba|Источник|Source)\s*[:：]", re.I)
+CODE_BLOCK_RE = re.compile(r"```.*?(?:```|\Z)", re.S)
+EVIDENCE_MIN_KPIS = 2
+
+
+def last_assistant_text(payload: dict) -> str:
+    """Text of the final assistant turn: `last_assistant_message` if the harness sends it, else the transcript tail."""
+    direct = payload.get("last_assistant_message")
+    if isinstance(direct, str) and direct.strip():
+        return direct
+    path = payload.get("transcript_path")
+    if not path:
+        return ""
+    try:
+        with open(path, "rb") as fh:
+            fh.seek(0, 2)
+            fh.seek(max(0, fh.tell() - 512_000))
+            lines = fh.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return ""
+    texts: list[str] = []
+    for line in reversed(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        msg = entry.get("message") if isinstance(entry, dict) else None
+        if not isinstance(msg, dict):
+            continue
+        content = msg.get("content")
+        role = msg.get("role") or entry.get("type")
+        if role == "user":
+            if isinstance(content, list) and content and all(isinstance(c, dict) and c.get("type") == "tool_result" for c in content):
+                continue  # tool output inside the same turn
+            break  # a real user message: the turn starts after it
+        if role == "assistant":
+            if isinstance(content, str):
+                texts.append(content)
+            elif isinstance(content, list):
+                texts.extend(str(c.get("text") or "") for c in reversed(content) if isinstance(c, dict) and c.get("type") == "text")
+    return "\n".join(reversed(texts))
+
+
+def unlabeled_kpis(text: str) -> int:
+    """Number of KPI figures in a reply that carries no evidence label at all (0 = fine)."""
+    prose = CODE_BLOCK_RE.sub(" ", text or "")
+    if EVIDENCE_LABEL_RE.search(prose) or DEV_CONTEXT_RE.search(prose):
         return 0
-    prompt = ""
+    n = len(KPI_NUMBER_RE.findall(prose))
+    return n if n >= EVIDENCE_MIN_KPIS else 0
+
+
+def cmd_evidence(args: argparse.Namespace) -> int:
+    """Stop: in a Tyrion workspace, a reply with KPI figures must carry evidence labels (ID: stop:evidence).
+
+    Asks the model once to add them (`decision: block` + reason); never twice in a row (`stop_hook_active`)."""
+    if is_disabled("stop:evidence") or get_profile() == "minimal" or not is_tyrion_workspace():
+        return 0
+    payload: dict = {}
     if not sys.stdin.isatty():
         try:
             raw = sys.stdin.read().strip()
-            prompt = (json.loads(raw).get("prompt", "") if raw.startswith("{") else raw)[:2000]
+            payload = json.loads(raw) if raw.startswith("{") else {}
         except Exception:
-            return 0
-    if len(prompt.strip()) < 8 or prompt.strip().startswith("/"):
+            payload = {}
+    if payload.get("stop_hook_active"):
+        return 0
+    n = unlabeled_kpis(last_assistant_text(payload))
+    if n:
+        print(json.dumps({"decision": "block", "reason": (
+            f"Tyrion evidence check: the reply states {n} KPI figures without any evidence label. Rewrite it once, "
+            "same numbers, in the user's language: put a label on each figure (MEASURED_ACCOUNT_DATA, USER_PROVIDED, "
+            "PLATFORM_BENCHMARK, HEURISTIC_PRIOR_MODEL, ASSUMPTION or UNVERIFIED) and end with a line "
+            "'Manba: <file/export/MCP tool> · <date>' (rules/00-manba.md). If a figure has no source, say so instead "
+            "of keeping it.")}, ensure_ascii=False))
+    return 0
+
+
+def should_route(prompt: str, workspace: bool) -> bool:
+    """Cheap pre-filter before the router.
+
+    Two or more distinct paid-media words always route. Inside a Tyrion workspace the router's own
+    scope gate decides everything else, except prompts that read as a code/plugin conversation
+    with no paid-media word. Elsewhere (Tyrion installed as a plugin, user coding in another
+    project) one paid-media word is needed and the prompt must not read as a code conversation.
+    """
+    hits = {m.group(0).lower() for m in STRONG_MARKETING_RE.finditer(prompt)}
+    if len(hits) >= 2:
+        return True
+    dev = DEV_CONTEXT_RE.search(prompt) is not None
+    if workspace:
+        return bool(hits) or not dev
+    return bool(hits) and not dev
+
+
+def cmd_route(_args: argparse.Namespace) -> int:
+    """UserPromptSubmit: stdin JSON {"prompt": ...}. Marketing so'rovlari uchun 1 qatorli marshrut maslahati chiqaradi
+    (0 token tahlil; fayl yuklamaydi). Marketingga aloqasiz xabarda JIM turadi. Hech qachon bloklamaydi.
+    Faqat foydalanuvchi so'zlari tahlil qilinadi: harness bloklari (`<system-reminder>` va h.k.) olib tashlanadi."""
+    if is_disabled("prompt:route") or get_profile() == "minimal":
+        return 0
+    try:
+        prompt = extract_user_prompt(_read_hook_prompt())
+    except Exception:
+        return 0
+    if len(prompt) < 8 or prompt.startswith("/"):
+        return 0
+    if not should_route(prompt, is_tyrion_workspace()):
         return 0
     try:
         sys.path.insert(0, str(TOOLS))
@@ -247,6 +425,24 @@ def cmd_spend(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_spend_post(args: argparse.Namespace) -> int:
+    """PostToolUse: live_execution=approve bo'lsa bajarilgan MCP yozuvini packet + changes/log.jsonl ga yozadi (ID: post:spend)."""
+    if is_disabled("post:spend"):
+        return 0
+    import spend_gate  # noqa: PLC0415
+    payload: dict = {}
+    if not sys.stdin.isatty():
+        try:
+            raw = sys.stdin.read().strip()
+            payload = json.loads(raw) if raw.startswith("{") else {}
+        except Exception:
+            payload = {}
+    out = spend_gate.post_hook_output(spend_gate.record_execution(payload))
+    if out:
+        print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
 def _today() -> str:
     return date.today().isoformat()
 
@@ -255,6 +451,7 @@ def cmd_ingest(args: argparse.Namespace) -> int:
     if is_disabled("post:ingest") or not is_maintainer_mode():
         return 0
     problems: list[str] = []
+    import catalog as cat  # lazy: only brief/ingest need the catalog scan
     data = cat.scan()
     notes = data["items"]["wiki"]
 
@@ -364,6 +561,8 @@ def main(argv: list[str] | None = None) -> int:
     guard.set_defaults(func=cmd_guard)
 
     sub.add_parser("spend", help="MCP yozish asboblari Spend-Guard darvozasi (pre:spend)").set_defaults(func=cmd_spend)
+    sub.add_parser("spend-post", help="jonli ijro jurnali: bajarilgan MCP yozuvi (post:spend)").set_defaults(func=cmd_spend_post)
+    sub.add_parser("evidence", help="javobdagi KPI raqamlari dalil yorlig'isiz bo'lmasin (stop:evidence)").set_defaults(func=cmd_evidence)
 
     ingest = sub.add_parser("ingest", help="ingest protokoli nazorati (post:ingest)")
     ingest.add_argument("--warn-only", action="store_true", help="xato kodisiz, faqat ogohlantirish")

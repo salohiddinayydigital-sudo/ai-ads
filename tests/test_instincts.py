@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 import unittest
 
 from tests._helpers import VAULT, run_tool_inproc as _run_tool_inproc
@@ -39,6 +41,33 @@ class InstinctsTests(unittest.TestCase):
         proc = self._run("promote", "kreativ-ftir-fatigue-radar", "--dry-run")
         self.assertEqual(proc.returncode, 0)
         self.assertIn("REJA (dry-run)", proc.stdout)
+
+
+
+class InstinctsPluginModeTests(unittest.TestCase):
+    """Installed as a plugin, `/learn` writes to `<project>/.tyrion/`, never into the plugin cache folder."""
+
+    def test_add_list_promote_stay_in_the_project(self) -> None:
+        import os
+        import tempfile
+        from unittest import mock
+        manifest = VAULT / "manifests" / "instincts.json"
+        memory = VAULT / "MEMORY.md"
+        before = (manifest.read_bytes(), memory.read_bytes())
+        with tempfile.TemporaryDirectory() as ws, mock.patch.dict(os.environ, {"TYRION_WORKSPACE": ws}):
+            add = _run_tool_inproc("instincts.py", "add", "--id", "proj-lesson-x", "--domain", "meta", "--trigger", "CPL spike",
+                                   "--action", "Check CPM before creatives", "--evidence", "acme 2026-12", "--confidence", "4")
+            self.assertEqual(add.returncode, 0, add.stderr)
+            listed = _run_tool_inproc("instincts.py", "list", "--json")
+            ids = [i["id"] for i in json.loads(listed.stdout)]
+            self.assertIn("proj-lesson-x", ids)
+            self.assertIn("meta-asc-existing-cap-25", ids)  # shipped lessons still visible
+            prom = _run_tool_inproc("instincts.py", "promote", "proj-lesson-x")
+            self.assertEqual(prom.returncode, 0, prom.stdout + prom.stderr)
+            own = json.loads((Path(ws) / ".tyrion" / "instincts.json").read_text(encoding="utf-8"))
+            self.assertEqual([i["id"] for i in own["instincts"]], ["proj-lesson-x"])
+            self.assertIn("proj-lesson-x", (Path(ws) / ".tyrion" / "MEMORY.md").read_text(encoding="utf-8"))
+        self.assertEqual((manifest.read_bytes(), memory.read_bytes()), before, "plugin files must not change")
 
 
 if __name__ == "__main__":
