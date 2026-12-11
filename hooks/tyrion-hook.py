@@ -117,19 +117,56 @@ def cmd_brief(_args: argparse.Namespace) -> int:
 # route — har foydalanuvchi xabarida deterministik marshrut maslahati (ID: prompt:route)
 # --------------------------------------------------------------------------- #
 
+# Harness-injected blocks that are not the user's words. Claude Code (desktop and CLI) prepends
+# <system-reminder> blocks (CLAUDE.md contents, directory changes, memory notices) to the prompt;
+# routing on them sends every message to whatever the reminder text mentions.
+HARNESS_BLOCK_RE = re.compile(
+    r"<(system-reminder|local-command-stdout|local-command-stderr|local-command-caveat|"
+    r"user-prompt-submit-hook|ide_selection|ide_opened_file|ide_diagnostics)\b[^>]*>.*?</\1>",
+    re.S | re.I,
+)
+UNCLOSED_HARNESS_RE = re.compile(r"<(system-reminder|local-command-[a-z]+)\b[^>]*>.*\Z", re.S | re.I)
+SLASH_COMMAND_RE = re.compile(r"<command-(name|message)\b[^>]*>", re.I)
+ROUTE_INPUT_MAX = 2000
+
+
+def extract_user_prompt(raw: str) -> str:
+    """Return only the user's own words from a UserPromptSubmit prompt.
+
+    Strips harness blocks (closed ones anywhere, an unclosed one up to the end), returns "" for
+    slash-command invocations (they carry their own instructions) and caps the result length.
+    """
+    if not raw:
+        return ""
+    if SLASH_COMMAND_RE.search(raw):
+        return ""
+    text = HARNESS_BLOCK_RE.sub(" ", raw)
+    text = UNCLOSED_HARNESS_RE.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:ROUTE_INPUT_MAX]
+
+
+def _read_hook_prompt() -> str:
+    if sys.stdin.isatty():
+        return ""
+    raw = sys.stdin.read().strip()
+    if raw.startswith("{"):
+        data = json.loads(raw)
+        return str(data.get("prompt", "") or "") if isinstance(data, dict) else ""
+    return raw
+
+
 def cmd_route(_args: argparse.Namespace) -> int:
     """UserPromptSubmit: stdin JSON {"prompt": ...}. Marketing so'rovlari uchun 1 qatorli marshrut maslahati chiqaradi
-    (0 token tahlil; fayl yuklamaydi). Marketingga aloqasiz xabarda JIM turadi. Hech qachon bloklamaydi."""
+    (0 token tahlil; fayl yuklamaydi). Marketingga aloqasiz xabarda JIM turadi. Hech qachon bloklamaydi.
+    Faqat foydalanuvchi so'zlari tahlil qilinadi: harness bloklari (`<system-reminder>` va h.k.) olib tashlanadi."""
     if is_disabled("prompt:route") or get_profile() == "minimal":
         return 0
-    prompt = ""
-    if not sys.stdin.isatty():
-        try:
-            raw = sys.stdin.read().strip()
-            prompt = (json.loads(raw).get("prompt", "") if raw.startswith("{") else raw)[:2000]
-        except Exception:
-            return 0
-    if len(prompt.strip()) < 8 or prompt.strip().startswith("/"):
+    try:
+        prompt = extract_user_prompt(_read_hook_prompt())
+    except Exception:
+        return 0
+    if len(prompt) < 8 or prompt.startswith("/"):
         return 0
     try:
         sys.path.insert(0, str(TOOLS))
