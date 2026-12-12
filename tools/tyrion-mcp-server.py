@@ -193,9 +193,10 @@ MCP_TOOLS = [
             "properties": {
                 "current_daily": {"type": "number"},
                 "proposed_daily": {"type": "number"},
-                "max_daily_cap": {"type": "number", "default": 500.0},
+                "max_daily_cap": {"type": "number", "description": "Daily hard ceiling in the client's currency. REQUIRED, no default (a bare number means different things in UZS and USD)."},
+                "currency": {"type": "string", "description": "ISO 4217 code of the amounts (UZS, USD, EUR...); echoed in the result."},
             },
-            "required": ["current_daily", "proposed_daily"],
+            "required": ["current_daily", "proposed_daily", "max_daily_cap", "currency"],
         },
     },
     {
@@ -502,8 +503,9 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         sg = importlib.import_module("spend-guard")
         curr = tcore.require_number(args.get("current_daily"), "current_daily", min_val=0.01)
         prop = tcore.require_number(args.get("proposed_daily"), "proposed_daily", min_val=0.01)
-        cap = tcore.require_number(args.get("max_daily_cap", 500.0), "max_daily_cap", min_val=0.01)
-        return sg.check_budget_change(curr, prop, cap)
+        raw_cap = args.get("max_daily_cap")
+        cap = None if raw_cap in (None, "") else tcore.require_number(raw_cap, "max_daily_cap", min_val=0.01)
+        return sg.check_budget_change(curr, prop, cap, currency=args.get("currency"))
     if name == "tyrion_brain_search":
         q = str(args.get("query", "")).strip()[:200]
         if not q:

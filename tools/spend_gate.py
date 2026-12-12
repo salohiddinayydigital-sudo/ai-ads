@@ -136,7 +136,12 @@ def validate_packet(packet: dict, tool_name: str, ids: set[str], now: dt.datetim
             if cur is not None or new is not None:
                 # Any budget field present -> run the full check. Invalid values (nan/inf, zero, negative,
                 # non-numeric, or only one side given) are reported instead of silently skipping the 20% rule.
-                bd = _spend_guard().check_budget_change(cur, new)
+                # Paketda max_daily_cap bo'lmasa qattiq ship tekshirilmaydi (faqat +20% qoidasi): standart 500 yo'q.
+                cap = packet.get("max_daily_cap")
+                if cap in (None, "") and isinstance(cur, (int, float)) and isinstance(new, (int, float)) \
+                        and not isinstance(cur, bool) and not isinstance(new, bool) and cur == cur and new == new:
+                    cap = max(cur, new, 1.0)
+                bd = _spend_guard().check_budget_change(cur, new, cap, currency=packet.get("currency"))
                 if not bd.get("passed"):
                     why.extend("budget: " + e for e in (bd.get("errors") or [bd.get("error", "invalid budget")]))
         except Exception as exc:  # noqa: BLE001 — the gate fails closed
@@ -392,7 +397,7 @@ def validate_v2(packet: dict, now: dt.datetime) -> list[str]:
                 why.append(f"pre_state.{key} yo'q (byudjet o'zgarishi oldingi qiymatsiz tekshirilmaydi)")
                 continue
             cap = packet.get("max_daily_cap") or max(new, 1.0)
-            bd = _spend_guard().check_budget_change(pre.get(key), new, cap)
+            bd = _spend_guard().check_budget_change(pre.get(key), new, cap, currency=packet.get("currency"))
             if not bd.get("passed"):
                 why.extend(f"budget {key}: " + e for e in (bd.get("errors") or [bd.get("error", "invalid")]))
     return why
