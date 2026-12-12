@@ -141,9 +141,6 @@ HUMAN_CLAIMS: list[tuple[str, "re.Pattern[str]", str]] = [
     ("README.md",
      re.compile(r"(├── tools/\s+# )(\d+)( ta 0-Token Deterministik CLI Asbob)"),
      "tools"),
-    ("plugin.json",
-     re.compile(r"(\d+ slash commands, )(\d+)( deterministic CLI tools)"),
-     "tools"),
     (".claude-plugin/plugin.json",
      re.compile(r"(\d+ slash commands, )(\d+)( deterministic CLI tools)"),
      "tools"),
@@ -160,7 +157,7 @@ HUMAN_CLAIMS: list[tuple[str, "re.Pattern[str]", str]] = [
 
 # Plagin manifestlari, marketplace, package.json va ikki tilli README dagi e'lonlar (har uchrashuvi tekshiriladi;
 # fayl/naqsh bo'lmasa o'tkaziladi). Hosila kalitlar (`skills_platform` ...) scan() dan keladi.
-_CLAIM_FILES = ["plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json",
+_CLAIM_FILES = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json",
                 "marketplace.json", ".claude-plugin/marketplace.json", "README.md", "README.uz.md"]
 _CLAIM_PHRASES = [
     (r" (?:specialist |ixtisoslashgan |marketing )?agents?\b", "agents"),
@@ -172,14 +169,14 @@ _CLAIM_PHRASES = [
     (r" atomic knowledge notes\b", "wiki"),
 ]
 OPTIONAL_CLAIMS: list[tuple[str, "re.Pattern[str]", str]] = [
-    (f, re.compile(r"()(\d+)(" + ph + ")"), key) for f in _CLAIM_FILES[:6] for ph, key in _CLAIM_PHRASES
+    (f, re.compile(r"()(\d+)(" + ph + ")"), key) for f in _CLAIM_FILES[:5] for ph, key in _CLAIM_PHRASES
 ] + [
-    (f, re.compile(r"(MCP Server \()(\d+)( tools\))"), "mcp_tools") for f in _CLAIM_FILES[:3]
+    (f, re.compile(r"(MCP Server \()(\d+)( tools\))"), "mcp_tools") for f in _CLAIM_FILES[:2]
 ] + [
     (".mcp.json", re.compile(r"(STDIO MCP server \()(\d+)( deterministic)"), "mcp_tools"),
 ] + [
     # "... 42 slash commands, 29 tools)" kabi qisqa e'lonlar (marketplace/plugin manifestlari)
-    (f, re.compile(r"(commands, )(\d+)( tools\))"), "tools") for f in _CLAIM_FILES[:6]
+    (f, re.compile(r"(commands, )(\d+)( tools\))"), "tools") for f in _CLAIM_FILES[:5]
 ] + [
     # README.uz.md dagi marker ham tekshiriladi (quyida MARKER_DOCS)
     ("tools/tyrion-mcp-server.py", re.compile(r"(Search Tyrion's )(\d+)( atomic knowledge notes)"), "wiki"),
@@ -355,7 +352,6 @@ def scan() -> dict:
 
 # (fayl, JSON yo'li) — hammasi VERSION ga teng bo'lishi shart
 VERSION_JSON_FIELDS: list[tuple[str, tuple]] = [
-    ("plugin.json", ("version",)),
     (".claude-plugin/plugin.json", ("version",)),
     (".codex-plugin/plugin.json", ("version",)),
     ("package.json", ("version",)),
@@ -470,6 +466,42 @@ def version_sync(root: Path | None = None, dry_run: bool = False) -> list[str]:
     return changed
 
 
+# `.claude-plugin/plugin.json` — kanonik. Ildizdagi plugin.json o'chirilgan (eskirgan nusxa edi).
+# `.codex-plugin/plugin.json` = kanonik + faqat Codex uchun maydonlar (Claude Code ularni e'tiborsiz qoldiradi).
+CANONICAL_MANIFEST = VAULT / ".claude-plugin" / "plugin.json"
+CODEX_MANIFEST = VAULT / ".codex-plugin" / "plugin.json"
+CODEX_ONLY_KEYS = ("suggestedPrompts", "interface")
+
+
+def expected_codex_manifest() -> dict | None:
+    if not CANONICAL_MANIFEST.is_file():
+        return None
+    base = {k: v for k, v in json.loads(CANONICAL_MANIFEST.read_text(encoding="utf-8")).items() if k not in CODEX_ONLY_KEYS}
+    if CODEX_MANIFEST.is_file():
+        cur = json.loads(CODEX_MANIFEST.read_text(encoding="utf-8"))
+        for k in CODEX_ONLY_KEYS:
+            if k in cur:
+                base[k] = cur[k]
+    return base
+
+
+def manifest_problems() -> list[str]:
+    exp = expected_codex_manifest()
+    if exp is None or not CODEX_MANIFEST.is_file():
+        return []
+    cur = json.loads(CODEX_MANIFEST.read_text(encoding="utf-8"))
+    bad = sorted(k for k in set(exp) | set(cur) if exp.get(k) != cur.get(k))
+    return [f".codex-plugin/plugin.json kanonikdan farq qiladi: {', '.join(bad)} (tuzatish: catalog.py sync-mirrors)"] if bad else []
+
+
+def sync_codex_manifest(dry_run: bool = False) -> bool:
+    if not manifest_problems():
+        return False
+    if not dry_run:
+        CODEX_MANIFEST.write_text(json.dumps(expected_codex_manifest(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return True
+
+
 MARKER_DOCS = ("AGENTS.md", "README.md", "README.uz.md")
 MARKER_RE = re.compile(r"(<!--\s*tyrion:catalog\s+)([^>]*?)(\s*-->)")
 
@@ -492,7 +524,7 @@ def marker_problems(counts: dict) -> list[str]:
 
 def claim_problems(counts: dict) -> list[str]:
     """Hujjat/manifest/marketplace/README.uz e'lonlari + versiyalar + markerlar: katalogdan chetlanishlar ro'yxati."""
-    out = marker_problems(counts)
+    out = marker_problems(counts) + manifest_problems()
     for c in human_claims(counts):
         if not c["ok"]:
             out.append(f"{c['file']}: {c['key']} = {c['written']} (katalog: {c['expected']}) {c['reason']}".rstrip())
@@ -750,6 +782,9 @@ def cmd_sync_mirrors(args: argparse.Namespace) -> int:
         )
 
 
+
+    if sync_codex_manifest(args.dry_run):
+        copied.append(".claude-plugin/plugin.json → .codex-plugin/plugin.json (Codex-only maydonlar saqlanadi)")
 
     if not copied:
         print(f"✓ nusxalar mos — yangilash kerak emas ({len(data['mirrors'])} juftlik)")
