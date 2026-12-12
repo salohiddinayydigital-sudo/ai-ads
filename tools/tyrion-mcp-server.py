@@ -59,7 +59,6 @@ MCP_TOOLS = [
                 "max_context_bytes": {"type": "integer", "default": 180000},
                 "execute": {"type": "boolean", "default": False},
                 "harness": {"type": "string", "default": ""},
-                "mutation_approved": {"type": "boolean", "default": False},
                 "reroute_with": {"type": "string", "default": ""},
                 "caller": {"type": "string", "enum": ["user", "specialist"], "default": "user", "description": "Sub-agent (mutaxassis) 'specialist' yuboradi: workflow/delegatsiya qo'llanmaydi (rekursiv marshrutlash yo'q). agent_hint berilganda ham avtomatik specialist."},
             },
@@ -323,7 +322,7 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 query=q,
                 agent_hint=str(args.get("agent_hint", "")),
                 reroute_with=str(args.get("reroute_with", "")).strip(),
-                mutation_approved=bool(args.get("mutation_approved", False)),
+                mutation_approved=False,  # MCP orqali tasdiq berilmaydi: haqiqiy darvoza — PreToolUse spend hook + change-packet
                 harness_override=str(args.get("harness", "")),
                 max_context_bytes=max_b,
             ))
@@ -336,7 +335,7 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             load=bool(args.get("load", True)) and (cmode != "manifest"),
             context_mode=cmode,
             max_context_bytes=max_b,
-            mutation_approved=bool(args.get("mutation_approved", False)),
+            mutation_approved=False,  # MCP orqali tasdiq berilmaydi: haqiqiy darvoza — PreToolUse spend hook + change-packet
             caller=("specialist" if str(args.get("caller", "")).strip().lower() == "specialist" else "user"),
         )
         reroute_q = str(args.get("reroute_with", "")).strip()
