@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import tempfile
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -25,14 +26,14 @@ WINDOWS_STYLE_ESCAPES = (
 
 class PosixPathCheckRegression(unittest.TestCase):
     def test_windows_style_escapes_refused_on_posix_branch(self) -> None:
-        with tempfile.TemporaryDirectory() as ws, mock.patch.object(mcp.os, "name", "posix"):
+        with tempfile.TemporaryDirectory() as ws, mock.patch.object(mcp, "os", types.SimpleNamespace(name="posix")):
             roots = (Path(ws), VAULT)
             for bad in WINDOWS_STYLE_ESCAPES:
                 with self.subTest(arg=bad), self.assertRaises(PermissionError):
                     mcp._check_run_arg("pulse", bad, roots)
 
     def test_harmless_relative_names_still_allowed_on_posix_branch(self) -> None:
-        with tempfile.TemporaryDirectory() as ws, mock.patch.object(mcp.os, "name", "posix"):
+        with tempfile.TemporaryDirectory() as ws, mock.patch.object(mcp, "os", types.SimpleNamespace(name="posix")):
             for ok in ("clients", "./clients/acme", "sub\\inside", "https://brand.uz/a/b", "--slug=acme"):
                 with self.subTest(arg=ok):
                     mcp._check_run_arg("pulse", ok, (Path(ws), VAULT))
