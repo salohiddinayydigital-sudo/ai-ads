@@ -43,5 +43,16 @@ class PosixPathCheckRegression(unittest.TestCase):
             self.assertIn(os_name, wf)
 
 
+class BranchProtectionConfigTests(unittest.TestCase):
+    def test_required_checks_exist_in_workflow(self) -> None:
+        import json
+        cfg = json.loads((VAULT / ".github" / "branch-protection.main.json").read_text(encoding="utf-8"))
+        wf = (VAULT / ".github" / "workflows" / "tyrion-ci.yml").read_text(encoding="utf-8")
+        self.assertIn("Coverage gate (stdlib line coverage, minimum 75%)", wf)
+        self.assertIn("Verify (${{ matrix.os }} / Python ${{ matrix.python }})", wf.replace("matrix.python-version", "matrix.python"))
+        self.assertFalse(cfg["allow_force_pushes"])
+        self.assertTrue(cfg["required_status_checks"]["contexts"])
+
+
 if __name__ == "__main__":
     unittest.main()
