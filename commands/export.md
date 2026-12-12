@@ -4,6 +4,8 @@ description: "CSV/JSON ad account export analyzer — wasted spend detection, ma
 alias_of: eksport
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # `/export` (Alias: `/eksport`)
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

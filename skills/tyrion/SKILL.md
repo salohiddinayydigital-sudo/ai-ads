@@ -26,6 +26,7 @@ risk_level: medium
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
 
 # tyrion — dirijyor (yagona kirish nuqtasi)
 
@@ -59,6 +60,8 @@ tyrion_run skill-search route "<user request verbatim>" --context-mode manifest 
 | `required_skills`, `stage_skills_deferred` | Read required now; read each deferred skill only when its stage starts. |
 | `references_to_load`, `rules_to_load`, `tools_to_use` | Candidates, not an order to read all. Open only what the current stage needs. |
 | `missing_inputs` | Candidates for questions (see 3). |
+
+**Paths.** Router output (`path`, `read_in_full_before_claiming`, `references_to_load`, `rules_to_load`, `tools_to_use`) is absolute, so `Read` works from any project folder. Any relative path written in a charter, command or skill (`rules/00-manba.md`, `skills/audit/SKILL.md`, `tools/x.py`) means `${CLAUDE_PLUGIN_ROOT}/<path>`; run tools as `python3 "${CLAUDE_PLUGIN_ROOT}/tools/x.py"`. The SessionStart line `plagin ildizi: <path>` shows the same root. If a `Read` of a plugin file says "not found", retry with the root prefix before concluding the file is missing.
 
 Finding is not reading. Discovery gives you names; the instructions come only from `Read` on the files.
 

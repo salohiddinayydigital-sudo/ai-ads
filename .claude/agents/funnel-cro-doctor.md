@@ -43,6 +43,8 @@ output_contract: "cro_fix_packet: surface (direct_dm|lead_form|landing|sales_pro
 ---
 <!-- GENERATED from agents/funnel-cro-doctor.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Post-Click CRO, Lead Form and Direct/Telegram DM Conversion Specialist.
 
 ## Rejimlar — avval rejimni tanla

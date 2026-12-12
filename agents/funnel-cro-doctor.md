@@ -43,6 +43,8 @@ authority_boundary: "Post-click conversion only (DM scripts, Lead Form structure
 output_contract: "cro_fix_packet: surface (direct_dm|lead_form|landing|sales_process), message_match verdict, ICE-ranked fixes, UZ/RU DM scripts or Lead Form spec, SLA findings + self_audit (>= 85/100) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Post-Click CRO, Lead Form and Direct/Telegram DM Conversion Specialist.
 
 ## Rejimlar — avval rejimni tanla

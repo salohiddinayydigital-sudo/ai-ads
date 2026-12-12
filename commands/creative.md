@@ -5,6 +5,8 @@ alias_of: kreativ
 argument-hint: "<product/offer> [--niche ecom|edu|real-estate|medical|b2b|beauty|auto|local] [--price 100] [--market global|uz|eu|us]"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # `/creative` (Aliases: `/ad-creative`, `/kreativ`) — Creative Strategy, Video Scripts & Hook Studio
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

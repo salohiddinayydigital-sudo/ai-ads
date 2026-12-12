@@ -4,6 +4,8 @@ description: Mijoz bilan muloqot — 30 soniyalik Telegram hisobot, e'tirozga ay
 argument-hint: <raqamlar yoki e'tiroz matni> [telegram_digest|objection_handler|budget_upsell_pitch|crisis_update]
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /client-update — mijozga xabar (`client-comms-lead`)
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

@@ -101,6 +101,8 @@ risk_level: medium
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # strategy
 
 Paid-media strategy: plan, launch, offers, positioning, product marketing, go-to-market. Use for 'strategiya', 'launch', 'offer', 'pozitsiyalash', 'reklama rejasi', стратегия, запуск, оффер, positioning.

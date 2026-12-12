@@ -3,6 +3,8 @@ description: Platforma auditi — conductor + worker'lar bilan (Meta, Google, Ti
 argument-hint: <platforma> <mijoz>
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /audit — platforma auditi
 
 Vazifa: **$ARGUMENTS** (platforma + mijoz)

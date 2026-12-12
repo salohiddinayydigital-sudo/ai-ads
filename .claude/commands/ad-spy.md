@@ -4,6 +4,8 @@ description: Raqobatchi reklamalari razvedkasi — Meta Ad Library / TikTok Crea
 argument-hint: <raqobatchilar yoki e'lon havolalari/skrinshotlar> [ad_library_dissect|winner_pattern_map|counter_angle_pack]
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /ad-spy — raqobatchi reklamalari va Counter-Angle (`ad-spy-analyst`)
 
 Vazifa: **$ARGUMENTS**

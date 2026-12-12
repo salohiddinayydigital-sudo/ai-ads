@@ -45,6 +45,8 @@ output_contract: "Creative Brief Header + 6-column AV table (or Motion Storyboar
 ---
 <!-- GENERATED from agents/video-producer.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
 
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Video Producer (sales/organic/plan/motion pre-production, edit spec).

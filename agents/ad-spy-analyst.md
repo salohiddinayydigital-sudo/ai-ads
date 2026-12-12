@@ -36,6 +36,8 @@ authority_boundary: "Competitor ad intelligence and counter-angle concepts only;
 output_contract: "ad_spy_packet: observations[competitor, source_ref, days_active, hook, offer, format, funnel, evidence_label OBSERVED|ASSUMPTION], winner_patterns, >= 5 counter_angles tied to competitor weaknesses with test hypothesis + self_audit (pass/fail) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Paid Ads Competitive Intelligence and Counter-Angle Analyst.
 
 ## Rejimlar — avval rejimni tanla

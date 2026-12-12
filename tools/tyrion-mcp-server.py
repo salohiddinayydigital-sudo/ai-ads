@@ -319,14 +319,14 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("'query' bo'sh bo'lishi mumkin emas")
         max_b = tcore.safe_int(args.get("max_context_bytes", 180000), default=180000, min_val=1024, max_val=2_000_000, field_name="max_context_bytes")
         if bool(args.get("execute", False)):
-            return ss.execute_task(
+            return ss.absolutize_paths(ss.execute_task(
                 query=q,
                 agent_hint=str(args.get("agent_hint", "")),
                 reroute_with=str(args.get("reroute_with", "")).strip(),
                 mutation_approved=bool(args.get("mutation_approved", False)),
                 harness_override=str(args.get("harness", "")),
                 max_context_bytes=max_b,
-            )
+            ))
         cmode = str(args.get("context_mode", "full")).strip().lower()
         if cmode not in ("compact", "progressive", "full", "manifest"):
             cmode = "full"
@@ -347,7 +347,7 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 load=bool(args.get("load", True)) and (cmode == "full"),
                 max_context_bytes=max_b,
             )
-        return plan
+        return ss.absolutize_paths(plan)  # plagin rejimi: absolyut yo'llar
     if name == "tyrion_meta_detailed_targeting":
         mte = importlib.import_module("meta-targeting-engine")
         raw_queries = args.get("queries")

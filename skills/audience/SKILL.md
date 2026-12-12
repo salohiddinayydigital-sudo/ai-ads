@@ -35,6 +35,8 @@ risk_level: low
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # audience
 
 Meta audience architecture: TOF/MOF/BOF layers, 6-status interest verification, overlap, saturation, lookalike, retargeting. Use for 'auditoriya', 'interest', 'detailed targeting', 'lookalike', аудитория, таргетинг.

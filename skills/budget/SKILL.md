@@ -48,6 +48,8 @@ risk_level: high
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # budget
 
 Budget math: break-even CPA/ROAS, MER, pacing, allocation, 20% scaling rule, kill/keep/scale. Use for 'byudjet', 'break-even', 'roas', 'scale', 'qancha sarflay', бюджет, масштабирование.
