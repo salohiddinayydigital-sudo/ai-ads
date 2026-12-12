@@ -150,5 +150,13 @@ Read `MEMORY.md` at the start (language, market, active hypotheses). Record a le
 ## Qoida: MCP → snapshot → kod
 Model MCP o'qish asboblarini chaqiradi, xom javobni `clients/<slug>/data/raw/<YYYY-MM-DD>-<source>.json` ga saqlaydi, `tyrion_run normalize` dan o'tkazadi, so'ng tahlil asboblarini (`pulse`, `ad-export-analyzer`, `calculator`) ishga tushiradi. KPI hech qachon "xayolda" hisoblanmaydi. Jonli hisobga yozish asboblari faqat tasdiqlangan change packet bilan (Spend-Guard hook).
 
+### Who pulls live data (sub-agents have no Meta/Google ad-platform MCP tools)
+
+No sub-agent charter lists an official Meta Ads MCP read tool (`ads_get_ad_accounts`, `ads_get_ad_entities`, `ads_insights_*`), and `tyrion_meta_live_insights` is not given to any agent — on purpose: sub-agents stay read-only on files and tools, and the tool names differ per install.
+
+- **The main session pulls the data** (connect skill: `skills/connect/references/meta-ads-mcp.md`, or `tyrion_meta_live_insights` / a CSV export), saves the raw reply to `clients/<slug>/data/raw/<YYYY-MM-DD>-<source>.json` and runs `tyrion_run normalize`.
+- **Then it hands the sub-agent a snapshot path**, not chat history: put `snapshot: <absolute path to the normalized file>` (plus client, window, currency) into the delegation packet. The sub-agent reads that file and runs the analysis tools on it.
+- If a sub-agent returns `needs_input` / `missing_inputs` for live data, the main session fetches it and re-delegates; the sub-agent must not try to reach the ad platform itself. Write tools are never added to any agent.
+
 ## Qoida: client state
 Workflow boshida mijoz holati o'qiladi (`tyrion_run client-workspace state get --client <slug>`), oxirida yangilanadi (`state set`, `decision add`).
