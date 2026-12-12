@@ -9,7 +9,7 @@ import sys
 import unittest
 from unittest import mock
 
-from tests._helpers import TOOLS  # also puts tools/ on sys.path
+from tests._helpers import TOOLS, assert_tool_error  # also puts tools/ on sys.path
 
 import tyrion_core as tcore  # noqa: E402
 
@@ -42,7 +42,7 @@ class MalformedRpcTests(unittest.TestCase):
     def test_tool_arguments_must_be_object(self) -> None:
         for bad in ([], [1], "abc", 3):
             resp = call("tyrion_media_calculator", bad)
-            self.assertEqual(resp["error"]["code"], -32602, msg=repr(bad))
+            assert_tool_error(self, resp, msg=repr(bad))
 
     def test_unknown_tool_is_invalid_params_not_crash(self) -> None:
         resp = call("does_not_exist", {})
@@ -51,7 +51,7 @@ class MalformedRpcTests(unittest.TestCase):
 
     def test_missing_required_argument_is_32602(self) -> None:
         resp = call("tyrion_breakdown_effect", {})
-        self.assertEqual(resp["error"]["code"], -32602)
+        assert_tool_error(self, resp)
 
     def test_notifications_get_no_response(self) -> None:
         self.assertIsNone(mcp.handle_request({"jsonrpc": "2.0", "method": "notifications/initialized"}))
@@ -80,7 +80,7 @@ class NanInfRejectionTests(unittest.TestCase):
             raw = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"tyrion_spend_guard",' \
                   f'"arguments":{{"current_daily":{lit},"proposed_daily":100}}}}}}'
             resp = mcp.process_raw_line(raw)
-            self.assertEqual(resp["error"]["code"], -32602, msg=lit)
+            assert_tool_error(self, resp, msg=lit)
 
     def test_string_nan_inf_rejected_for_every_numeric_tool(self) -> None:
         cases = [
@@ -94,12 +94,12 @@ class NanInfRejectionTests(unittest.TestCase):
         ]
         for name, args in cases:
             resp = call(name, args)
-            self.assertEqual(resp["error"]["code"], -32602, msg=f"{name} {args}")
+            assert_tool_error(self, resp, msg=f"{name} {args}")
 
     def test_zero_and_negative_money_rejected(self) -> None:
         for args in ({"current_daily": 0, "proposed_daily": 10}, {"current_daily": -5, "proposed_daily": 10},
                      {"current_daily": 10, "proposed_daily": 0}):
-            self.assertEqual(call("tyrion_spend_guard", args)["error"]["code"], -32602, msg=str(args))
+            assert_tool_error(self, call("tyrion_spend_guard", args), msg=str(args))
 
     def test_responses_never_contain_nan_tokens(self) -> None:
         resp = call("tyrion_spend_guard", {"current_daily": 100, "proposed_daily": 110})
@@ -108,8 +108,9 @@ class NanInfRejectionTests(unittest.TestCase):
 
     def test_non_finite_tool_output_is_not_serialised(self) -> None:
         with mock.patch.object(mcp, "call_tool", return_value={"x": float("nan")}):
-            resp = call("anything", {})
-        self.assertIn("error", resp)  # allow_nan=False -> ValueError -> -32602, never "NaN" on the wire
+            resp = call("tyrion_brain_search", {"query": "x"})
+        body = assert_tool_error(self, resp)  # allow_nan=False -> ValueError -> isError, never "NaN" on the wire
+        self.assertNotIn("NaN", body)
         self.assertNotIn("NaN", json.dumps(resp))
 
 
@@ -151,7 +152,7 @@ class TimeoutAndErrorHandlingTests(unittest.TestCase):
     def test_subprocess_timeout_becomes_clean_rpc_error(self) -> None:
         with mock.patch.object(mcp.subprocess, "run", side_effect=subprocess.TimeoutExpired(cmd="brain-search", timeout=15)):
             resp = call("tyrion_brain_search", {"query": "andromeda"})
-        self.assertEqual(resp["error"]["code"], -32000)
+        assert_tool_error(self, resp, "execution_error")
         self.assertEqual(resp["id"], 1)
 
     def test_subprocess_is_invoked_with_a_timeout(self) -> None:
@@ -163,26 +164,24 @@ class TimeoutAndErrorHandlingTests(unittest.TestCase):
         self.assertEqual(json.loads(resp["result"]["content"][0]["text"]), {"output": "ok"})
 
     def test_empty_query_is_rejected(self) -> None:
-        self.assertEqual(call("tyrion_brain_search", {"query": "   "})["error"]["code"], -32602)
-        self.assertEqual(call("tyrion_universal_router", {"query": ""})["error"]["code"], -32602)
+        assert_tool_error(self, call("tyrion_brain_search", {"query": "   "}))
+        assert_tool_error(self, call("tyrion_universal_router", {"query": ""}))
 
     def test_unexpected_exception_is_redacted(self) -> None:
         secret = "ghp_" + "k" * 30
         with mock.patch.object(mcp, "call_tool", side_effect=RuntimeError(f"upstream said {secret}")):
-            resp = call("x", {})
-        self.assertEqual(resp["error"]["code"], -32000)
-        self.assertNotIn(secret, resp["error"]["message"])
-        self.assertIn("[REDACTED_SECRET]", resp["error"]["message"])
+            resp = call("tyrion_brain_search", {"query": "x"})
+        body = assert_tool_error(self, resp)
+        self.assertNotIn(secret, body)
+        self.assertIn("[REDACTED_SECRET]", body)
 
     def test_path_traversal_in_raw_json_path_is_blocked(self) -> None:
         resp = call("tyrion_meta_live_insights", {"from_raw_json": "../../../../etc/passwd"})
-        self.assertIn("error", resp)
-        self.assertNotIn("result", resp)
+        assert_tool_error(self, resp)
 
     def test_numeric_bounds_on_context_bytes(self) -> None:
         for bad in (0, 10, 5_000_000):
-            self.assertEqual(call("tyrion_universal_router", {"query": "meta ads", "max_context_bytes": bad})["error"]["code"],
-                             -32602, msg=str(bad))
+            assert_tool_error(self, call("tyrion_universal_router", {"query": "meta ads", "max_context_bytes": bad}), msg=str(bad))
 
 
 if __name__ == "__main__":

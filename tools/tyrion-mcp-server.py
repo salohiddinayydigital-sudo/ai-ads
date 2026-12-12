@@ -518,6 +518,15 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     raise KeyError(f"Unknown MCP tool: {name}")
 
 
+# Server faqat `tools` (matn kontenti + isError) ishlatadi — bu to'plam barcha quyidagi versiyalarda bir xil.
+SUPPORTED_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+
+
+def _negotiate_protocol(requested: Any) -> str:
+    """Mijoz so'ragan versiyani qo'llasak shuni qaytaradi; aks holda eng yangisini (spetsifikatsiya: server taklif qiladi)."""
+    return requested if isinstance(requested, str) and requested in SUPPORTED_PROTOCOLS else SUPPORTED_PROTOCOLS[0]
+
+
 def handle_request(req: Any) -> dict[str, Any] | None:
     if not isinstance(req, dict):
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
@@ -528,7 +537,7 @@ def handle_request(req: Any) -> dict[str, Any] | None:
             "jsonrpc": "2.0",
             "id": req_id,
             "result": {
-                "protocolVersion": "2024-11-05",
+                "protocolVersion": _negotiate_protocol((req.get("params") or {}).get("protocolVersion") if isinstance(req.get("params"), dict) else None),
                 "capabilities": {"tools": {}},
                 "serverInfo": {"name": "tyrion-mcp-server", "version": SERVER_VERSION},
             },
@@ -543,6 +552,10 @@ def handle_request(req: Any) -> dict[str, Any] | None:
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "Invalid params"}}
         tname = str(params.get("name", ""))
         targs = params.get("arguments") or {}
+        if tname not in {t["name"] for t in MCP_TOOLS}:
+            # Noma'lum asbob — protokol xatosi (MCP spetsifikatsiyasi: Unknown tools -> JSON-RPC error)
+            return {"jsonrpc": "2.0", "id": req_id,
+                    "error": {"code": -32602, "message": f"Unknown MCP tool: {tname}"}}
         try:
             payload = call_tool(tname, targs)
             return {
@@ -550,17 +563,17 @@ def handle_request(req: Any) -> dict[str, Any] | None:
                 "id": req_id,
                 "result": {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)}]},
             }
-        except (ValueError, KeyError, TypeError, PermissionError) as exc:
+        except Exception as exc:  # noqa: BLE001
+            # Asbob xatosi — oddiy `result` + `isError: true`: model xabarni o'qib, o'zini to'g'rilay oladi.
+            # JSON-RPC `error` faqat protokol muammolari uchun (parse, method, noma'lum asbob).
+            kind = "validation" if isinstance(exc, (ValueError, KeyError, TypeError, PermissionError)) else "execution"
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "error": {"code": -32602, "message": tcore.redact_secrets(str(exc))},
-            }
-        except Exception as exc:
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "error": {"code": -32000, "message": tcore.redact_secrets(str(exc))},
+                "result": {
+                    "isError": True,
+                    "content": [{"type": "text", "text": f"{kind}_error: {tcore.redact_secrets(str(exc))}"}],
+                },
             }
     if req_id is not None:
         return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}

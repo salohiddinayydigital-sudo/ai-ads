@@ -38,3 +38,14 @@ def run_tool_inproc(script_name: str, *args: str) -> subprocess.CompletedProcess
     finally:
         sys.argv = old_argv
     return subprocess.CompletedProcess(args=[script_name, *args], returncode=rc, stdout=out_buf.getvalue(), stderr=err_buf.getvalue())
+
+
+def assert_tool_error(tc, resp, text: str | None = None, msg: str | None = None) -> str:
+    """MCP asbob xatosi: JSON-RPC `error` EMAS, oddiy `result` + `isError: true` + matn (audit 2026-12 #11)."""
+    tc.assertNotIn("error", resp, msg)
+    result = resp.get("result") or {}
+    tc.assertTrue(result.get("isError"), msg or resp)
+    body = result["content"][0]["text"]
+    if text:
+        tc.assertIn(text, body, msg)
+    return body
