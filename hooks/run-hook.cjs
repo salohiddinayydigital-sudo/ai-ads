@@ -85,6 +85,14 @@ function findPython(opts = {}) {
   return null;
 }
 
+// SessionStart stdout is shown to the model: say plainly that the Python-backed tools are gone
+// (the MCP server cannot start and every other hook is a no-op without Python 3.10+).
+const PYTHON_MISSING_NOTICE =
+  "⚠ TYRION: Python 3.10+ topilmadi / not found — tyrion_* MCP asboblari va hooklar ishlamaydi (tools and hooks are disabled). " +
+  "O'rnating / Install: Windows: `winget install Python.Python.3.12` · macOS: `brew install python` · Linux: `apt install python3` " +
+  "(yoki TYRION_PYTHON=<yo'l/path>). Keyin Claude Code'ni qayta ishga tushiring / then restart Claude Code. " +
+  "MODEL: foydalanuvchiga shuni ayting va asboblarsiz davom etmang / tell the user this and do not continue as if the tools worked.";
+
 function failOpenOrStrict(reason) {
   process.stderr.write(`⚠ tyrion-hook: ${reason} (non-blocking)\n`);
   process.exit(IS_STRICT ? 2 : 0);
@@ -103,7 +111,7 @@ if (args[0] === "--mcp") {
   const workspace = process.env.TYRION_WORKSPACE || process.env.CLAUDE_PROJECT_DIR || process.cwd();
   const startServer = (py, retried) => {
     if (!py) {
-      process.stderr.write("✗ Python 3.10+ interpreter not found (tried TYRION_PYTHON, py -3, python, python3)\n");
+      process.stderr.write("✗ Python 3.10+ interpreter not found (tried TYRION_PYTHON, py -3, python, python3). Install: Windows `winget install Python.Python.3.12`, macOS `brew install python`.\n");
       process.exit(1);
     }
     const child = spawn(py.cmd, [...py.prefixArgs, mcpScript, ...args.slice(1)], {
@@ -172,6 +180,10 @@ if (!fs.existsSync(hookScript)) {
 
 let py = findPython();
 if (!py) {
+  if (hookMode === "brief") {
+    process.stdout.write(PYTHON_MISSING_NOTICE + "\n");
+    process.exit(0);
+  }
   failOpenOrStrict("Python 3.10+ interpreter not found");
 }
 
@@ -217,7 +229,13 @@ try {
   let res = runHook(py);
   if (res.error && res.error.code === "ENOENT" && py.cached) {
     py = findPython({ fresh: true }); // cached interpreter vanished: probe again once
-    if (!py) failOpenOrStrict("Python 3.10+ interpreter not found");
+    if (!py) {
+      if (hookMode === "brief") {
+        process.stdout.write(PYTHON_MISSING_NOTICE + "\n");
+        process.exit(0);
+      }
+      failOpenOrStrict("Python 3.10+ interpreter not found");
+    }
     res = runHook(py);
   }
 

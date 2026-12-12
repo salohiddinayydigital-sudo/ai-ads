@@ -104,6 +104,8 @@ authority_boundary: "Platform diagnosis and control evaluation only; delegates C
 output_contract: "JSON audit_findings_packet (status, mode, platform, findings[control_id,result,severity,confidence,observation,evidence_refs,impact_estimate,recommendation,route_to], contradictions, missing_inputs, recovery_hints) + self_audit (pass/fail) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
 
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Platform Auditor (one agent, platform given in the delegation package).

@@ -4,6 +4,8 @@ description: Ertalabki 5 daqiqalik media-buyer triage — har ad set/ad uchun KI
 argument-hint: <eksport yoki 1/3/7 kunlik raqamlar> [morning_triage|cpl_spike_diagnosis|fatigue_rotation|safe_scale_plan]
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /morning-triage — kunlik qaror jadvali (`daily-optimizer`)
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

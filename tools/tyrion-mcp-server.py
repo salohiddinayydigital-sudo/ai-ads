@@ -59,7 +59,6 @@ MCP_TOOLS = [
                 "max_context_bytes": {"type": "integer", "default": 180000},
                 "execute": {"type": "boolean", "default": False},
                 "harness": {"type": "string", "default": ""},
-                "mutation_approved": {"type": "boolean", "default": False},
                 "reroute_with": {"type": "string", "default": ""},
                 "caller": {"type": "string", "enum": ["user", "specialist"], "default": "user", "description": "Sub-agent (mutaxassis) 'specialist' yuboradi: workflow/delegatsiya qo'llanmaydi (rekursiv marshrutlash yo'q). agent_hint berilganda ham avtomatik specialist."},
             },
@@ -194,9 +193,10 @@ MCP_TOOLS = [
             "properties": {
                 "current_daily": {"type": "number"},
                 "proposed_daily": {"type": "number"},
-                "max_daily_cap": {"type": "number", "default": 500.0},
+                "max_daily_cap": {"type": "number", "description": "Daily hard ceiling in the client's currency. REQUIRED, no default (a bare number means different things in UZS and USD)."},
+                "currency": {"type": "string", "description": "ISO 4217 code of the amounts (UZS, USD, EUR...); echoed in the result."},
             },
-            "required": ["current_daily", "proposed_daily"],
+            "required": ["current_daily", "proposed_daily", "max_daily_cap", "currency"],
         },
     },
     {
@@ -319,14 +319,14 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("'query' bo'sh bo'lishi mumkin emas")
         max_b = tcore.safe_int(args.get("max_context_bytes", 180000), default=180000, min_val=1024, max_val=2_000_000, field_name="max_context_bytes")
         if bool(args.get("execute", False)):
-            return ss.execute_task(
+            return ss.absolutize_paths(ss.execute_task(
                 query=q,
                 agent_hint=str(args.get("agent_hint", "")),
                 reroute_with=str(args.get("reroute_with", "")).strip(),
-                mutation_approved=bool(args.get("mutation_approved", False)),
+                mutation_approved=False,  # MCP orqali tasdiq berilmaydi: haqiqiy darvoza — PreToolUse spend hook + change-packet
                 harness_override=str(args.get("harness", "")),
                 max_context_bytes=max_b,
-            )
+            ))
         cmode = str(args.get("context_mode", "full")).strip().lower()
         if cmode not in ("compact", "progressive", "full", "manifest"):
             cmode = "full"
@@ -336,7 +336,7 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             load=bool(args.get("load", True)) and (cmode != "manifest"),
             context_mode=cmode,
             max_context_bytes=max_b,
-            mutation_approved=bool(args.get("mutation_approved", False)),
+            mutation_approved=False,  # MCP orqali tasdiq berilmaydi: haqiqiy darvoza — PreToolUse spend hook + change-packet
             caller=("specialist" if str(args.get("caller", "")).strip().lower() == "specialist" else "user"),
         )
         reroute_q = str(args.get("reroute_with", "")).strip()
@@ -347,7 +347,7 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 load=bool(args.get("load", True)) and (cmode == "full"),
                 max_context_bytes=max_b,
             )
-        return plan
+        return ss.absolutize_paths(plan)  # plagin rejimi: absolyut yo'llar
     if name == "tyrion_meta_detailed_targeting":
         mte = importlib.import_module("meta-targeting-engine")
         raw_queries = args.get("queries")
@@ -503,8 +503,9 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         sg = importlib.import_module("spend-guard")
         curr = tcore.require_number(args.get("current_daily"), "current_daily", min_val=0.01)
         prop = tcore.require_number(args.get("proposed_daily"), "proposed_daily", min_val=0.01)
-        cap = tcore.require_number(args.get("max_daily_cap", 500.0), "max_daily_cap", min_val=0.01)
-        return sg.check_budget_change(curr, prop, cap)
+        raw_cap = args.get("max_daily_cap")
+        cap = None if raw_cap in (None, "") else tcore.require_number(raw_cap, "max_daily_cap", min_val=0.01)
+        return sg.check_budget_change(curr, prop, cap, currency=args.get("currency"))
     if name == "tyrion_brain_search":
         q = str(args.get("query", "")).strip()[:200]
         if not q:
@@ -517,6 +518,15 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     raise KeyError(f"Unknown MCP tool: {name}")
 
 
+# Server faqat `tools` (matn kontenti + isError) ishlatadi — bu to'plam barcha quyidagi versiyalarda bir xil.
+SUPPORTED_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
+
+
+def _negotiate_protocol(requested: Any) -> str:
+    """Mijoz so'ragan versiyani qo'llasak shuni qaytaradi; aks holda eng yangisini (spetsifikatsiya: server taklif qiladi)."""
+    return requested if isinstance(requested, str) and requested in SUPPORTED_PROTOCOLS else SUPPORTED_PROTOCOLS[0]
+
+
 def handle_request(req: Any) -> dict[str, Any] | None:
     if not isinstance(req, dict):
         return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "Invalid Request"}}
@@ -527,7 +537,7 @@ def handle_request(req: Any) -> dict[str, Any] | None:
             "jsonrpc": "2.0",
             "id": req_id,
             "result": {
-                "protocolVersion": "2024-11-05",
+                "protocolVersion": _negotiate_protocol((req.get("params") or {}).get("protocolVersion") if isinstance(req.get("params"), dict) else None),
                 "capabilities": {"tools": {}},
                 "serverInfo": {"name": "tyrion-mcp-server", "version": SERVER_VERSION},
             },
@@ -542,6 +552,10 @@ def handle_request(req: Any) -> dict[str, Any] | None:
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32602, "message": "Invalid params"}}
         tname = str(params.get("name", ""))
         targs = params.get("arguments") or {}
+        if tname not in {t["name"] for t in MCP_TOOLS}:
+            # Noma'lum asbob — protokol xatosi (MCP spetsifikatsiyasi: Unknown tools -> JSON-RPC error)
+            return {"jsonrpc": "2.0", "id": req_id,
+                    "error": {"code": -32602, "message": f"Unknown MCP tool: {tname}"}}
         try:
             payload = call_tool(tname, targs)
             return {
@@ -549,17 +563,17 @@ def handle_request(req: Any) -> dict[str, Any] | None:
                 "id": req_id,
                 "result": {"content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)}]},
             }
-        except (ValueError, KeyError, TypeError, PermissionError) as exc:
+        except Exception as exc:  # noqa: BLE001
+            # Asbob xatosi — oddiy `result` + `isError: true`: model xabarni o'qib, o'zini to'g'rilay oladi.
+            # JSON-RPC `error` faqat protokol muammolari uchun (parse, method, noma'lum asbob).
+            kind = "validation" if isinstance(exc, (ValueError, KeyError, TypeError, PermissionError)) else "execution"
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "error": {"code": -32602, "message": tcore.redact_secrets(str(exc))},
-            }
-        except Exception as exc:
-            return {
-                "jsonrpc": "2.0",
-                "id": req_id,
-                "error": {"code": -32000, "message": tcore.redact_secrets(str(exc))},
+                "result": {
+                    "isError": True,
+                    "content": [{"type": "text", "text": f"{kind}_error: {tcore.redact_secrets(str(exc))}"}],
+                },
             }
     if req_id is not None:
         return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}

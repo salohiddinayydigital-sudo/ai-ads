@@ -27,12 +27,22 @@ echo "[4/5] Running System Doctor..."
 "$PY_CMD" tools/doctor.py --quick
 
 REMOTE_URL="${1:-git@github.com:salohiddinayydigital-sudo/ai-ads.git}"
-if ! git remote get-url origin >/dev/null 2>&1; then
-    git remote add origin "$REMOTE_URL"
-else
-    git remote set-url origin "$REMOTE_URL"
+BRANCH="$(git branch --show-current)"
+if [ -z "$BRANCH" ]; then
+    echo "✗ Detached HEAD: branch nomi aniqlanmadi — avval branch'ga o'ting." >&2
+    exit 1
 fi
 
-echo "[6/6] Pushing branch 'main' and tags to $REMOTE_URL ..."
-git push -u origin main --tags
-echo "✅ Successfully pushed Tyrion v9.0 to GitHub!"
+echo "[5/5] Pushing branch '$BRANCH' ..."
+if ! git remote get-url origin >/dev/null 2>&1; then
+    git remote add origin "$REMOTE_URL"
+    echo "  origin qo'shildi: $REMOTE_URL"
+else
+    CURRENT_URL="$(git remote get-url origin)"
+    if [ "$CURRENT_URL" != "$REMOTE_URL" ]; then
+        echo "  ⚠ origin allaqachon boshqa manzilga qaratilgan ($CURRENT_URL) — o'zgartirilmaydi."
+    fi
+fi
+# Teglar o'z-o'zidan yuborilmaydi: kerak bo'lsa aniq `git push origin <teg>`.
+git push -u origin "$BRANCH"
+echo "✅ Successfully pushed branch '$BRANCH' to origin."

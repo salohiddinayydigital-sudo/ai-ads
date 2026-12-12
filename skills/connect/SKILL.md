@@ -27,6 +27,8 @@ risk_level: medium
 output_contract: "Structured deliverable with evidence labels and honest execution report"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 ## Ish tartibi
 
 1. Sessiyadagi asboblarni nomi bo'yicha aniqla (`skills/connect/references/sources-priority.md`). Hech biri yo'q bo'lsa, foydalanuvchiga eng yaqin yo'lni ayt (CSV eksport eng tez).

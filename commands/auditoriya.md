@@ -1,8 +1,10 @@
 ---
 disable-model-invocation: true
 description: Meta Ads auditoriya arxitekturasi — 4-qatlamli voronka, 6-statusli Detailed Targeting Accuracy tekshiruvi, Exclusion matritsasi, Overlap (<20%) va Saturation hisobi
-argument-hint: <nisha: ecom|edu|real-estate|medical|b2b|beauty|auto|local> <kunlik_byudjet> [mijoz]
+argument-hint: "<nisha: ecom|edu|real-estate|medical|b2b|beauty|auto|local> <kunlik_byudjet> [mijoz]"
 ---
+
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
 
 # /auditoriya — Meta Ads Auditoriya & Detailed Targeting Arxitektori (Andromeda 2 + UZ Standarti)
 

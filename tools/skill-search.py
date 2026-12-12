@@ -1161,6 +1161,56 @@ def resolve_legacy_skill(name: str) -> str:
     return ent["new"] if ent and not str(ent["new"]).startswith("market:") else name
 
 
+# ── Plugin rejimi: yo'llar VAULT (plagin ildizi) bo'yicha absolyut qaytariladi ─────────────
+# Plagin boshqa loyiha papkasidan ishlatilsa, `Read` nisbiy yo'lni foydalanuvchi loyihasiga
+# nisbatan hal qiladi va topolmaydi. Shuning uchun router chiqishidagi yo'l maydonlari
+# `VAULT / <nisbiy>` ko'rinishida absolyut qilinadi (mavjud fayl/papka bo'lsagina).
+_PATH_KEYS = {
+    "path", "abs_path", "read_full_with", "gate_tool", "benchmarks_path", "pack_path", "readme_path",
+}
+_PATH_LIST_KEYS = {
+    "read_in_full_before_claiming", "references_to_load", "rules_to_load", "tools_to_use",
+}
+
+
+def _abs_path(value: str) -> str:
+    if not value or " " in value.strip() or value.startswith(("/", "~")) or re.match(r"^[A-Za-z]:[\\/]", value):
+        return value
+    cand = VAULT / value
+    return cand.as_posix() if cand.exists() else value
+
+
+def _rel_path(value: str) -> str:
+    prefix = VAULT.as_posix().rstrip("/") + "/"
+    return value[len(prefix):] if isinstance(value, str) and value.startswith(prefix) else value
+
+
+def _map_paths(obj: Any, fn: Callable[[str], str]) -> Any:
+    if isinstance(obj, dict):
+        out: dict[Any, Any] = {}
+        for k, v in obj.items():
+            if k in _PATH_KEYS and isinstance(v, str):
+                out[k] = fn(v)
+            elif k in _PATH_LIST_KEYS and isinstance(v, list):
+                out[k] = [fn(x) if isinstance(x, str) else _map_paths(x, fn) for x in v]
+            else:
+                out[k] = _map_paths(v, fn)
+        return out
+    if isinstance(obj, list):
+        return [_map_paths(x, fn) for x in obj]
+    return obj
+
+
+def absolutize_paths(plan: Any) -> Any:
+    """Router rejasidagi yo'l maydonlarini VAULT-absolyut qiladi (idempotent)."""
+    return _map_paths(plan, _abs_path)
+
+
+def relativize_paths(plan: Any) -> Any:
+    """`absolutize_paths` teskarisi — ichki birlashtirish (reroute) uchun."""
+    return _map_paths(plan, _rel_path)
+
+
 def route_task(
     query: str,
     agent_hint: str = "",
@@ -1945,6 +1995,7 @@ def reroute_task(
 ) -> dict[str, Any]:
     """Ish davomida yangi ehtiyoj paydo bo'lganda mavjud marshrutni dinamik kengaytiradi va yangi skilllarning to'liq matnini yuklaydi."""
     cache = session_cache if session_cache is not None else SESSION_CACHE
+    current_plan = relativize_paths(current_plan)
     new_sub = route_task(
         emergent_requirement,
         load=load,
@@ -2427,6 +2478,7 @@ def cmd_route(args: argparse.Namespace) -> int:
             max_context_bytes=getattr(args, "max_context_bytes", DEFAULT_MAX_CONTEXT_BYTES),
             session_cache=cache,
         )
+        exec_rep = absolutize_paths(exec_rep)
         if args.json:
             print(json.dumps(exec_rep, ensure_ascii=False, indent=2))
             return 0
@@ -2466,6 +2518,7 @@ def cmd_route(args: argparse.Namespace) -> int:
             session_cache=cache,
         )
 
+    plan = absolutize_paths(plan)  # plagin rejimi: Read cwd'dan mustaqil ishlashi uchun
     if args.json:
         print(json.dumps(plan, ensure_ascii=False, indent=2))
         return 0

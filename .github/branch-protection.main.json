@@ -1,0 +1,12 @@
+{
+  "required_status_checks": {"strict": false, "contexts": [
+    "Coverage gate (stdlib line coverage, minimum 75%)",
+    "Verify (ubuntu-latest / Python 3.10)", "Verify (ubuntu-latest / Python 3.12)", "Verify (ubuntu-latest / Python 3.13)",
+    "Verify (macos-latest / Python 3.12)", "Verify (windows-latest / Python 3.12)"
+  ]},
+  "enforce_admins": false,
+  "required_pull_request_reviews": null,
+  "restrictions": null,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}

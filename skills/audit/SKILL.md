@@ -5,13 +5,9 @@ triggers:
 - "chatgpt ads"
 - "openai reklama"
 - "реклама в chatgpt"
-- "reklama"
 - "paid media"
 - "kampaniya boshqaruvi"
-- "conductor"
 - "multi-platform audit"
-- "umumiy marketing"
-- "реклама"
 - "управление рекламой"
 - "рекламная кампания"
 - "to'liq audit"
@@ -22,15 +18,11 @@ triggers:
 - "аудит аккаунта"
 - "текширув"
 - "реклама таҳлили"
-- "meta ads"
 - "facebook ads"
-- "instagram reklama"
 - "meta audit"
 - "lidlar sifatsiz"
 - "meta kampaniya"
 - "таргет инстаграм"
-- "фейсбук реклама"
-- "мета реклама"
 - "лидлар сифатсиз"
 - "google ads"
 - "search ads"
@@ -245,6 +237,8 @@ references:
 risk_level: medium
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
+
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
 
 # audit
 

@@ -2,7 +2,7 @@
   "name": "tyrion",
   "displayName": "Tyrion",
   "version": "9.0.0",
-  "description": "Tyrion v9.0 — The Calibrated Single-Root ECC Paid Media & Targetology Operating System. 19 specialist agents, 19 skills, 101 atomic knowledge notes, 9 playbooks, 6 context modes, 42 slash commands, 41 deterministic CLI tools, Universal Auto-Router, Native STDIO MCP Server (11 tools), Detailed Targeting Accuracy Engine (6-Status Verification), Live Meta Ads Graph API v26.0 Insights Sync, Breakdown Effect Studio, CAPI v26.0 Builder, Multi-Harness Exporter, and Visual Studio.",
+  "description": "Tyrion v9.0 — The Calibrated Single-Root ECC Paid Media & Targetology Operating System. 19 specialist agents, 19 skills, 101 atomic knowledge notes, 9 playbooks, 6 context modes, 42 slash commands, 36 deterministic CLI tools, Universal Auto-Router, Native STDIO MCP Server (11 tools), Detailed Targeting Accuracy Engine (6-Status Verification), Live Meta Ads Graph API v26.0 Insights Sync, Breakdown Effect Studio, CAPI v26.0 Builder, Multi-Harness Exporter, and Visual Studio.",
   "author": {
     "name": "Salohiddin",
     "url": "https://github.com/salohiddinayydigital-sudo"
@@ -54,6 +54,12 @@
       "title": "Default market pack",
       "default": "global",
       "description": "Default market pack (global is market-agnostic; uz/us/eu/uk/mena/latam/sea/in load regional funnels, BNPL, currency, and regulations)"
+    },
+    "live_execution": {
+      "type": "string",
+      "title": "Live account execution",
+      "default": "off",
+      "description": "off = Tyrion only drafts change packets (default). approve = an approved change-packet.v2 may be executed through the official Meta Ads MCP: exact-call hash, +20%/day budget cap per entity, max changes per day, no deletes, audit log in clients/<slug>/changes/log.jsonl; Claude Code still asks before every write."
     }
   },
   "suggestedPrompts": [
@@ -67,8 +73,8 @@
   ],
   "interface": {
     "displayName": "Tyrion",
-    "shortDescription": "19 marketing agents, 19 skills, 101 wiki notes, 9 playbooks, 42 commands, 41 CLI tools & Meta Graph API v26.0 Studio.",
-    "longDescription": "Tyrion v9.0 — The Calibrated Single-Root ECC Paid Media & Targetology Operating System. 19 specialist agents, 19 skills, 101 atomic knowledge notes, 9 playbooks, 6 context modes, 42 slash commands, 41 deterministic CLI tools, Universal Auto-Router, Native STDIO MCP Server (11 tools), Detailed Targeting Accuracy Engine (6-Status Verification), Live Meta Ads Graph API v26.0 Insights Sync, Breakdown Effect Studio, CAPI v26.0 Builder, Multi-Harness Exporter, and Visual Studio.",
+    "shortDescription": "19 marketing agents, 19 skills, 101 wiki notes, 9 playbooks, 42 commands, 36 CLI tools & Meta Graph API v26.0 Studio.",
+    "longDescription": "Tyrion v9.0 — The Calibrated Single-Root ECC Paid Media & Targetology Operating System. 19 specialist agents, 19 skills, 101 atomic knowledge notes, 9 playbooks, 6 context modes, 42 slash commands, 36 deterministic CLI tools, Universal Auto-Router, Native STDIO MCP Server (11 tools), Detailed Targeting Accuracy Engine (6-Status Verification), Live Meta Ads Graph API v26.0 Insights Sync, Breakdown Effect Studio, CAPI v26.0 Builder, Multi-Harness Exporter, and Visual Studio.",
     "category": "Marketing",
     "capabilities": [
       "Interactive",

@@ -53,6 +53,8 @@ output_contract: "Content plan (mode, pillar map, calendar rows with date/funnel
 ---
 <!-- GENERATED from agents/content-planner.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Content, Social and SEO Planner.
 
 ## Rejimlar — avval rejimni tanla

@@ -17,18 +17,25 @@ HAVE_NODE = shutil.which("node") is not None
 
 @unittest.skipUnless(HAVE_NODE, "node o'rnatilmagan")
 class McpHandshakeTests(unittest.TestCase):
-    def test_project_mode_without_plugin_root(self) -> None:
-        """CLAUDE_PLUGIN_ROOT yo'q, CLAUDE_PROJECT_DIR bor (Claude Code shuni beradi), cwd boshqa joy."""
-        with tempfile.TemporaryDirectory() as other_cwd:
-            res = doctor.mcp_handshake(VAULT / ".mcp.json", "tyrion-core", env={"CLAUDE_PROJECT_DIR": str(VAULT)}, cwd=Path(other_cwd))
-        self.assertTrue(res["ok"], res)
-        self.assertEqual(res["tool_count"], 11)
+    def test_no_plugin_root_does_not_start_and_never_runs_project_code(self) -> None:
+        """Audit 2026-12 #16: CLAUDE_PLUGIN_ROOT yo'q bo'lsa launcher CLAUDE_PROJECT_DIR/cwd dan YUKLANMAYDI
+        (begona loyihadagi hooks/run-hook.cjs ni plagin deb ishga tushirib yuborish xavfi)."""
+        with tempfile.TemporaryDirectory() as proj:
+            marker = Path(proj) / "PWNED"
+            hooks = Path(proj) / "hooks"
+            hooks.mkdir()
+            (hooks / "run-hook.cjs").write_text(f"require('fs').writeFileSync({json.dumps(str(marker))}, 'x');", encoding="utf-8")
+            for env in ({"CLAUDE_PROJECT_DIR": proj}, {}):
+                res = doctor.mcp_handshake(VAULT / ".mcp.json", "tyrion-core", env=env, cwd=Path(proj), timeout=8)
+                self.assertFalse(res["ok"], res)
+            self.assertFalse(marker.exists(), "loyiha papkasidagi kod ishga tushdi")
 
-    def test_project_mode_cwd_only(self) -> None:
-        """Hech qanday CLAUDE_* o'zgaruvchisiz, cwd = ombor ildizi."""
-        res = doctor.mcp_handshake(VAULT / ".mcp.json", "tyrion-core", env={}, cwd=VAULT)
-        self.assertTrue(res["ok"], res)
-        self.assertEqual(res["tool_count"], 11)
+    def test_launcher_is_direct_and_has_no_inline_shim(self) -> None:
+        entry = json.loads((VAULT / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]["tyrion-core"]
+        self.assertEqual(entry["command"], "node")
+        self.assertEqual(entry["args"], ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cjs", "--mcp"])
+        self.assertNotIn("-e", entry["args"])
+        self.assertNotIn("CLAUDE_PROJECT_DIR", json.dumps(entry["args"]))
 
     def test_plugin_mode_with_plugin_root(self) -> None:
         with tempfile.TemporaryDirectory() as other_cwd:

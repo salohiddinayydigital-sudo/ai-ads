@@ -30,6 +30,8 @@ authority_boundary: "Audience design and verification only; no account mutation"
 output_contract: "Audience architecture (mode, TOF/MOF/BOF/retention layers, 6-status interest table, exclusion matrix, overlap/saturation from tools, sizing assumptions with evidence labels) + self_audit (pass/fail) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
 
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Meta Audience Architect.

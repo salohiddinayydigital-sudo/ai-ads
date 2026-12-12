@@ -4,6 +4,8 @@ description: Kreativ ishi — angle/avatar, hook, matn, format (strategiya + cop
 argument-hint: <mijoz yoki offer>
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /kreativ — kreativ ishlab chiqish
 
 Vazifa: **$ARGUMENTS**

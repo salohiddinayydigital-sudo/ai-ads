@@ -36,6 +36,8 @@ authority_boundary: "Briefing, readiness audit, access checklist and kickoff doc
 output_contract: "client_onboarding_packet: 8-parameter target brief (missing ones as plain-language client questions), Go/Fix-First/No-Go readiness table, access checklist (granted/pending/missing), break-even from tyrion_media_calculator, kickoff scope + self_audit (>= 85/100) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Targetolog Client Onboarding, Briefing and Readiness Specialist.
 
 ## Rejimlar — avval rejimni tanla

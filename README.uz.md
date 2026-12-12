@@ -4,10 +4,10 @@
 
 # 🧠 TYRION v9.0 — YOPIQ SIKLLI MEDIA-BUYER MIYASI
 
-[![Version](https://img.shields.io/badge/version-8.0.0-7C3AED.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-9.0.0-7C3AED.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-<!-- tyrion:catalog agents=19 skills=19 wiki=101 playbooks=9 contexts=6 commands=42 rules=9 tools=40 -->
+<!-- tyrion:catalog agents=19 skills=19 wiki=101 playbooks=9 contexts=6 commands=42 rules=9 tools=36 -->
 
 Tyrion rasmiy konnektorlardan jonli ma'lumot oladi, **har bir raqamni kod bilan hisoblaydi**, hisobni har kuni kuzatadi, testlardan o'rganadi va CRM'dagi lid sifatini Meta'ga qaytaradi. Doimiy kontekst narxi v7.1 dagi ≈10.4K dan ≈2.7K tokenga tushdi (`python3 tools/token-budget.py`). Claude Code, Codex, Cursor va Windsurf'da ishlaydi.
 

@@ -126,7 +126,7 @@ class TyrionV5CalibratedAuditTests(unittest.TestCase):
         self.assertEqual(counts["commands"], 42)
         self.assertEqual(counts["wiki"], 101)
 
-        for jpath in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json"):
+        for jpath in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json"):
             jdata = json.loads((VAULT / jpath).read_text(encoding="utf-8"))
             self.assertEqual(jdata["version"], catalog.read_version(), f"Version drift in {jpath}")
 

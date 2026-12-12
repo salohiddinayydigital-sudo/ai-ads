@@ -29,10 +29,18 @@ Write-Host "[3/5] Eval Suite (24/24 stsenariy) tekshiruvi..." -ForegroundColor W
 Write-Host "[4/5] Doctor salomatlik tekshiruvi..." -ForegroundColor White
 & $pyCmd tools\doctor.py --quick
 
-Write-Host "[6/6] GitHub repozitoriyga yuklanmoqda: $RemoteUrl ..." -ForegroundColor Yellow
-git remote set-url origin $RemoteUrl 2>$null
-if ($LASTEXITCODE -ne 0) { git remote add origin $RemoteUrl }
-
 $targetBranch = (git branch --show-current).Trim()
-git push -u origin $targetBranch --tags
-Write-Host "✅ Tyrion v9.0 GitHub'ga muvaffaqiyatli yuklandi!" -ForegroundColor Green
+if (-not $targetBranch) { throw "Detached HEAD: branch nomi aniqlanmadi - avval branch'ga o'ting." }
+
+Write-Host "[5/5] '$targetBranch' branch GitHub'ga yuklanmoqda..." -ForegroundColor Yellow
+$currentUrl = (git remote get-url origin 2>$null)
+if ($LASTEXITCODE -ne 0 -or -not $currentUrl) {
+    git remote add origin $RemoteUrl
+    Write-Host "  origin qo'shildi: $RemoteUrl"
+} elseif ($currentUrl.Trim() -ne $RemoteUrl) {
+    Write-Host "  origin allaqachon boshqa manzilga qaratilgan ($currentUrl) - o'zgartirilmaydi." -ForegroundColor Yellow
+}
+# Teglar o'z-o'zidan yuborilmaydi: kerak bo'lsa aniq `git push origin <teg>`.
+git push -u origin $targetBranch
+if ($LASTEXITCODE -ne 0) { throw "git push muvaffaqiyatsiz tugadi" }
+Write-Host "✅ Tyrion v9.0 '$targetBranch' GitHub'ga yuklandi!" -ForegroundColor Green

@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests._helpers import TOOLS, VAULT  # also puts tools/ on sys.path
+from tests._helpers import TOOLS, VAULT, assert_tool_error  # also puts tools/ on sys.path
 
 import tyrion_core as tcore  # noqa: E402
 
@@ -83,20 +83,19 @@ class TyrionRunTests(unittest.TestCase):
     def test_unknown_and_maintainer_tools_refused(self) -> None:
         for args in ({"tool": "catalog"}, {"tool": "../tools/catalog"}, {"tool": "tyrion", "args": ["export"]}, {"tool": "tyrion", "args": ["eval"]}):
             with self.subTest(args=args):
-                self.assertEqual(rpc(args)["error"]["code"], -32602)
+                assert_tool_error(self, rpc(args))
 
     def test_outbound_send_refused_including_argparse_prefixes(self) -> None:
         for flag in ("--confirm", "--conf", "--co"):
             with self.subTest(flag=flag):
                 resp = rpc({"tool": "crm-bridge", "args": ["send", "--input", "x.csv", "--stage-map", "m.json", flag]})
-                self.assertEqual(resp["error"]["code"], -32602)
-                self.assertIn("operator", resp["error"]["message"])
+                assert_tool_error(self, resp, "operator")
 
     def test_paths_outside_project_and_plugin_refused(self) -> None:
         for bad in ("../outside", "--clients-dir=../../x", "C:/Windows/System32", "/etc/passwd", "sub/../../escape",
                     "..\\outside", "sub\\..\\..\\escape", "C:\\Windows\\System32", "--clients-dir=c:/x"):
             with self.subTest(arg=bad):
-                self.assertEqual(rpc({"tool": "pulse", "args": ["run", "--clients-dir", bad]})["error"]["code"], -32602)
+                assert_tool_error(self, rpc({"tool": "pulse", "args": ["run", "--clients-dir", bad]}))
 
     def test_paths_inside_project_or_plugin_allowed(self) -> None:
         for ok in ("clients", "./clients/acme", str(self.ws / "clients"), str(VAULT / "examples"), "https://brand.uz/a/b"):
@@ -106,7 +105,7 @@ class TyrionRunTests(unittest.TestCase):
     def test_bad_argument_shapes_refused(self) -> None:
         for args in ("run", [["nested"]], [True], ["x"] * (mcp.RUN_MAX_ARGS + 1), ["a\x00b"]):
             with self.subTest(args=str(args)[:40]):
-                self.assertEqual(rpc({"tool": "pulse", "args": args})["error"]["code"], -32602)
+                assert_tool_error(self, rpc({"tool": "pulse", "args": args}))
 
     def test_secrets_redacted_from_output(self) -> None:
         secret = "access_token=EAAB" + "x" * 40

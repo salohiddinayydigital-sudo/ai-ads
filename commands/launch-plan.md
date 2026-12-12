@@ -4,6 +4,8 @@ description: Ads Manager launch blueprint — CBO/ABO, Andromeda konsolidatsiyas
 argument-hint: <platforma, kunlik byudjet, maqsadli CPA, offer> [meta_structure|telegram_tiktok_google_launch|naming_and_utm|prelaunch_gate_72h]
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /launch-plan — kampaniya arxitekturasi (`campaign-launcher`)
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
