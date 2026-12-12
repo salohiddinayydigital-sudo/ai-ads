@@ -1,6 +1,6 @@
 {
   "schema": "tyrion-catalog/v1",
-  "generated": "2026-12-12T09:16:27+00:00",
+  "generated": "2026-12-12T09:17:28+00:00",
   "generator": "tools/catalog.py",
   "vault": ".",
   "counts": {
@@ -14,7 +14,7 @@
     "rules": 9,
     "hooks": 4,
     "tools": 36,
-    "tests": 78,
+    "tests": 79,
     "templates": 11,
     "evals": 1,
     "skills_platform": 0,
@@ -3676,6 +3676,18 @@
         "sha256": "ac71ae650a706ae0",
         "bytes": 3050,
         "updated": "2026-12-12T08:59:37+00:00",
+        "title": null,
+        "description": null,
+        "source": null,
+        "fm_error": "frontmatter yo'q"
+      },
+      {
+        "name": "test_audit_2026_12_repo_layout",
+        "layer": "tests",
+        "path": "tests/test_audit_2026_12_repo_layout.py",
+        "sha256": "555f45a8d569edf5",
+        "bytes": 634,
+        "updated": "2026-12-12T09:17:28+00:00",
         "title": null,
         "description": null,
         "source": null,
