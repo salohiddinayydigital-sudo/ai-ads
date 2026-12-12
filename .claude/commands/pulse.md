@@ -1,5 +1,5 @@
 ---
-description: Kunlik hisob kuzatuvi (pulse): pacing, CPA drift, charchoq, tracking uzilishi
+description: "Kunlik hisob kuzatuvi (pulse): pacing, CPA drift, charchoq, tracking uzilishi"
 argument-hint: <slug> [metrics.v1 fayl]
 ---
 

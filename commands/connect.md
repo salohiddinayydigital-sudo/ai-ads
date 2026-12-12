@@ -1,5 +1,5 @@
 ---
-description: Ma'lumot manbalarini ulash: Meta Ads MCP, Google Ads MCP, token, CSV
+description: "Ma'lumot manbalarini ulash: Meta Ads MCP, Google Ads MCP, token, CSV"
 argument-hint: [manba]
 ---
 
