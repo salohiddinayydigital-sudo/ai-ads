@@ -1,6 +1,6 @@
 {
   "schema": "tyrion-catalog/v1",
-  "generated": "2026-12-12T09:17:59+00:00",
+  "generated": "2026-12-12T09:20:14+00:00",
   "generator": "tools/catalog.py",
   "vault": ".",
   "counts": {
@@ -14,7 +14,7 @@
     "rules": 9,
     "hooks": 4,
     "tools": 36,
-    "tests": 79,
+    "tests": 80,
     "templates": 11,
     "evals": 1,
     "skills_platform": 0,
@@ -3421,7 +3421,7 @@
         "path": "tools/tyrion-mcp-server.py",
         "sha256": "6597598156cde945",
         "bytes": 33398,
-        "updated": "2026-12-12T09:09:43+00:00",
+        "updated": "2026-12-12T09:19:44+00:00",
         "title": null,
         "description": null,
         "source": null,
@@ -3586,6 +3586,18 @@
         "fm_error": "frontmatter yo'q"
       },
       {
+        "name": "test_audit_2026_12_ci_regression",
+        "layer": "tests",
+        "path": "tests/test_audit_2026_12_ci_regression.py",
+        "sha256": "0a4ece860a560c32",
+        "bytes": 2778,
+        "updated": "2026-12-12T09:20:09+00:00",
+        "title": null,
+        "description": null,
+        "source": null,
+        "fm_error": "frontmatter yo'q"
+      },
+      {
         "name": "test_audit_2026_12_core_rules",
         "layer": "tests",
         "path": "tests/test_audit_2026_12_core_rules.py",
@@ -3685,9 +3697,9 @@
         "name": "test_audit_2026_12_repo_layout",
         "layer": "tests",
         "path": "tests/test_audit_2026_12_repo_layout.py",
-        "sha256": "555f45a8d569edf5",
-        "bytes": 634,
-        "updated": "2026-12-12T09:17:28+00:00",
+        "sha256": "31805b726fe12e20",
+        "bytes": 3166,
+        "updated": "2026-12-12T09:18:57+00:00",
         "title": null,
         "description": null,
         "source": null,
