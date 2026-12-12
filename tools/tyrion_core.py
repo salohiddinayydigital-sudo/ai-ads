@@ -307,7 +307,7 @@ def http_get_json_with_backoff(
     Does not retry on 400/401/403/404 or malformed JSON. Never leaks secret tokens in error output.
     """
     clean_url = sanitize_url(url)
-    req_headers = {"Accept": "application/json", "User-Agent": "Tyrion-OS/9.0.0"}
+    req_headers = {"Accept": "application/json", "User-Agent": "Tyrion-OS/9.0.1"}
     if headers:
         req_headers.update(headers)
 

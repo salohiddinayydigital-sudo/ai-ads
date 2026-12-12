@@ -3,6 +3,10 @@
 All notable changes to **Tyrion (`ai-ads`)** are documented in this file following [Semantic Versioning](https://semver.org/).
 
 
+## [9.0.1] — 2026-12-12 — Audit 2026-12 tuzatishlari
+
+9.0.0 dan keyingi 18 ta audit bandi tuzatildi (PR #20): `/audit` → `platform-auditor`, mutlaq router yo'llari, ildizdagi eski `plugin.json` o'chirildi, `.mcp.json` `${CLAUDE_PLUGIN_ROOT}` orqali, MCP `isError` natijalari va protokol kelishuvi, Spend-Guard'da majburiy `max_daily_cap` va `currency`, `push.sh`/`push.ps1` xavfsizligi, katalog hisoblari, Python yo'qligida xabar. Batafsil: `docs/history/` va git tarixi.
+
 ## [9.0.0] — 2026-12-11 — "Operator"
 
 Maqsad: Tyrion operatorning kundalik ish quroli bo'lsin — istalgan papkada ishlasin, so'rovni to'g'ri yo'naltirsin, jonli hisobga faqat tasdiq bilan tegsin.
