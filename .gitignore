@@ -33,3 +33,10 @@ dev/
 
 # eval run hisobotlari (HTML) lokal; latest.json va docs/v8-eval-results.md commit qilinadi
 evals/results/20*/
+
+# Mijoz reklama ma'lumoti — hech qachon commit/push qilinmaydi (repo o'zi ham ish maydoni sifatida ishlatilishi mumkin).
+# Faqat repo ildizidagi papkalar; examples/ ichidagi demo fayllar saqlanadi.
+/clients/
+/outputs/
+/.tyrion/
+/journal/
