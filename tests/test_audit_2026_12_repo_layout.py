@@ -31,6 +31,8 @@ class PushScriptTests(unittest.TestCase):
         from pathlib import Path
         if not shutil.which("git") or not shutil.which("bash"):
             self.skipTest("git/bash kerak")
+        if __import__("os").name == "nt":
+            self.skipTest("push.sh POSIX skripti; Windows'da bash yo'l formati boshqacha (statik test hamma joyda ishlaydi)")
         txt = (VAULT / "push.sh").read_text(encoding="utf-8")
         tail = txt[txt.index('REMOTE_URL="${1:-'):]
         with tempfile.TemporaryDirectory() as tmp:
