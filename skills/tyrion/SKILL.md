@@ -43,6 +43,10 @@ Compact form of `rules/00-manba.md`, `rules/40-xavfsizlik-va-hisob.md`, `rules/5
 - **Delivery (50):** done means evidence. Write the deliverable to `outputs/<client>/` (not just chat); every figure has its source line; assumptions are marked; show the 4-point checklist (ROAS/break-even · Pixel/CAPI · UTM · Policy); large work goes through `release-verifier`. For system changes run vault-audit, catalog check and tests.
 - **Uncertain goal, budget or funnel:** ask first (one message, max 3 questions) instead of assuming.
 
+## 0b. No Python, no tools
+
+If the SessionStart line says `Python 3.10+ topilmadi / not found`, or the `tyrion_*` tools (`tyrion_universal_router`, `tyrion_run`, ...) are not in your tool list although the plugin is installed, say so first, in the user's language: Python 3.10+ is missing, the Tyrion tools and safety hooks are off. Give the fix (Windows `winget install Python.Python.3.12`, macOS `brew install python`, then restart Claude Code). Do not silently work on without the tools, and never compute KPIs by hand instead. You may still explain, plan and ask questions, labelling any number `UNVERIFIED`.
+
 ## 0. Boundaries (anti-recursion, hard rules)
 
 1. Only you route and delegate. A specialist (sub-agent) never loads the `tyrion` conductor skill, never spawns agents, and calls the router only with `caller: "specialist"` / `--as-specialist` (or `agent_hint`), which returns no workflow and no delegation.
