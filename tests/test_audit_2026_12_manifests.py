@@ -36,6 +36,12 @@ class ManifestTests(unittest.TestCase):
         finally:
             f.write_text(orig, encoding="utf-8", newline="\n")
 
+    def test_claude_manifest_has_no_ignored_fields(self) -> None:
+        # Audit #14: Claude Code `suggestedPrompts` va `interface` ni e'tiborsiz qoldiradi (validator ogohlantiradi)
+        canon = json.loads((VAULT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        for key in cat.CODEX_ONLY_KEYS:
+            self.assertNotIn(key, canon)
+
     def test_codex_keeps_its_codex_only_fields(self) -> None:
         codex = json.loads((VAULT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
         for key in cat.CODEX_ONLY_KEYS:
