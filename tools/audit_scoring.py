@@ -22,7 +22,7 @@ from pathlib import Path
 
 STATUSES = ("pass", "warn", "fail", "unknown", "n_a")
 SEVERITIES = ("critical", "high", "medium", "low")
-EVIDENCE_LABELS = ("MEASURED_ACCOUNT_DATA", "PLATFORM_BENCHMARK", "HEURISTIC_PRIOR_MODEL", "USER_PROVIDED", "UNVERIFIED")
+EVIDENCE_LABELS = ("MEASURED_ACCOUNT_DATA", "OBSERVED", "PLATFORM_BENCHMARK", "HEURISTIC_PRIOR_MODEL", "USER_PROVIDED", "UNVERIFIED")
 WEIGHTS = {"critical": 5.0, "high": 3.0, "medium": 2.0, "low": 1.0}
 CREDIT = {"pass": 1.0, "warn": 0.5, "fail": 0.0}
 WEIGHT_LABEL = "HEURISTIC_PRIOR_MODEL"
@@ -67,7 +67,7 @@ def score(checks: list[dict]) -> dict:
     if wsum > 0:
         health = round(100.0 * sum(WEIGHTS[c["severity"]] * CREDIT[c["status"]] for c in scored) / wsum, 1)
     coverage = round(100.0 * len(scored) / len(applicable), 1) if applicable else None
-    measured = sum(1 for c in scored if c["evidence_label"] in ("MEASURED_ACCOUNT_DATA", "PLATFORM_BENCHMARK"))
+    measured = sum(1 for c in scored if c["evidence_label"] in ("MEASURED_ACCOUNT_DATA", "OBSERVED", "PLATFORM_BENCHMARK"))
     return {
         "health": health,
         "evidence_coverage_pct": coverage,
