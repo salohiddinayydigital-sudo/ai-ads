@@ -116,8 +116,8 @@ MCP_TOOLS = [
                 "account_id": {"type": "string", "default": ""},
                 "level": {"type": "string", "default": "adset"},
                 "date_preset": {"type": "string", "default": "last_7d"},
-                "target_cpa": {"type": "number", "default": 15.0},
-                "breakeven_roas": {"type": "number", "default": 2.0},
+                "target_cpa": {"type": "number", "description": "In account currency. Omit if unknown: decisions are then relative to the account average, never to an invented target."},
+                "breakeven_roas": {"type": "number", "description": "Omit if unknown"},
                 "primary_conversion": {"type": "string", "default": "auto"},
                 "currency": {"type": "string", "default": ""},
                 "max_pages": {"type": "integer", "default": 20},
@@ -415,14 +415,20 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         raw_json_arg = str(args.get("from_raw_json", "")).strip()
         raw_path: Path | None = None
         if raw_json_arg:
-            candidate = (VAULT / raw_json_arg) if not Path(raw_json_arg).is_absolute() else Path(raw_json_arg)
-            raw_path = tcore.validate_safe_path(candidate, allowed_root=VAULT)
+            # Operator snapshots live in the project folder; bundled demo files live in the plugin folder.
+            work = tcore.workspace_root()
+            given = Path(raw_json_arg)
+            candidate = given if given.is_absolute() else next(
+                (base / given for base in (work, VAULT) if (base / given).is_file()), work / given)
+            root = VAULT if candidate.resolve().is_relative_to(VAULT.resolve()) else work
+            raw_path = tcore.validate_safe_path(candidate, allowed_root=root)
         return mis.sync_and_analyze(
             account_id=str(args.get("account_id", "")),
             level=str(args.get("level", "adset")),
             date_preset=str(args.get("date_preset", "last_7d")),
-            target_cpa=tcore.require_number(args.get("target_cpa", 15.0), "target_cpa", min_val=0.01),
-            breakeven_roas=tcore.require_number(args.get("breakeven_roas", 2.0), "breakeven_roas", min_val=0.01),
+            target_cpa=tcore.require_number(args["target_cpa"], "target_cpa", min_val=0.01) if args.get("target_cpa") is not None else None,
+            breakeven_roas=(tcore.require_number(args["breakeven_roas"], "breakeven_roas", min_val=0.01)
+                            if args.get("breakeven_roas") is not None else None),
             primary_conversion=str(args.get("primary_conversion", "auto")),
             currency_override=str(args.get("currency", "")),
             max_pages=tcore.safe_int(args.get("max_pages", 20), default=20, min_val=1, max_val=100, field_name="max_pages"),
