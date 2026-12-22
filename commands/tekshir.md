@@ -11,7 +11,7 @@ argument-hint: <eksport fayllar> [maqsadli CPA] [sayt havolasi]
 **$ARGUMENTS**
 
 1. **Nima bor:** xabardagi fayllar, maqsadli CPA, sayt havolasi va reklama matnini ol. Fayl ham, havola ham bo'lmasa, bitta savol ber: "Ads Manager'dan CSV tashlaysizmi yoki sayt havolasini berasizmi?"
-2. **Ishga tushir:** `tyrion_run quick-audit --files <fayllar> --target-cpa <n> --url <havola> --ad-text "<matn>" --lang uz|ru|en --html <mijoz>/tekshiruv.html`. Berilmagan parametrni tashlab ket, o'ylab topma. PDF so'ralsa `--pdf` qo'sh.
+2. **Ishga tushir:** `tyrion_run quick-audit --files <fayllar> --target-cpa <n> --url <havola> --ad-text "<matn>" --lang uz|ru|en --html <mijoz>/tekshiruv.html`. Hisoblar turli valyutada bo'lsa: `--target-cpa USD=7,UZS=90000`. Berilmagan parametrni tashlab ket, o'ylab topma. PDF so'ralsa `--pdf` qo'sh.
 3. **Javob:** birinchi gap — qancha pul behuda ketyapti; keyin eng muhim 3 ta ish va har birining sababi; oxirida nimani bilolmaganing. To'liq ro'yxat faylda.
 4. **Davomi:** foydalanuvchi bittasini tanlasa, tegishli mutaxassisga o't: qidiruv — `agents/search-query-analyst.md`, sahifa — `agents/funnel-cro-doctor.md`, byudjet — `agents/budget-analyst.md`, kreativ — `agents/creative-strategist.md`.
 

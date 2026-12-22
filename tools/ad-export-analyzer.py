@@ -44,6 +44,14 @@ class ExportFormatError(ValueError):
     """Eksport fayli tahlil qilib bo'lmaydigan shaklda (spend ustuni yo'q, bo'sh fayl va h.k.). CLI exit kodi: 2."""
 
 
+class TargetCurrencyError(ExportFormatError):
+    """Maqsad CPA boshqa valyutada berilganga o'xshaydi. `currency` — eksportning haqiqiy valyutasi."""
+
+    def __init__(self, message: str, currency: str) -> None:
+        super().__init__(message)
+        self.currency = currency
+
+
 def _num(val: object, default: float = 0.0) -> float:
     parsed = tcore.parse_localized_number(val)
     return default if parsed is None else parsed
@@ -786,10 +794,11 @@ def analyze_export(
     warnings: list[str] = []
     relative = target_cpa is None
     account_cpa = round(sum(x["spend"] for x in judged) / total_conv, 2) if total_conv > 0 else None
-    if not relative and account_cpa and ccy_code not in ("USD", "EUR", "GBP", "CHF") and account_cpa > target_cpa * 200:
-        raise ExportFormatError(
+    strong = ccy_code in ("USD", "EUR", "GBP", "CHF")
+    if not relative and account_cpa and ((not strong and account_cpa > target_cpa * 200) or (strong and target_cpa > account_cpa * 200)):
+        raise TargetCurrencyError(
             f"Maqsad CPA ({target_cpa:g}) eksport valyutasi {ccy_code} ga mos emasga o'xshaydi: akkaunt CPA'si "
-            f"{account_cpa:,.0f} {ccy_code}. `--target-cpa` ni {ccy_code} da bering.")
+            f"{account_cpa:,.0f} {ccy_code}. `--target-cpa` ni {ccy_code} da bering.", ccy_code)
     wt = _WARN.get(lang, _WARN["uz"])
     if relative:
         warnings.append(wt["relative"].format(cpa=fmt_money(account_cpa, ccy_code)) if account_cpa else wt["no_basis"])

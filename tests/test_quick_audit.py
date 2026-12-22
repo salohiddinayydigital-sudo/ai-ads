@@ -71,6 +71,33 @@ class QuickAuditTests(unittest.TestCase):
         self.assertIn("$65", text)
         self.assertNotIn(qa.T["uz"]["no_waste"], text)
 
+    def test_accounts_in_different_currencies(self) -> None:
+        files = [str(X / "meta_ui_ru.csv"), str(X / "google_search_terms.csv")]
+        one = qa.run_audit(files, target_cpa=7)  # dollar maqsadi: so'mdagi hisob tashlab ketilmaydi, o'rtachasiga solishtiriladi
+        self.assertEqual(one["errors"], [])
+        self.assertEqual(len(one["inputs"]), 2)
+        self.assertIn("UZS", " ".join(one["notes"]))
+        both = qa.run_audit(files, target_cpa=qa.parse_target("USD=7,UZS=60000"))
+        self.assertEqual(both["notes"], [])
+        self.assertEqual(len({w["currency"] for w in both["waste_by_currency"]}), len(both["waste_by_currency"]))
+        # so'mdagi katta son dollardagi kichik sondan shunchaki kattaligi uchun oldinga chiqmaydi
+        pcts = [w["pct"] for w in both["waste_by_currency"]]
+        self.assertEqual(pcts, sorted(pcts, reverse=True))
+
+    def test_target_formats(self) -> None:
+        self.assertEqual(qa.parse_target("7"), 7)
+        self.assertEqual(qa.parse_target("usd=7, UZS=90000"), {"USD": 7.0, "UZS": 90000.0})
+        self.assertIsNone(qa.parse_target(None))
+        for bad in ("0", "-1", "nan", "7,8", "UZ=5", "USD=", "inf"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                qa.parse_target(bad)
+
+    def test_shopping_loss_counts_only_what_did_not_come_back(self) -> None:
+        res = qa.run_audit([str(X / "google_products.csv")], target_cpa=7, breakeven_roas=2)
+        kepka = next(x for x in res["do_now"] if "Kepka" in x["text"])
+        self.assertAlmostEqual(kepka["money"], 7.5)  # $30, ROAS 1.5, zararsiz 2 -> chorak qismi
+        self.assertAlmostEqual(res["headline_waste"]["amount"], 97.5)
+
     def test_html_is_self_contained_and_escaped(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             evil = Path(td) / "e.csv"

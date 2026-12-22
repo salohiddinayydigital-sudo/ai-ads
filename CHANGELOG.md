@@ -16,7 +16,7 @@ Maqsad: Tyrion bilan ishlash oson bo'lsin. Fayl tashlaysiz, oddiy tilda yozasiz,
 
 ### Qo'shildi
 - **3 yangi agent va skill:** `search-query-analyst` (Google/Yandex so'rovlari, minus so'zlar, tovar kampaniyalari), `influencer-planner` (bloger va kanal narxi, nakrutka, shartnoma), `sales-closer` (qo'ng'iroq skripti, e'tirozlar, jim qolgan lidlar).
-- **`/tekshir` (`/check`)** — bir nechta eksport va sayt havolasidan pul bo'yicha tartiblangan bitta ro'yxat, HTML yoki PDF (`tools/quick-audit.py`).
+- **`/tekshir` (`/check`)** — bir nechta eksport va sayt havolasidan pul bo'yicha tartiblangan bitta ro'yxat, HTML yoki PDF (`tools/quick-audit.py`). Hisoblar turli valyutada bo'lsa: `--target-cpa USD=7,UZS=90000`.
 - **`/minus` (`/negatives`)** — behuda so'rovlar, n-gram, yaxshi so'rovni to'sib qo'ymaydigan minus so'zlar (`tools/search-ads.py`).
 - **`/landing`** — sahifa tekshiruvi: taklif mosligi, forma, ishonch, mobil, tracking (`tools/landing-audit.py`). Faqat HTML ko'riladi, ko'rinmagan narsa "bilinmadi" deb yoziladi.
 - **`/bloger` (`/influencer`)**, **`/sotuv` (`/sales`)**.

@@ -43,9 +43,9 @@ SIGNALS = ("pixel", "capi", "dedup", "emq")
 T: dict[str, dict[str, str]] = {
     "uz": {
         "title": "Reklama hisobi tekshiruvi", "now": "Hozir qiling", "grow": "Ko'paytirish mumkin", "unk": "Bilolmadik: shu ma'lumot kerak", "ok": "Joyida", "files": "Ko'rilgan ma'lumot",
-        "waste": "Behuda ketayotgan pul: kamida {amt} ({src})", "no_waste": "Aniq behuda sarf topilmadi", "waste_unknown": "Behuda sarf hisoblanmadi: buning uchun xarajat va natija ustunlari bor hisobot kerak", "zero_head": "{spend} sarflangan, bitta ham natija yozilmagan", "zero_all": "{f}: hech qaysi reklamada natija yo'q. Avval o'lchovni tekshiring (Pixel, konversiya sozlamasi). U ishlayotgan bo'lsa, bu pulning hammasi natijasiz ketgan", "score": "Hisob holati: {h}/100 (tekshirilgan qismi {c}%)", "no_score": "Umumiy ball chiqarilmadi: bandlarning atigi {c}% i tekshirildi",
+        "waste": "Behuda ketayotgan pul: kamida {items}", "no_waste": "Aniq behuda sarf topilmadi", "waste_unknown": "Behuda sarf hisoblanmadi: buning uchun xarajat va natija ustunlari bor hisobot kerak", "zero_head": "{spend} sarflangan, bitta ham natija yozilmagan", "zero_all": "{f}: hech qaysi reklamada natija yo'q. Avval o'lchovni tekshiring (Pixel, konversiya sozlamasi). U ishlayotgan bo'lsa, bu pulning hammasi natijasiz ketgan", "score": "Hisob holati: {h}/100 (tekshirilgan qismi {c}%)", "no_score": "Umumiy ball chiqarilmadi: bandlarning atigi {c}% i tekshirildi",
         "overlap": "Bir pul bir nechta hisobotda ko'rinishi mumkin, shuning uchun summalar qo'shilmagan: eng kattasi olingan.",
-        "safe": "Hisobga hech narsa yozilmadi. Har o'zgarishni o'zingiz tasdiqlaysiz.", "err": "o'qilmadi", "no_target": "Maqsadli CPA berilmadi: hisobning o'z o'rtachasiga solishtirildi. Aniqroq bo'lishi uchun --target-cpa bering.",
+        "safe": "Hisobga hech narsa yozilmadi. Har o'zgarishni o'zingiz tasdiqlaysiz.", "err": "o'qilmadi", "bad_target": "{f}: hisob {cur} da, unga maqsadli CPA berilmagan. O'z o'rtachasiga solishtirildi. Aniqroq bo'lishi uchun {cur} dagi maqsadni ham bering, masalan --target-cpa USD=7,{cur}=…", "e_missing": "fayl topilmadi", "e_format": "kerakli ustunlar topilmadi yoki fayl buzilgan", "no_target": "Maqsadli CPA berilmadi: hisobning o'z o'rtachasiga solishtirildi. Aniqroq bo'lishi uchun --target-cpa bering.",
         "kill": "«{n}»: {spend} sarf, {conv} natija{cpa}. To'xtating yoki kreativ va taklifni yangilang.", "watch": "«{n}» ni kuzating: {spend} sarf, {conv} natija. Hukm uchun hali erta.",
         "scale": "«{n}»: CPA {cpa}, {conv} natija. Byudjetni har 48 soatda ko'pi bilan 20% oshiring.", "term": "«{n}» so'zini minusga qo'shing: {spend}, 0 konversiya.",
         "product": "«{n}» tovarini Shopping'dan chiqaring yoki stavkasini tushiring: {spend}, ROAS {roas}.", "zombie": "{n} ta tovar umuman ko'rinmayapti: sarlavha, rasm va narxni tekshiring.",
@@ -60,9 +60,9 @@ T: dict[str, dict[str, str]] = {
     },
     "ru": {
         "title": "Проверка рекламного аккаунта", "now": "Сделайте сейчас", "grow": "Можно усилить", "unk": "Не смогли проверить: нужны данные", "ok": "В порядке", "files": "Изученные данные",
-        "waste": "Уходит впустую: минимум {amt} ({src})", "no_waste": "Явных пустых расходов не найдено", "waste_unknown": "Пустые расходы не посчитаны: нужен отчёт со столбцами расхода и результатов", "zero_head": "Потрачено {spend}, ни одного результата не записано", "zero_all": "{f}: ни у одного объявления нет результата. Сначала проверьте отслеживание (пиксель, настройку конверсии). Если оно работает, все эти деньги ушли без результата", "score": "Состояние аккаунта: {h}/100 (проверено {c}%)", "no_score": "Общий балл не выставлен: проверено лишь {c}% пунктов",
+        "waste": "Уходит впустую: минимум {items}", "no_waste": "Явных пустых расходов не найдено", "waste_unknown": "Пустые расходы не посчитаны: нужен отчёт со столбцами расхода и результатов", "zero_head": "Потрачено {spend}, ни одного результата не записано", "zero_all": "{f}: ни у одного объявления нет результата. Сначала проверьте отслеживание (пиксель, настройку конверсии). Если оно работает, все эти деньги ушли без результата", "score": "Состояние аккаунта: {h}/100 (проверено {c}%)", "no_score": "Общий балл не выставлен: проверено лишь {c}% пунктов",
         "overlap": "Одни и те же деньги видны в разных отчётах, поэтому суммы не складываются: взята наибольшая.",
-        "safe": "В аккаунт ничего не записано. Каждое изменение подтверждаете вы.", "err": "не прочитан", "no_target": "Целевой CPA не задан: сравнение со средним по аккаунту. Для точности укажите --target-cpa.",
+        "safe": "В аккаунт ничего не записано. Каждое изменение подтверждаете вы.", "err": "не прочитан", "bad_target": "{f}: аккаунт в {cur}, целевой CPA в этой валюте не задан. Сравнили с его собственным средним. Для точности добавьте цель в {cur}, например --target-cpa USD=7,{cur}=…", "e_missing": "файл не найден", "e_format": "не найдены нужные столбцы или файл повреждён", "no_target": "Целевой CPA не задан: сравнение со средним по аккаунту. Для точности укажите --target-cpa.",
         "kill": "«{n}»: расход {spend}, результат {conv}{cpa}. Остановите или обновите креатив и оффер.", "watch": "Наблюдайте «{n}»: расход {spend}, результат {conv}. Для вывода рано.",
         "scale": "«{n}»: CPA {cpa}, результатов {conv}. Повышайте бюджет не более чем на 20% раз в 48 часов.", "term": "Добавьте «{n}» в минус-слова: {spend}, 0 конверсий.",
         "product": "Уберите товар «{n}» из Shopping или снизьте ставку: {spend}, ROAS {roas}.", "zombie": "Товаров без показов: {n}. Проверьте названия, фото и цены.",
@@ -77,9 +77,9 @@ T: dict[str, dict[str, str]] = {
     },
     "en": {
         "title": "Ad account check", "now": "Do now", "grow": "Room to grow", "unk": "Could not check: data needed", "ok": "Fine", "files": "Data reviewed",
-        "waste": "Money being wasted: at least {amt} ({src})", "no_waste": "No clear waste found", "waste_unknown": "Waste was not calculated: this needs a report with cost and result columns", "zero_head": "{spend} spent, not a single result recorded", "zero_all": "{f}: no ad has a result. Check tracking first (pixel, conversion setup). If it works, all of this money brought nothing", "score": "Account health: {h}/100 ({c}% of checks assessed)", "no_score": "No overall score: only {c}% of checks could be assessed",
+        "waste": "Money being wasted: at least {items}", "no_waste": "No clear waste found", "waste_unknown": "Waste was not calculated: this needs a report with cost and result columns", "zero_head": "{spend} spent, not a single result recorded", "zero_all": "{f}: no ad has a result. Check tracking first (pixel, conversion setup). If it works, all of this money brought nothing", "score": "Account health: {h}/100 ({c}% of checks assessed)", "no_score": "No overall score: only {c}% of checks could be assessed",
         "overlap": "The same money can appear in several reports, so amounts are not added up: the largest is shown.",
-        "safe": "Nothing was written to the account. You approve every change.", "err": "could not be read", "no_target": "No target CPA given: compared with the account's own average. Pass --target-cpa for a sharper answer.",
+        "safe": "Nothing was written to the account. You approve every change.", "err": "could not be read", "bad_target": "{f}: this account is in {cur} and has no target CPA in that currency. Compared with its own average. For a sharper answer add a {cur} target, e.g. --target-cpa USD=7,{cur}=…", "e_missing": "file not found", "e_format": "required columns are missing or the file is damaged", "no_target": "No target CPA given: compared with the account's own average. Pass --target-cpa for a sharper answer.",
         "kill": "“{n}”: {spend} spent, {conv} results{cpa}. Stop it or refresh the creative and offer.", "watch": "Watch “{n}”: {spend} spent, {conv} results. Too early to judge.",
         "scale": "“{n}”: CPA {cpa}, {conv} results. Raise budget by at most 20% every 48 hours.", "term": "Add “{n}” as a negative keyword: {spend}, 0 conversions.",
         "product": "Remove “{n}” from Shopping or lower its bid: {spend}, ROAS {roas}.", "zombie": "{n} products get no impressions: check titles, images and prices.",
@@ -134,7 +134,24 @@ def _signal(raw: list[str] | None) -> dict[str, Any]:
     return out
 
 
-def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas: float | None = None, url: str = "", landing_file: str = "",
+def parse_target(raw: str | None) -> float | dict[str, float] | None:
+    """`7` yoki `USD=7,UZS=90000` (hisoblar turli valyutada bo'lsa)."""
+    if raw is None or not str(raw).strip():
+        return None
+    out: dict[str, float] = {}
+    for part in str(raw).split(","):
+        cur, _, val = part.strip().rpartition("=")
+        try:
+            num = float(val)
+        except ValueError:
+            num = float("nan")
+        if not (0 < num < float("inf")) or (cur and not (len(cur.strip()) == 3 and cur.strip().isalpha())) or (not cur and "," in str(raw)):
+            raise ValueError("--target-cpa: musbat son (7) yoki valyuta bo'yicha USD=7,UZS=90000 ko'rinishida bering.")
+        out[cur.strip().upper()] = num
+    return out[""] if "" in out else out
+
+
+def run_audit(files: list[str], target_cpa: float | dict[str, float] | None = None, breakeven_roas: float | None = None, url: str = "", landing_file: str = "",
               ad_text: str = "", signals: dict[str, Any] | None = None, brand: list[str] | None = None, lang: str = "uz") -> dict[str, Any]:
     t = T[lang]
     items: list[dict[str, Any]] = []
@@ -151,14 +168,39 @@ def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas:
     def fm(v: float | None, cur: str) -> str:
         return aea.fmt_money(v, cur) if v is not None else "—"
 
+    notes: list[str] = []
+    spent: dict[str, float] = {}  # valyuta bo'yicha eng katta hisobot sarfi: turli valyutadagi summalarni solishtirish uchun
+
+    def target_for(cur: str) -> float | None:
+        return target_cpa.get(cur) if isinstance(target_cpa, dict) else target_cpa
+
+    def export(p: Path) -> dict[str, Any]:
+        kw = {"breakeven_roas": breakeven_roas, "lang": lang}
+        if isinstance(target_cpa, dict):
+            r = aea.analyze_export(p, target_cpa=None, **kw)
+            if target_for(r["currency"]) is None:
+                notes.append(t["bad_target"].format(f=p.name, cur=r["currency"]))
+                return r
+            return aea.analyze_export(p, target_cpa=target_for(r["currency"]), **kw)
+        try:
+            return aea.analyze_export(p, target_cpa=target_cpa, **kw)
+        except aea.TargetCurrencyError as exc:
+            notes.append(t["bad_target"].format(f=p.name, cur=exc.currency))
+            return aea.analyze_export(p, target_cpa=None, **kw)
+
+    def rows_and_target(p: Path) -> tuple[list[dict[str, Any]], float | None]:
+        rows = sa.load(p)
+        return rows, target_for(next((x["currency"] for x in rows if x["currency"]), "USD"))
+
     for f in files:
         p = Path(f)
         try:
             kinds = detect_kinds(p)
             for kind in kinds:
                 if kind == "export":
-                    r = aea.analyze_export(p, target_cpa=target_cpa, breakeven_roas=breakeven_roas, lang=lang)
+                    r = export(p)
                     cur, s = r["currency"], r["summary"]
+                    spent[cur] = max(spent.get(cur, 0.0), s["total_spend"])
                     relative = relative or r["target_cpa_basis"] != "USER_PROVIDED"
                     for d in r["decisions"]:
                         v = str(d["verdict"])
@@ -180,7 +222,7 @@ def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas:
                         add("zero_all", s["total_spend"], cur, p.name, t["zero_all"].format(f=p.name, spend=fm(s["total_spend"], cur)), "critical")
                         status["waste"] = ("fail", "")
                 elif kind == "share":
-                    r = sa.analyze_share(sa.load(p), target_cpa)
+                    r = sa.analyze_share(*rows_and_target(p))
                     for c in r["campaigns"]:
                         v = c["verdict"]
                         if v in ("BUDGET", "FIX_FIRST", "RANK"):
@@ -189,7 +231,8 @@ def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas:
                     vs = {c["verdict"] for c in r["campaigns"]}
                     status["share"] = ("warn" if "BUDGET" in vs else "pass", "")
                 elif kind == "terms":
-                    r = sa.analyze_terms(sa.load(p), target_cpa, brand)
+                    r = sa.analyze_terms(*rows_and_target(p), brand)
+                    spent[r["currency"]] = max(spent.get(r["currency"], 0.0), r["totals"]["spend"])
                     for b in r["block"]:
                         add("term", b["new_cost"], r["currency"], p.name, t["term"].format(n=b["ngram"], spend=fm(b["cost"], r["currency"])))
                     if r["totals"]["conversions"]:
@@ -198,10 +241,18 @@ def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas:
                             wastes.append((r["wasted_spend"], wp, r["currency"], p.name))
                         status["terms"] = ("pass" if wp < 10 else ("warn" if wp < 25 else "fail"), f"{wp:g}%")
                 elif kind == "shopping":
-                    r = sa.analyze_shopping(sa.load(p), breakeven_roas, target_cpa)
+                    rows, tgt_cpa = rows_and_target(p)
+                    r = sa.analyze_shopping(rows, breakeven_roas, tgt_cpa)
+                    spent[r["currency"]] = max(spent.get(r["currency"], 0.0), r["spend"])
+                    lost_total = 0.0
                     for x in r["products"]:
                         if x["verdict"] == "BLEEDER":
-                            add("product", x["cost"], r["currency"], p.name, t["product"].format(n=x["title"], spend=fm(x["cost"], r["currency"]), roas=x["roas"] if x["roas"] is not None else 0))
+                            # Qaytargan qismi ayiriladi: ROAS 1.5, zararsiz 2 bo'lsa, sarfning chorak qismi yo'qotilgan
+                            lost_money = x["cost"] * (1 - min(1.0, (x["roas"] or 0) / breakeven_roas)) if breakeven_roas else x["cost"]
+                            lost_total += lost_money
+                            add("product", lost_money, r["currency"], p.name, t["product"].format(n=x["title"], spend=fm(x["cost"], r["currency"]), roas=x["roas"] if x["roas"] is not None else 0))
+                    if lost_total and r["spend"]:
+                        wastes.append((lost_total, round(100 * lost_total / r["spend"], 1), r["currency"], p.name))
                     if r["counts"]["ZOMBIE"]:
                         add("zombie", 0, r["currency"], p.name, t["zombie"].format(n=r["counts"]["ZOMBIE"]), "low")
                     status["shop"] = ("fail" if r["counts"]["BLEEDER"] else "pass", "")
@@ -212,7 +263,7 @@ def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas:
                             add("CHECK", 0, r["currency"], p.name, t["CHECK"].format(n=c["channel"], cs=round(100 * c["cost_share"]), rs=round(100 * c["result_share"])), "medium")
             seen_files.append({"file": p.name, "kinds": kinds})
         except (ValueError, OSError) as exc:
-            errors.append({"file": p.name, "error": str(exc)})
+            errors.append({"file": p.name, "error": str(exc) if lang == "uz" else t["e_missing" if not p.is_file() else "e_format"], "detail": str(exc)})
 
     if url or landing_file:
         try:
@@ -253,13 +304,16 @@ def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas:
             capped[x["name"]]["money"] = x["money"]
     grow = [x for x in grow if not (x["kind"] == "scale" and x["name"] in capped)]
     sev_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-    items.sort(key=lambda x: (x["kind"] == "watch", -x["money"], sev_rank[x["severity"]]))
-    grow.sort(key=lambda x: -x["money"])
+    share = lambda x: x["money"] / (spent.get(x["currency"]) or 1.0) if len(spent) > 1 else x["money"]  # noqa: E731
+    items.sort(key=lambda x: (x["kind"] == "watch", -share(x), sev_rank[x["severity"]]))
+    grow.sort(key=lambda x: -share(x))
     need = [CONTROLS[c][1] for c in CONTROLS if c not in status and CONTROLS[c][1]]
-    top = max(wastes, default=None)
+    # Har valyutadan bittadan (eng kattasi); birinchi o'rinda sarfga nisbatan eng katta yo'qotish
+    tops = sorted((max(w for w in wastes if w[2] == cur) for cur in {w[2] for w in wastes}), key=lambda w: -w[0] / (spent.get(w[2]) or w[0]))
+    heads = [{"amount": round(w[0], 2), "pct": w[1], "currency": w[2], "source": w[3]} for w in tops]
     return {
-        "schema": "tyrion.quick_audit/v1", "date": date.today().isoformat(), "lang": lang, "target_cpa": target_cpa, "relative_target": relative and target_cpa is None,
-        "headline_waste": {"amount": round(top[0], 2), "pct": top[1], "currency": top[2], "source": top[3]} if top else None, "waste_reports": len(wastes), "waste_measured": bool({"waste", "terms"} & set(status)),
+        "schema": "tyrion.quick_audit/v1", "date": date.today().isoformat(), "lang": lang, "target_cpa": target_cpa, "relative_target": relative and target_cpa is None and not notes,
+        "headline_waste": heads[0] if heads else None, "waste_by_currency": heads, "notes": notes, "waste_reports": len(wastes), "waste_measured": bool({"waste", "terms"} & set(status)),
         "do_now": items, "grow": grow, "checks": checks, "score": scoring.score(checks), "missing": list(dict.fromkeys(need)), "inputs": seen_files, "errors": errors,
         "mutations": 0,
     }
@@ -272,7 +326,7 @@ def _blocks(res: dict[str, Any], limit: int) -> dict[str, Any]:
     zero = next((t["zero_head"].format(spend=aea.fmt_money(x["money"], x["currency"])) for x in res["do_now"] if x["kind"] == "zero_all"), None)
     return {
         "t": t,
-        "waste": t["waste"].format(amt=aea.fmt_money(hw["amount"], hw["currency"]), src=f"{hw['source']}, {hw['pct']:g}%") if hw else zero or (t["no_waste"] if res["waste_measured"] else t["waste_unknown"]),
+        "waste": t["waste"].format(items=" · ".join(f"{aea.fmt_money(w['amount'], w['currency'])} ({w['source']}, {w['pct']:g}%)" for w in res["waste_by_currency"])) if hw else zero or (t["no_waste"] if res["waste_measured"] else t["waste_unknown"]),
         "score": t["score"].format(h=round(sc["health"]), c=round(cov)) if sc["health"] is not None and cov >= MIN_COVERAGE else t["no_score"].format(c=round(cov)),
         "now": res["do_now"][:limit], "grow": res["grow"][:6], "ok": [t["c_" + c["id"][6:]] for c in res["checks"] if c["status"] == "pass"], "missing": [t[m] for m in res["missing"]],
     }
@@ -293,6 +347,8 @@ def render(res: dict[str, Any], limit: int = 10) -> str:
         L += ["", f"**{t['ok']}**: " + "; ".join(b["ok"])]
     if b["missing"]:
         L += ["", f"**{t['unk']}**"] + [f"- {m}" for m in b["missing"]]
+    if res["notes"]:
+        L += [""] + [f"- {n}" for n in res["notes"]]
     if res["errors"]:
         L += [""] + [f"- {e['file']} {t['err']}: {e['error']}" for e in res["errors"]]
     L += ["", t["safe"]]
@@ -316,6 +372,8 @@ def render_html(res: dict[str, Any]) -> str:
         parts.append(f"<h2>{e(t['ok'])}</h2><ul>" + "".join(f"<li>{e(x)}</li>" for x in b["ok"]) + "</ul>")
     if b["missing"]:
         parts.append(f"<h2>{e(t['unk'])}</h2><ul>" + "".join(f"<li>{e(x)}</li>" for x in b["missing"]) + "</ul>")
+    if res["notes"]:
+        parts.append("<ul>" + "".join(f"<li>{e(n)}</li>" for n in res["notes"]) + "</ul>")
     parts.append(f"<h2>{e(t['files'])}</h2><p class='small'>" + e(", ".join(x["file"] for x in res["inputs"]) or "—") + "".join(f"<br>{e(x['file'])} {e(t['err'])}: {e(x['error'])}" for x in res["errors"]) + "</p>")
     parts.append(f"<footer>{e(t['safe'])}</footer>")
     return (f"<!doctype html><html lang='{res['lang']}'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -325,7 +383,7 @@ def render_html(res: dict[str, Any]) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="quick-audit", description="Eksportlar + landing: bitta buyruqda to'liq tekshiruv (faqat o'qiydi)")
     ap.add_argument("--files", nargs="+", default=[], help="CSV/JSON eksportlar (turi o'zi aniqlanadi)")
-    ap.add_argument("--target-cpa", type=float); ap.add_argument("--breakeven-roas", type=float)
+    ap.add_argument("--target-cpa", help="bitta mijozga to'lashga tayyor summa: 7 yoki valyuta bo'yicha USD=7,UZS=90000"); ap.add_argument("--breakeven-roas", type=float)
     ap.add_argument("--url", default=""); ap.add_argument("--landing-file", default=""); ap.add_argument("--ad-text", default="")
     ap.add_argument("--signal", action="append", help="pixel|capi|dedup=yes/no, emq=0..10 (Events Manager'dan)")
     ap.add_argument("--brand", default="", help="minusga tushmaydigan brend so'zlari, vergul bilan")
@@ -334,10 +392,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if not (a.files or a.url or a.landing_file or a.signal):
             raise ValueError("Hech bo'lmasa bitta eksport fayli yoki sayt havolasini bering: --files eksport.csv yoki --url https://...")
-        for name in ("target_cpa", "breakeven_roas"):
-            if getattr(a, name) is not None and getattr(a, name) <= 0:
-                raise ValueError(f"--{name.replace('_', '-')} noldan katta bo'lishi kerak.")
-        res = run_audit(a.files, a.target_cpa, a.breakeven_roas, a.url, a.landing_file, a.ad_text, _signal(a.signal), [b for b in a.brand.split(",") if b.strip()], a.lang)
+        target = parse_target(a.target_cpa)
+        if a.breakeven_roas is not None and not a.breakeven_roas > 0:
+            raise ValueError("--breakeven-roas noldan katta bo'lishi kerak.")
+        res = run_audit(a.files, target, a.breakeven_roas, a.url, a.landing_file, a.ad_text, _signal(a.signal), [b for b in a.brand.split(",") if b.strip()], a.lang)
     except ValueError as exc:
         print(f"XATO: {exc}", file=sys.stderr)
         return 2

@@ -438,6 +438,7 @@ def analyze_shopping(rows: list[dict[str, Any]], breakeven_roas: float | None = 
     counts = {v: sum(1 for x in out if x["verdict"] == v) for v in ("BLEEDER", "ZOMBIE", "HERO", "OK")}
     return {"schema": SCHEMA, "command": "shopping", "currency": next((r["currency"] for r in rows if r["currency"]), ""),
             "target_cpa": round(target, 2) if target else None, "breakeven_roas": breakeven_roas, "counts": counts,
+            "spend": round(spend, 2),
             "bleeder_cost": round(sum(x["cost"] for x in out if x["verdict"] == "BLEEDER"), 2),
             "products": sorted(out, key=lambda x: -x["cost"]), "evidence": "MEASURED_ACCOUNT_DATA"}
 

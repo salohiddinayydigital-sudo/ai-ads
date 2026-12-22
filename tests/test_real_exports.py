@@ -85,6 +85,15 @@ class DecisionTests(unittest.TestCase):
             p = _csv(tmp, f"Ad name,Amount spent (USD),Leads\nX,{spend},{conv}\n{extra}")
             return ae.analyze_export(p, target_cpa=target)["decisions"][0]
 
+    def test_target_in_the_wrong_currency_is_refused_both_ways(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            som = _csv(tmp, "Ad name,Amount spent (UZS),Leads\nX,900000,10\n")
+            with self.assertRaises(ae.TargetCurrencyError):
+                ae.analyze_export(som, target_cpa=7)
+            usd = _csv(tmp, "Ad name,Amount spent (USD),Leads\nX,90,10\n")
+            with self.assertRaises(ae.TargetCurrencyError):
+                ae.analyze_export(usd, target_cpa=90000)
+
     def test_no_target_never_invents_one(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             res = ae.analyze_export(_csv(tmp, "Ad name,Amount spent (UZS),Leads\nX,900000,0\nY,500000,0\n"))

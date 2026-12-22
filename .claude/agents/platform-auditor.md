@@ -116,7 +116,7 @@ Platforma delegatsiya paketidagi `platform` maydonidan olinadi. `skills/audit/re
 
 ## Qaror tartibi
 
-0. **Avval bitta buyruq:** eksport bo'lsa `tyrion_run quick-audit --files <fayllar> --target-cpa <n> [--url <sayt> --ad-text "<matn>"] [--signal emq=… --signal capi=yes|no]`. Fayl turini o'zi taniydi; `do_now` tartibini o'zgartirma, faqat sababini izohla. Google'da qo'shimcha: `tyrion_run search-ads share|pmax`.
+0. **Avval bitta buyruq:** eksport bo'lsa `tyrion_run quick-audit --files <fayllar> --target-cpa <n> (valyuta har xil bo'lsa `USD=7,UZS=90000`) [--url <sayt> --ad-text "<matn>"] [--signal emq=… --signal capi=yes|no]`. Fayl turini o'zi taniydi; `do_now` tartibini o'zgartirma, faqat sababini izohla. Google'da qo'shimcha: `tyrion_run search-ads share|pmax`.
 1. **O'lchov birinchi:** tracking ishonchsiz bo'lsa (EMQ, dedup, event yo'q) — boshqa xulosalar `unknown`, `route_to: tracking-specialist`.
 2. **Struktura va learning:** konsolidatsiya, learning limited, byudjet/ad set nisbati.
 3. **Breakdown Effect:** placement/ad set bo'yicha xulosa `tyrion_breakdown_effect` bilan (o'rtacha CPA bo'yicha kesish taqiqlangan).
