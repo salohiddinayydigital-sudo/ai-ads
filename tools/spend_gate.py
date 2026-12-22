@@ -43,25 +43,79 @@ if str(TOOLS) not in sys.path:
 MAX_AGE_HOURS = 24
 FUTURE_SKEW_MIN = 5
 
-# Write tools of the Meta (ads_*) and Google Ads (assets_*, labels_manage_*) MCP servers.
+# Write tools of the official Meta (ads_*) and Google Ads (assets_*, labels_manage_*) MCP servers.
 WRITE_RE = re.compile(
-    r"(?:^|__)(?:ads_(?:create|update|activate|duplicate|delete|boost|finalize|"
+    r"(?:^|__)(?:ads_(?:create|update|activate|apply|duplicate|delete|boost|finalize|"
     r"creative_(?:create|update|delete|upload)|"
     r"catalog_(?:create|update|delete|product_create|product_feed_delete|product_set_delete|event_source_(?:connect|disconnect))|"
-    r"pixel_(?:event|parameter)_(?:create|update|delete)|dataset_(?:create|update)|"
+    r"pixel_(?:event|parameter)_(?:create|update|delete)|dataset_(?:create|update|send)|"
     r"experiment_(?:abtest|lift)_(?:create|update)|permission_preview_set)|"
     r"assets_(?:create|upload)|labels_manage)\w*$"
 )
-CREATE_RE = re.compile(r"ads_(?:create|duplicate|boost|experiment_|catalog_create|catalog_product_create|dataset_create|pixel_)|assets_(?:create|upload)")
-ID_KEY_RE = re.compile(r"(?:^|_)(?:id|ids)$", re.I)
+CREATE_RE = re.compile(r"ads_(?:create|duplicate|boost|experiment_|catalog_create|catalog_product_create|dataset_(?:create|send)|pixel_)|"
+                       r"assets_(?:create|upload)|_permission_manager$")
+ID_KEY_RE = re.compile(r"(?:(?:^|_)(?:id|ids)|^object_selection)$", re.I)
+
+# Tools that only read until one argument is true: the official Meta MCP then messages a creator, which cannot be undone.
+SEND_FLAGS = {"ads_fb_partner_permission_manager": "send_request", "ads_ig_partnership_permission_manager": "send_permission_request"}
+
+# Any other ad-platform MCP server (third-party Google/Meta/TikTok/Yandex connectors): its tool names are not known in
+# advance, so a tool counts as a write when a write verb comes before any read verb in its name.
+AD_SERVER_RE = re.compile(r"(?:^|[^a-z])(?:(?:google|meta|fb|facebook|tiktok|yandex|linkedin|microsoft|bing|snapchat|snap|reddit|pinterest|"
+                          r"amazon|apple|vk|twitter)?_?ads|adwords|facebook|meta|yandex_?direct)(?![a-z])")
+WRITE_VERBS = frozenset("""create update edit modify delete remove pause unpause enable disable activate deactivate resume mutate apply duplicate copy
+    clone launch publish upload archive set add change adjust increase decrease raise lower boost send start stop manage toggle submit rename link unlink
+    assign unassign attach detach connect disconnect import execute patch put post replace move restore approve grant revoke""".split())
+READ_VERBS = frozenset("""get list search read fetch find check describe preview query validate estimate download export analyze analyse audit report
+    compare count show view lookup suggest forecast diagnose inspect explain insights history""".split())
+NEW_OBJECT_VERBS = frozenset("create duplicate copy clone launch publish upload add boost import post send".split())
 
 
 def base_tool_name(tool_name: str) -> str:
     return (tool_name or "").split("__")[-1]
 
 
-def is_write_tool(tool_name: str) -> bool:
-    return bool(WRITE_RE.search(tool_name or ""))
+def _snake(name: str) -> str:
+    """GoogleAds-updateCampaign -> google_ads_update_campaign."""
+    return re.sub(r"[^a-z0-9]+", "_", re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name or "").lower()).strip("_")
+
+
+def _first_verb(base: str) -> str:
+    """Birinchi fe'l yozish fe'li bo'lsa o'sha, o'qish fe'li (yoki fe'l yo'q) bo'lsa bo'sh satr."""
+    words = re.sub(r"(?:^|_)ad_set(?=_|$)", "_adset", _snake(base)).strip("_").split("_")  # `ad_set` ot, `set` fe'l emas
+    for i, w in enumerate(words):
+        if w in READ_VERBS:
+            return ""
+        if w == "execute" and {"query", "gaql", "search", "report"} & set(words[i + 1:]):
+            return ""
+        if w == "change" and words[i + 1:i + 2] and words[i + 1] in ("history", "event", "events", "log", "logs"):
+            return ""
+        if w in WRITE_VERBS:
+            return "" if w in NEW_OBJECT_VERBS and "report" in words[i + 1:] else w  # create_report hisobni o'zgartirmaydi
+    return ""
+
+
+def is_write_call(base: str, tool_input=None) -> bool:
+    """Asbob nomi (serversiz) va argumentlar bo'yicha: bu chaqiruv hisobni o'zgartiradimi?"""
+    if base in SEND_FLAGS:
+        flag = tool_input.get(SEND_FLAGS[base]) if isinstance(tool_input, dict) else None
+        return flag not in (None, False, "", 0, "false", "False")
+    return bool(WRITE_RE.search(base) or _first_verb(base))
+
+
+def is_write_tool(tool_name: str, tool_input=None) -> bool:
+    if not isinstance(tool_name, str):
+        return False
+    base = base_tool_name(tool_name)
+    if base in SEND_FLAGS or WRITE_RE.search(tool_name):
+        return is_write_call(base, tool_input)
+    server = _snake("_".join(tool_name.split("__")[1:-1])) if tool_name.startswith("mcp__") else ""
+    # `ads_` — rasmiy Meta nomlari: keyin qo'shiladigan yozish asboblari ham fe'l bo'yicha ushlanadi.
+    return bool((AD_SERVER_RE.search(server) or base.startswith("ads_")) and _first_verb(base))
+
+
+def is_create_tool(base: str) -> bool:
+    return bool(CREATE_RE.search(base) or (not base.startswith("ads_") and _first_verb(base) in NEW_OBJECT_VERBS))
 
 
 def _collect_ids(obj, out: set[str]) -> None:
@@ -123,7 +177,7 @@ def validate_packet(packet: dict, tool_name: str, ids: set[str], now: dt.datetim
     if not entities:
         why.append("entity ko'rsatilmagan")
     elif not (entities & ids):
-        creating = bool(CREATE_RE.search(base))
+        creating = is_create_tool(base)
         if not (creating and packet.get("proposed_tool") == base):
             why.append(f"entity mos emas (packet: {sorted(entities)[:3]}, chaqiruv: {sorted(ids)[:3] or 'id yo`q'})")
     if not why:
@@ -165,7 +219,7 @@ def find_packets(roots: list[Path]) -> list[tuple[Path, dict]]:
 def evaluate(payload: dict, profile: str = "standard", now: dt.datetime | None = None, clients_dir: Path | None = None) -> dict:
     """Qaytaradi: {decision: allow|ask|deny, reason, packet?}."""
     tool = str(payload.get("tool_name") or "")
-    if not is_write_tool(tool):
+    if not is_write_tool(tool, payload.get("tool_input")):
         return {"decision": "allow", "reason": "yozish asbobi emas"}
     now = now or dt.datetime.now(dt.timezone.utc)
     if live_mode()[0] == "approve":  # explicit opt-in: v2 contract applies on every profile
@@ -203,15 +257,15 @@ V2 = "change-packet.v2"
 DEFAULT_MAX_CHANGES_PER_DAY = 10
 MAX_BUDGET_STEP_PCT = 20.0
 PACKET_TTL_HOURS = 24
-DELETE_RE = re.compile(r"(?:^|_)(?:delete|disconnect)(?:_|$)")
-BUDGET_KEYS = ("daily_budget", "lifetime_budget")
+DELETE_RE = re.compile(r"(?:^|_)(?:delete|disconnect|remove|archive)(?:_|$)")
+BUDGET_KEYS = ("daily_budget", "lifetime_budget", "budget", "budget_amount", "budget_micros", "amount_micros", "daily_budget_micros")
 EVIDENCE_LABELS = ("MEASURED_ACCOUNT_DATA", "HEURISTIC_PRIOR_MODEL", "UNVERIFIED")
 CHANGE_TYPES = ("pause", "activate", "budget", "bid", "update", "create", "duplicate")
 # Per-call metadata the official Meta MCP asks for on every call (conversation id, model, the advertiser's words,
 # job label ...). It changes between drafting and executing, so it is not part of the approved change.
 VOLATILE_ARG_KEYS = frozenset({"client_conversation_id", "client_model", "advertiser_request", "advertiser_job",
                                "scheduled_task_run", "hide_ui"})
-IRREVERSIBLE_STATUSES = ("DELETED", "ARCHIVED")
+IRREVERSIBLE_STATUSES = ("DELETED", "ARCHIVED", "REMOVED")
 
 
 def _tcore():
@@ -292,9 +346,13 @@ def destructive_reasons(tool: str, args) -> list[str]:
     """Deletes, archives and draft discards cannot be undone through the MCP: never executed in approve mode."""
     base = base_tool_name(tool)
     why = []
-    if DELETE_RE.search(base):
+    if DELETE_RE.search(_snake(base)):
         why.append(f"'{base}' o'chiradi")
     c = canonical_args(args)
+    removed: list = []
+    _find_key(c, "remove", removed)  # Google Ads mutate: {"operations": [{"remove": "customers/1/campaigns/2"}]}
+    if any(removed):
+        why.append("'remove' amali o'chiradi")
     statuses: list = []
     _find_key(c, "status", statuses)
     bad = sorted({str(s).upper() for s in statuses if str(s).upper() in IRREVERSIBLE_STATUSES})
@@ -312,7 +370,7 @@ def call_sha256(tool: str, args) -> str:
 def _find_budget(obj, out: dict) -> None:
     if isinstance(obj, dict):
         for k, v in obj.items():
-            if k in BUDGET_KEYS and not isinstance(v, (dict, list, bool)):
+            if _snake(str(k)) in BUDGET_KEYS and not isinstance(v, (dict, list, bool)):
                 try:
                     out.setdefault(k, float(v))
                 except (TypeError, ValueError):
@@ -352,13 +410,13 @@ def validate_v2(packet: dict, now: dt.datetime) -> list[str]:
     base = base_tool_name(tool)
     if not tool or not isinstance(args, dict):
         why.append("call {tool, args{}} yo'q")
-    elif not is_write_tool(tool):
+    elif not is_write_call(base, args):
         why.append(f"call.tool '{base}' hisobni o'zgartiradigan asbob emas")
     else:
         why.extend(f"jonli ijroda taqiqlangan: {r} — pauza qiling" for r in destructive_reasons(tool, args))
     if tool and isinstance(args, dict) and packet.get("call_sha256") != call_sha256(tool, args):
         why.append("call_sha256 call bilan mos emas (chaqiruv o'zgartirilgan)")
-    creating = bool(CREATE_RE.search(base))
+    creating = is_create_tool(base)
     ent = packet.get("entity") if isinstance(packet.get("entity"), dict) else {}
     eid = str(ent.get("id") or "").strip()
     if not creating:
@@ -377,7 +435,7 @@ def validate_v2(packet: dict, now: dt.datetime) -> list[str]:
             why.append("rollback yo'q (yaratilgan obyektni pauza qilish rejasi)")
     elif not rb_tool or not isinstance(rb.get("args"), dict):
         why.append("rollback {tool, args} yo'q (rasmiy Meta MCP'da undo yo'q)")
-    if rb_tool and DELETE_RE.search(base_tool_name(rb_tool)):
+    if rb_tool and DELETE_RE.search(_snake(base_tool_name(rb_tool))):
         why.append("rollback o'chirish bo'lmasligi kerak")
     created, expires = _parse_ts(packet.get("created_at")), _parse_ts(packet.get("expires_at"))
     if created is None or expires is None:
@@ -543,7 +601,7 @@ def _response_ok(resp) -> bool:
 def record_execution(payload: dict, now: dt.datetime | None = None, clients_dir: Path | None = None) -> dict | None:
     """PostToolUse: mark the matching approved packet executed and append to the client's ledger. None = nothing to do."""
     tool = str(payload.get("tool_name") or "")
-    if not is_write_tool(tool) or live_mode()[0] != "approve":
+    if not is_write_tool(tool, payload.get("tool_input")) or live_mode()[0] != "approve":
         return None
     now = now or dt.datetime.now(dt.timezone.utc)
     h = call_sha256(tool, payload.get("tool_input") or {})

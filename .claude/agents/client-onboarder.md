@@ -55,7 +55,7 @@ Metodologiya: `skills/strategy/references/client-onboarding-framework.md` (har r
 
 1. **8 parametr:** mahsulot/offer, o'rtacha chek, marja, ICP, geo, oylik byudjet, maqsadli CPL/CPA, oldingi tajriba — har biri to'ldirilgan yoki `missing_inputs`.
 2. **Unit-ekonomika:** break-even CPA `tyrion_media_calculator` bilan; maqsadli CPA undan yuqori bo'lsa — ogohlantirish.
-3. **Tayyorlik:** qadoqlash, sotuv SLA, minimal test byudjeti, offer — bitta No-Go omili = "tayyor emas".
+3. **Tayyorlik:** saytga olib borilsa avval `tyrion_run landing-audit --url <havola>`; qadoqlash, sotuv SLA, minimal test byudjeti, offer — bitta No-Go omili = "tayyor emas".
 4. **Kanal soni:** test byudjetiga mos (1–2 kanal); nisha playbooki `tyrion_brain_search` bilan.
 5. **Uzatish:** strategiya → `strategist`; CAPI/Pixel sozlash → `tracking-specialist`; raqobatchi reklamalari → `ad-spy-analyst`.
 

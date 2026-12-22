@@ -23,7 +23,7 @@ CASES = [
     ("reklamalarim charchadi frequency 4.5", "creative-strategist", None),
     ("dm qualification script", "funnel-cro-doctor", None),
     # audit niyati saqlanadi: qurish fe'li yo'q yoki audit fe'li bor
-    ("Google Ads search terms wasted spend", "platform-auditor", "audit"),
+    ("Google Ads search terms wasted spend", "search-query-analyst", "search"),  # v10: alohida mutaxassis
     ("Telegram Ads kampaniya audit qil", "platform-auditor", "audit"),
     # v9: CPL/CPA spike phrased with words in between still reaches the daily optimizer
     ("Meta reklamamda CPL 3 baravar oshdi nima qilay", "daily-optimizer", None),

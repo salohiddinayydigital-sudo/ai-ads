@@ -181,5 +181,5 @@ kesim → rang → subtitr → miks → eksport → **QA** zanjiri (qayta ishga 
 - `references/code-recipes.md` — tekshirilgan ingest/kesish/reframe/ovoz/subtitr retseptlari
 - `references/qa-checklist.md` — topshirish darvozasi (buyruqlar + o'lchovlar)
 - `wiki/video-kreativ-tizimi.md` · `wiki/video-skript-shablonlari.md` · `wiki/kreativ-sikl.md`
-- `local/ozbekiston-konteksti.md` · `ads/references/creative-source-registry.md`
-- `wiki/sifat-darajasi.md` · `wiki/dalil-tasnifi.md` · `../.agents/skills/video/references/video-motion-graphics/`
+- `wiki/ozbekiston-konteksti.md` · `ads/references/creative-source-registry.md`
+- `wiki/sifat-darajasi.md` · `wiki/dalil-tasnifi.md` · `skills/video/references/video-motion-graphics.md`

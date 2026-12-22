@@ -3,6 +3,39 @@
 All notable changes to **Tyrion (`ai-ads`)** are documented in this file following [Semantic Versioning](https://semver.org/).
 
 
+## [10.0.0] — 2026-12-22 — "Jamoa"
+
+Maqsad: Tyrion bilan ishlash oson bo'lsin. Fayl tashlaysiz, oddiy tilda yozasiz, raqamga ishonsa bo'ladigan javob olasiz.
+
+### Tuzatildi
+- **Eksport hisobi.** Ads Manager, Google Ads va Yandex interfeysidan yuklangan haqiqiy fayllarda sonlar noto'g'ri o'qilardi: `1 234,56`, UTF-16, sarlavha ustidagi qatorlar, "Jami" qatorining qo'shilib ketishi, ruscha va o'zbekcha ustun nomlari. Endi `tests/test_real_exports.py` shu shakllarni tekshiradi.
+- **Shoshqaloq hukm.** Maqsadli CPA berilmasa asbob uni o'ylab topmaydi. Har "o'chirish" hukmi yonida tasodif bo'lish ehtimoli ko'rsatiladi; ma'lumot kam bo'lsa "kuting" deydi va qancha pulgacha kutishni aytadi.
+- **Router.** So'zlashuv tilidagi savollar ("kecha 40 dollar yedi 1 ta lid berdi nma qilay") boshqa mutaxassisga ketardi. Hech qachon sozlashda ishlatilmagan 50 savolda birinchi tanlov aniqligi 24% → 52%. Qolganida router endi yolg'on ishonch ko'rsatmaydi: `agent_choice.trust: low` va jamoa ro'yxatini beradi, mutaxassisni model tanlaydi. "Ishonchli" deganlarining 18/21 tasi to'g'ri. O'lchov: `python3 tools/skill-eval.py golden`.
+- **Himoyadagi teshik.** Meta tavsiyasini qo'llash (`ads_apply_recommendation`), konversiya hodisasini yuborish (`ads_dataset_send_events`), blogerga ruxsat so'rovi va boshqa reklama serverlarining yozish asboblari (Google `mutate`, `pause_campaign` …) Spend-Guard'dan jim o'tib ketardi. Endi rasmiy Meta serverining hamma asboblari ro'yxat bo'yicha sinaladi.
+- **Qotib qolish va yiqilish.** Eksportda juda katta son bo'lsa hisob soatlab aylanardi; manfiy konversiya (Google qaytarib olganda) va bir klikda bir nechta konversiya bo'lsa asbob yiqilardi. Minglab buzilgan fayl bilan sinaldi.
+- **CRM fayli.** Summa `450 000` yoki `1 500 000,50` deb yozilsa `crm-bridge` uni jimgina 0 deb olardi, Excel'ning `;` ajratuvchili fayli esa umuman o'qilmasdi. AmoCRM/Bitrix24 dan ruscha ustunlar bilan yuklangan CSV esa xatosiz "0 lid" qaytarardi. Endi ruscha/o'zbekcha ustun nomlari, summa, mahalliy sana (`01.12.2026 10:00`), UTF-16/cp1251 va Bitrix24'ning o'z sana maydonlari o'qiladi; summasi o'qilmagan yoki vaqti yo'q hodisa Meta'ga yuborilmaydi va soni ko'rsatiladi. Noto'g'ri tuzilgan fayl uchun Python xatosi o'rniga bitta tushunarli qator chiqadi.
+- **O'lik havolalar.** Skill matnlaridagi 88 uzilgan havola, 128 eski yo'l va `/savol` dagi mavjud bo'lmagan buyruq tuzatildi; yangi test (`tests/test_doc_references.py`) ularni qaytarmaydi.
+- `/audit` mavjud bo'lmagan `audit-<platforma>` agentlarini, router esa mavjud bo'lmagan `ads` konduktorini ko'rsatardi.
+- 2026-12 auditidagi 18 ta tuzatish (PR #20) shu versiyaga kiradi: AI o'z o'zgarishini o'zi tasdiqlay olmaydi, `max_daily_cap` majburiy, plagin yo'llari, MCP xatolari va h.k. "CLI asbob" soni endi faqat ishga tushiriladigan skriptlarni sanaydi (39).
+- `marketplace.json` dagi eskirgan sonlar ("63 skill", "29 tools"); README'dagi ikki til aralashmasi.
+
+### Qo'shildi
+- **3 yangi agent va skill:** `search-query-analyst` (Google/Yandex so'rovlari, minus so'zlar, tovar kampaniyalari), `influencer-planner` (bloger va kanal narxi, nakrutka, shartnoma), `sales-closer` (qo'ng'iroq skripti, e'tirozlar, jim qolgan lidlar).
+- **`/tekshir` (`/check`)** — bir nechta eksport va sayt havolasidan pul bo'yicha tartiblangan bitta ro'yxat, HTML yoki PDF (`tools/quick-audit.py`). Hisoblar turli valyutada bo'lsa: `--target-cpa USD=7,UZS=90000`.
+- **`/minus` (`/negatives`)** — behuda so'rovlar, n-gram, yaxshi so'rovni to'sib qo'ymaydigan minus so'zlar (`tools/search-ads.py`).
+- **`/landing`** — sahifa tekshiruvi: taklif mosligi, forma, ishonch, mobil, tracking (`tools/landing-audit.py`). Faqat HTML ko'riladi, ko'rinmagan narsa "bilinmadi" deb yoziladi.
+- **`/bloger` (`/influencer`)**, **`/sotuv` (`/sales`)**.
+- `calculator mer` (butun biznes bo'yicha qaytim, yangi mijoz narxi) va `calculator influencer` (ko'pi bilan qancha to'lash mumkin).
+- `report-html --pdf`.
+- Ikki yangi oqim: `search_cleanup`, `influencer_campaign`.
+
+### O'zgardi
+- **Javob uslubi (hamma agentlarda):** avval oddiy tilda javob va pul miqdori, keyin ko'pi bilan 3 ta ish, jadval va yorliqlar oxirida. Ichki kodlar ko'rsatilmaydi.
+- 8 ta yozuvchi va qaror beruvchi agent (`strategist`, `platform-auditor`, `creative-strategist`, `video-producer`, `funnel-cro-doctor`, `sales-closer`, `client-comms-lead`, `compliance-reviewer`) endi siz tanlagan sessiya modelida ishlaydi (`model: inherit`), avval doim `sonnet` edi. Kuchliroq model tanlangan bo'lsa, sifat bilan birga sarf ham oshadi.
+- `compliance-reviewer` O'zbekistondagi bloger reklamasiga belgi qo'yish talabini tekshiradi.
+- `tools/tyrion.py` menyusi oddiy tilda.
+- Testlar: agent/skill/buyruq soni kutilmalari 19/19/42 → 22/22/51.
+
 ## [9.0.0] — 2026-12-11 — "Operator"
 
 Maqsad: Tyrion operatorning kundalik ish quroli bo'lsin — istalgan papkada ishlasin, so'rovni to'g'ri yo'naltirsin, jonli hisobga faqat tasdiq bilan tegsin.

@@ -89,6 +89,10 @@ def load_rows(doc) -> list[dict]:
             r["_d"] = dt.date.fromisoformat(str(r["date"]))
         except ValueError:
             raise PulseError(f"noto'g'ri sana: {r.get('date')!r}")
+        if str(r.get("period_end") or r["date"]) > str(r["date"]):
+            raise PulseError(
+                f"kunlik ma'lumot kerak: qator {r['date']}..{r['period_end']} davrini jamlagan. Eksportda 'Breakdown → By time → Day' "
+                "(По времени → День) tanlang; jamlangan faylni `ad-export-analyzer analyze --file` bilan tahlil qiling")
         out.append(r)
     return out
 
@@ -450,6 +454,7 @@ def render_markdown(rep: dict) -> str:
 
 
 # ───────────────────────────── CLI ─────────────────────────────
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Tyrion Pulse — kundalik kuzatuv (read-only)")
     sub = ap.add_subparsers(dest="cmd", required=True)

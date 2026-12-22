@@ -35,8 +35,12 @@ class TriggerBreadthTests(unittest.TestCase):
             self.assertNotIn("audit", sk, q)
 
     def test_real_audit_requests_still_route_to_audit(self) -> None:
-        for q in ("meta ads audit qil", "google ads search terms tahlil", "reklama akkaunti auditi", "реклама аудит аккаунта"):
+        for q in ("meta ads audit qil", "google ads audit qil", "reklama akkaunti auditi", "реклама аудит аккаунта"):
             self.assertIn("audit", self._skills(q), q)
+
+    def test_search_terms_go_to_the_search_skill(self) -> None:
+        # v10: qidiruv so'rovlari uchun alohida skill bor; umumiy audit emas
+        self.assertIn("search", self._skills("google ads search terms tahlil"))
 
     def test_budget_request_still_budget(self) -> None:
         self.assertIn("budget", self._skills("meta ads kampaniya byudjeti qancha bo'lsin"))

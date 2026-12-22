@@ -43,12 +43,12 @@ performance threshold. Preserve human review for emotional and cultural judgment
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/creative-source-registry.md`
 - `ads/references/voice-to-style.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 - `memory.md`
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)
-Before generating recommendations or mutating plans for `ads-creative`, execute the relevant Tyrion v9.0 deterministic checks:
+Before generating recommendations or mutating plans for `ads-creative`, execute the relevant Tyrion v10.0 deterministic checks:
 - **Unit Economics & Break-Even:** `tyrion_run calculator breakeven --price <AOV> --cogs <COGS>`
 - **Meta Audience & Funnel Diagnostics:** `tyrion_run meta-audience architect --niche <niche> --budget <daily_usd>`
 - **CSV/JSON Export & Breakdown Effect:** `tyrion_run ad-export-analyzer analyze --file <export.csv>`

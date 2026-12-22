@@ -19,7 +19,7 @@ Nomlar sessiyada kuzatilgan; yozish asboblarining rasmiy ro'yxati (2026-11-19, h
 
 ## Yozish asboblari (Spend-Guard bilan himoyalangan)
 
-`ads_create_*`, `ads_update_entity`, `ads_activate_entity`, `ads_duplicate_entity`, `ads_delete_*`, `ads_creative_*`.
+`ads_create_*`, `ads_update_entity`, `ads_activate_entity`, `ads_duplicate_entity`, `ads_delete_*`, `ads_creative_*`, `ads_apply_recommendation` (Meta tavsiyasini reklamaga qo'llaydi), `ads_dataset_send_events` (yuborilgan hodisa qaytarilmaydi), `ads_fb_partner_permission_manager` / `ads_ig_partnership_permission_manager` (faqat so'rov **yuborganda**; tekshirish erkin).
 
 1. Avval `tyrion_run spend-guard packet ...` bilan change packet tayyorlanadi: `clients/<slug>/changes/<id>.json`.
 2. Packet'da **rollback rejasi majburiy**: o'qilgan rasmiy sahifalardagi asboblar ro'yxatida o'zgarishni qaytaruvchi (undo) asbob ko'rsatilmagan; Tyrion uni mavjud deb hisoblamaydi.

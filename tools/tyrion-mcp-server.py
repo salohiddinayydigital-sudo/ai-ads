@@ -33,8 +33,8 @@ SERVER_VERSION = (VAULT / "VERSION").read_text(encoding="utf-8").strip() if (VAU
 RUNNABLE_TOOLS = (
     "ad-export-analyzer", "adlib-mine", "brain-search", "calculator", "call-insights", "capi-utm-builder",
     "client-workspace", "creative-analytics", "creative-matrix", "crm-bridge", "doctor", "experiments",
-    "instincts", "meta-audience", "meta-insights-sync", "meta-targeting-engine", "normalize", "pulse",
-    "report-html", "skill-search", "spend-guard", "tyrion", "tyrion-shield", "tyrion_workflows", "video-run",
+    "instincts", "landing-audit", "meta-audience", "meta-insights-sync", "meta-targeting-engine", "normalize", "pulse",
+    "quick-audit", "report-html", "search-ads", "skill-search", "spend-guard", "tyrion", "tyrion-shield", "tyrion_workflows", "video-run",
 )
 # Runs that would send data out or rewrite the plugin itself: refused here, the operator runs them by hand.
 RUN_BLOCKED_FLAGS = {"crm-bridge": frozenset({"--confirm"})}
@@ -115,8 +115,8 @@ MCP_TOOLS = [
                 "account_id": {"type": "string", "default": ""},
                 "level": {"type": "string", "default": "adset"},
                 "date_preset": {"type": "string", "default": "last_7d"},
-                "target_cpa": {"type": "number", "default": 15.0},
-                "breakeven_roas": {"type": "number", "default": 2.0},
+                "target_cpa": {"type": "number", "description": "In account currency. Omit if unknown: decisions are then relative to the account average, never to an invented target."},
+                "breakeven_roas": {"type": "number", "description": "Omit if unknown"},
                 "primary_conversion": {"type": "string", "default": "auto"},
                 "currency": {"type": "string", "default": ""},
                 "max_pages": {"type": "integer", "default": 20},
@@ -415,14 +415,20 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         raw_json_arg = str(args.get("from_raw_json", "")).strip()
         raw_path: Path | None = None
         if raw_json_arg:
-            candidate = (VAULT / raw_json_arg) if not Path(raw_json_arg).is_absolute() else Path(raw_json_arg)
-            raw_path = tcore.validate_safe_path(candidate, allowed_root=VAULT)
+            # Operator snapshots live in the project folder; bundled demo files live in the plugin folder.
+            work = tcore.workspace_root()
+            given = Path(raw_json_arg)
+            candidate = given if given.is_absolute() else next(
+                (base / given for base in (work, VAULT) if (base / given).is_file()), work / given)
+            root = VAULT if candidate.resolve().is_relative_to(VAULT.resolve()) else work
+            raw_path = tcore.validate_safe_path(candidate, allowed_root=root)
         return mis.sync_and_analyze(
             account_id=str(args.get("account_id", "")),
             level=str(args.get("level", "adset")),
             date_preset=str(args.get("date_preset", "last_7d")),
-            target_cpa=tcore.require_number(args.get("target_cpa", 15.0), "target_cpa", min_val=0.01),
-            breakeven_roas=tcore.require_number(args.get("breakeven_roas", 2.0), "breakeven_roas", min_val=0.01),
+            target_cpa=tcore.require_number(args["target_cpa"], "target_cpa", min_val=0.01) if args.get("target_cpa") is not None else None,
+            breakeven_roas=(tcore.require_number(args["breakeven_roas"], "breakeven_roas", min_val=0.01)
+                            if args.get("breakeven_roas") is not None else None),
             primary_conversion=str(args.get("primary_conversion", "auto")),
             currency_override=str(args.get("currency", "")),
             max_pages=tcore.safe_int(args.get("max_pages", 20), default=20, min_val=1, max_val=100, field_name="max_pages"),
@@ -592,7 +598,7 @@ def process_raw_line(raw_line: str) -> dict[str, Any] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v9.0.0 Native STDIO MCP Server")
+    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v10.0.0 Native STDIO MCP Server")
     parser.add_argument("--list-tools", action="store_true", help="Mavjud MCP tool'lar ro'yxatini JSON formatda chiqarish")
     args = parser.parse_args(argv)
     if args.list_tools:

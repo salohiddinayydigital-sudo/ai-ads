@@ -38,6 +38,7 @@ from pathlib import Path
 _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
+import intent_rules as intents  # noqa: E402
 import market_locale as mloc  # noqa: E402
 import tyrion_workflows as twf  # noqa: E402
 from typing import Any, Callable
@@ -111,10 +112,10 @@ MULTILINGUAL_CONCEPT_MAP: list[tuple[tuple[str, ...], dict[str, Any]]] = [
     (
         ("creative", "ad creative", "ad-cratinv", "video kontent", "vedio kontent", "video reklama", "reels skript", "reels ssenariy", "ugc video", "imessage ad", "chatgpt ad", "greenscreen ad", "motion video ad", "faceless video ad", "kreativ yozib ber", "видео креатив", "сценарий видео рекламы", "сценарий рилс"),
         {
-            "domains": ["creative", "video", "creative"],
+            "domains": ["creative", "video"],
             "platforms": ["meta", "tiktok", "youtube", "instagram"],
-            "boost_agents": {"creative-strategist": 38.0, "video-producer": 36.0, "creative-strategist": 22.0},
-            "boost_skills": {"creative": 42.0, "video": 36.0, "creative": 28.0},
+            "boost_agents": {"creative-strategist": 38.0, "video-producer": 36.0},
+            "boost_skills": {"creative": 42.0, "video": 36.0},
             "refs": [
                 "skills/creative/references/ad-creative/references/meta-creative-formats.md",
                 "skills/creative/references/ad-creative/references/video-ad-scripts-and-specs.md",
@@ -129,7 +130,7 @@ MULTILINGUAL_CONCEPT_MAP: list[tuple[tuple[str, ...], dict[str, Any]]] = [
         {
             "domains": ["optimization", "budget", "scaling"],
             "platforms": ["multi-platform"],
-            "boost_skills": {"analyze": 65.0, "budget": 45.0, "budget": 20.0},
+            "boost_skills": {"analyze": 65.0, "budget": 45.0},
             "boost_agents": {"budget-analyst": 36.0},
             "refs": ["skills/audit/references/ads/budget-allocation.md", "skills/audit/references/ads/bidding-strategies.md"],
             "tools": ["tools/spend-guard.py", "tools/calculator.py"],
@@ -152,8 +153,8 @@ MULTILINGUAL_CONCEPT_MAP: list[tuple[tuple[str, ...], dict[str, Any]]] = [
             "domains": ["strategy", "launch", "planning", "audience", "creative", "budget"],
             "platforms": ["multi-platform"],
             "multi_step": True,
-            "boost_skills": {"strategy": 28.0, "strategy": 20.0, "strategy": 18.0, "offers": 18.0, "budget": 16.0, "audience": 15.0},
-            "boost_agents": {"strategist": 30.0, "strategist": 20.0, "audience-architect": 18.0, "creative-strategist": 16.0, "budget-analyst": 16.0},
+            "boost_skills": {"strategy": 28.0, "offers": 18.0, "budget": 16.0, "audience": 15.0},
+            "boost_agents": {"strategist": 30.0, "audience-architect": 18.0, "creative-strategist": 16.0, "budget-analyst": 16.0},
             "refs": ["skills/audit/references/ads/thinking-framework.md", "skills/audit/references/ads/budget-allocation.md"],
             "tools": ["tools/client-workspace.py", "tools/calculator.py", "tools/meta-audience.py", "tools/creative-matrix.py"],
         },
@@ -164,7 +165,7 @@ MULTILINGUAL_CONCEPT_MAP: list[tuple[tuple[str, ...], dict[str, Any]]] = [
             "domains": ["social", "content"],
             "platforms": ["instagram"],
             "boost_skills": {"social": 28.0, "content": 24.0, "video": 12.0},
-            "boost_agents": {"content-planner": 30.0, "content-planner": 24.0},
+            "boost_agents": {"content-planner": 30.0},
             "refs": ["skills/content/references/social/references/post-templates.md", "skills/content/references/social/references/carousel-frameworks.md", "skills/content/references/content-strategy/references/content-distribution.md"],
             "tools": ["tools/creative-matrix.py"],
         },
@@ -174,8 +175,8 @@ MULTILINGUAL_CONCEPT_MAP: list[tuple[tuple[str, ...], dict[str, Any]]] = [
         {
             "domains": ["tracking", "technical", "analytics"],
             "platforms": ["meta", "web"],
-            "boost_skills": {"tracking": 32.0, "tracking": 16.0, "analytics": 14.0},
-            "boost_agents": {"tracking-specialist": 32.0, "tracking-specialist": 22.0},
+            "boost_skills": {"tracking": 32.0, "analytics": 14.0},
+            "boost_agents": {"tracking-specialist": 32.0},
             "refs": ["skills/audit/references/ads/conversion-tracking.md"],
             "tools": ["tools/capi-utm-builder.py", "tools/spend-guard.py"],
         },
@@ -186,7 +187,7 @@ MULTILINGUAL_CONCEPT_MAP: list[tuple[tuple[str, ...], dict[str, Any]]] = [
             "domains": ["competitor", "research", "strategy", "positioning", "offers", "audience"],
             "platforms": ["multi-platform"],
             "multi_step": True,
-            "boost_skills": {"competitors": 38.0, "offers": 34.0, "strategy": 22.0, "strategy": 20.0, "competitors": 15.0},
+            "boost_skills": {"competitors": 38.0, "offers": 34.0, "strategy": 22.0},
             "boost_agents": {"strategist": 32.0, "research-verifier": 26.0, "creative-strategist": 16.0},
             "refs": ["skills/audit/references/ads/thinking-framework.md", "skills/strategy/references/offers/references/value-equation.md"],
             "tools": ["tools/meta-audience.py", "tools/brain-search.py", "tools/creative-matrix.py"],
@@ -253,7 +254,7 @@ MULTILINGUAL_CONCEPT_MAP: list[tuple[tuple[str, ...], dict[str, Any]]] = [
         {
             "domains": ["budget", "finance"],
             "platforms": ["multi-platform"],
-            "boost_skills": {"budget": 28.0, "budget": 26.0},
+            "boost_skills": {"budget": 28.0},
             "boost_agents": {"budget-analyst": 32.0},
             "refs": ["skills/audit/references/ads/budget-allocation.md"],
             "tools": ["tools/calculator.py", "tools/spend-guard.py"],
@@ -265,7 +266,7 @@ MULTILINGUAL_CONCEPT_MAP: list[tuple[tuple[str, ...], dict[str, Any]]] = [
             "domains": ["reporting", "analytics"],
             "platforms": ["multi-platform"],
             "boost_skills": {"report": 30.0},
-            "boost_agents": {"release-verifier": 30.0},
+            "boost_agents": {"data-analyst": 30.0},
             "refs": ["skills/audit/references/ads/scoring-system.md", "skills/audit/references/ads/status-contract.md"],
             "tools": ["tools/ad-export-analyzer.py", "tools/calculator.py"],
         },
@@ -767,6 +768,17 @@ _CLARIFY_QUESTIONS = {
 }
 
 
+def agent_choice(basis: str, rule: str = "") -> dict[str, Any]:
+    """Tanlov nimaga asoslangani. Qoida yoki oqim topilmasa — bu so'z o'xshashligi xolos: hal qiluvchi so'z modelda, unga jamoa ro'yxati beriladi."""
+    out: dict[str, Any] = {"basis": basis, "trust": "high" if basis in ("intent_rule", "workflow", "agent_hint") else "low"}
+    if rule:
+        out["rule"] = rule
+    if out["trust"] == "low":
+        out["instruction"] = "Word similarity only. Read the request yourself and pick the right specialist from `roster`; if it is about the user's own business, sales, clients or ads, treat it as in scope."
+        out["roster"] = {n: re.sub(r"^Use this agent (for|to|after|when)\s+", "", a.get("description") or a.get("role") or "").split(". ")[0][:120] for n, a in sorted(load_agents().items())}
+    return out
+
+
 def clarifying_questions_for(lang: str) -> list[str]:
     if lang in ("uz_latin", "uz_cyrillic", "uz"):
         return list(_CLARIFY_QUESTIONS["uz"])
@@ -791,6 +803,9 @@ def tokens(value: str) -> list[str]:
             result.append(wl)
     return result
 
+
+# Ball teng bo'lsa alifbo emas, mazmun hal qiladi: avval keng profilli agentlar, tekshiruvchilar esa oxirida.
+_TIE_ORDER = {"strategist": 0, "platform-auditor": 1, "data-analyst": 2, "creative-strategist": 3, "compliance-reviewer": 10, "release-verifier": 11}
 
 TRIGGER_MAX_GAP = 2  # words allowed between two trigger words ("CPL 3 baravar oshdi" ~ "cpl oshdi")
 
@@ -1080,6 +1095,7 @@ def _terminal_plan(
         },
         "market_context": market_info,
         "primary_agent": "",
+        "agent_choice": agent_choice("none"),
         "supporting_agents": [],
         "required_skills": [],
         "supporting_skills": [],
@@ -1300,6 +1316,13 @@ def route_task(
         exec_plan = None
         agent_hint = _exact_agent
 
+    # Maqsad qatlami (tools/intent_rules.py): foydalanuvchi nima ISTAYOTGANI skill matnidagi so'z o'xshashligidan ustun.
+    intent = intents.match(clean_query) if not agent_hint else None
+    if intent and (intent["agent"] not in agents or intent["skill"] not in skills_by_name):
+        intent = None
+    if intent and exec_plan and exec_plan["primary_agent"] != intent["agent"]:
+        exec_plan = None
+
     global_hits = rank(skills, clean_query, idf_pool=skills)
     if not agent_hint:
         global_hits = apply_intent_bias(global_hits, norm_q)
@@ -1327,6 +1350,9 @@ def route_task(
         return bool(set(q_tokens) & structured_vocab)
 
     strong_hits = [(sc, s) for sc, s in effective_hits if sc >= 10.0 and _has_structured_match(s)]
+    if intent:
+        _top = max([40.0] + [sc for sc, _s in strong_hits])
+        strong_hits = [(_top, skills_by_name[intent["skill"]])] + [(sc, s) for sc, s in strong_hits if s["name"] != intent["skill"]]
 
     # Scope-darvoza: marketingga aloqasiz yoki juda umumiy so'rovga agent tanlamaymiz (hech narsa yuklanmaydi).
     agent_trigger_hits = {
@@ -1334,7 +1360,7 @@ def route_task(
         for an, ai in agents.items()
     }
     agent_trigger_hits = {an: h for an, h in agent_trigger_hits.items() if h}
-    signals = scope_signals(clean_query, q_tokens, has_concepts=bool(matched_concepts) or bool(agent_trigger_hits))
+    signals = scope_signals(clean_query, q_tokens, has_concepts=bool(matched_concepts) or bool(agent_trigger_hits) or bool(intent))
     scope_status = ""
     if signals["greeting_only"]:
         scope_status = "out_of_scope"
@@ -1365,19 +1391,19 @@ def route_task(
         confidence_level = "low"
         confidence_explanation = (
             "Aniq maxsus skill triggeri topilmadi; foydalanuvchini to'xtatmaslik uchun "
-            "`ads` konduktori va umumiy strategik workflow (`fallback_ready`) faollashtirildi."
+            "`tyrion` dirijyori va umumiy strategik workflow (`fallback_ready`) faollashtirildi."
         )
         fallback_plan = {
             "triggered": True,
             "mode": "UNIVERSAL_CONDUCTOR_FALLBACK",
-            "conductor": "ads",
+            "conductor": "tyrion",
             "fallback_agent": primary_agent,
             "explanation": (
                 "Maxsus skill topilmaganda tizim `needs_input` bilan to'xtab qolmaydi va foydalanuvchidan "
-                "skill/agent nomini so'ramaydi; umumiy `ads` konduktor metodikasi bilan xavfsiz davom etadi."
+                "skill/agent nomini so'ramaydi; umumiy `tyrion` metodikasi bilan xavfsiz davom etadi."
             ),
             "steps": [
-                "1. Vazifa maqsadi, biznes modeli va kanal kontekstini ajratib olish (`ads/SKILL.md`).",
+                "1. Vazifa maqsadi, biznes modeli va kanal kontekstini ajratib olish (`skills/tyrion/SKILL.md`).",
                 "2. `tools/brain-search.py` orqali 100 ta wiki qayd va 9 ta playbook ichidan mos SOP qidirish.",
                 "3. Umumiy strategik va iqtisodiy tamoyillar (`00-manba`, `70-charter-baseline`) asosida yechim berish.",
             ],
@@ -1451,8 +1477,10 @@ def route_task(
 
         ranked_agents = sorted(
             [(sc, aname) for aname, sc in agent_scores.items() if sc > 0],
-            key=lambda x: (-x[0], x[1]),
+            key=lambda x: (-x[0], _TIE_ORDER.get(x[1], 9), x[1]),
         )
+        if intent:
+            ranked_agents = [(max([s for s, _a in ranked_agents] + [40.0]), intent["agent"])] + [r for r in ranked_agents if r[1] != intent["agent"]]
         primary_agent = ranked_agents[0][1] if ranked_agents else (top_skill["agents"][0] if top_skill["agents"] else "strategist")
 
         supporting_agents = []
@@ -1517,15 +1545,25 @@ def route_task(
             f"Asosiy agent `{primary_agent}` va `{', '.join(required_skills)}` skill(lar)i "
             f"so'rov maqsadi, til ({lang}) va trigger/IDF mosligi (ball={round(top_score, 1)}) asosida tanlandi."
         )
+        if intent:
+            confidence_score, confidence_level = max(confidence_score, 0.9), "high"
+            confidence_explanation = (
+                f"Maqsad qoidasi `{intent['rule']}` mos keldi ({', '.join(intent['matched'][:3])}): "
+                f"asosiy agent `{primary_agent}`, skill `{required_skills[0]}`."
+            )
+        elif not agent_hint and not exec_plan:
+            # Qoida ham, oqim ham topilmadi: yuqori foiz ko'rsatish yolg'on ishonch bo'lardi
+            confidence_score = min(confidence_score, 0.7)
+            confidence_level = "medium" if confidence_score >= 0.60 else "low"
         if global_registry_fallback_used:
             confidence_explanation += f" (`{agent_hint}` agentining lokal skilllari yetarli bo'lmagani uchun global reyestrdan topildi)."
 
         fallback_plan = {
             "triggered": False,
             "mode": "ALTERNATIVE_SKILL_AND_CONDUCTOR_BACKUP",
-            "conductor": "ads",
+            "conductor": "tyrion",
             "fallback_agent": supporting_agents[0] if supporting_agents else "research-verifier",
-            "explanation": "Agar asosiy skill davomida qo'shimcha ma'lumot yoki boshqa platforma ehtiyoji chiqsa, `--reroute-with` orqali zaxira agent va `ads` konduktoriga o'tiladi.",
+            "explanation": "Agar asosiy skill davomida qo'shimcha ma'lumot yoki boshqa platforma ehtiyoji chiqsa, `--reroute-with` orqali zaxira agent va `tyrion` dirijyoriga o'tiladi.",
             "steps": [
                 f"1. Birinchi tanlov (`{required_skills[0]}`) bo'yicha to'liq ko'rsatmalarni o'qib tahlilni bajarish.",
                 "2. Qo'shimcha yo'nalish chiqsa, `reroute_task` orqali yordamchi mutaxassisni ulash.",
@@ -1906,6 +1944,7 @@ def route_task(
         },
         "market_context": market_info,
         "primary_agent": primary_agent,
+        "agent_choice": agent_choice("agent_hint" if agent_hint else ("intent_rule" if intent else ("workflow" if exec_plan else "similarity")), intent["rule"] if intent else ""),
         "supporting_agents": supporting_agents,
         "required_skills": required_skills,
         "supporting_skills": supporting_skills,
@@ -2751,7 +2790,7 @@ def cmd_tokens(args: argparse.Namespace) -> int:
         print(json.dumps(prof, ensure_ascii=False, indent=2))
         return 0
     print("=" * 74)
-    print("  ⚡ TYRION v9.0 TOKEN CONSUMPTION & COST EFFICIENCY REPORT")
+    print("  ⚡ TYRION v10.0 TOKEN CONSUMPTION & COST EFFICIENCY REPORT")
     print("=" * 74)
     nv = prof["naive_full_vault"]
     print(f"  Butun baza hajmi (63 skill + 100 wiki + 36 agent): {nv['total_markdown_bytes']:,} bayt (~{nv['estimated_tokens']:,} token)")

@@ -9,7 +9,7 @@ updated: 2026-09-03
 
 # 🎯 NISHA PLAYBOOKLAR (tayyor strategiyalar)
 
-> 📖 **O'qish:** mijoz nishasi shu ro'yxatda bo'lsa — kampaniya/strategiya ishini boshlashdan oldin tegishli blokni yukla. Xom matnlar: `local/raw/kanal-bilim/`.
+> 📖 **O'qish:** mijoz nishasi shu ro'yxatda bo'lsa — kampaniya/strategiya ishini boshlashdan oldin tegishli blokni yukla. Manba: `local/raw/kanal-bilim/` (xom matn repoga kiritilmagan).
 
 ## 1. PREMIUM ATIR DO'KONI (yuqori chek)
 

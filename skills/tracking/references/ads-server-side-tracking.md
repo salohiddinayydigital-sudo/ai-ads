@@ -42,11 +42,11 @@ data. Never retain raw identifiers or credentials in artifacts.
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/conversion-tracking.md`
 - `ads/references/compliance.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)
-Before generating recommendations or mutating plans for `ads-server-side-tracking`, execute the relevant Tyrion v9.0 deterministic checks:
+Before generating recommendations or mutating plans for `ads-server-side-tracking`, execute the relevant Tyrion v10.0 deterministic checks:
 - **Unit Economics & Break-Even:** `tyrion_run calculator breakeven --price <AOV> --cogs <COGS>`
 - **Meta Audience & Funnel Diagnostics:** `tyrion_run meta-audience architect --niche <niche> --budget <daily_usd>`
 - **CSV/JSON Export & Breakdown Effect:** `tyrion_run ad-export-analyzer analyze --file <export.csv>`

@@ -417,8 +417,8 @@ Visual or structured representation of how content interconnects.
 
 ## References
 
-- **[Content Distribution Spine](references/content-distribution.md)**: Create Once Distribute Twice, ORB as a funnel, the ownership paradox, platform half-lives, the Content Distribution Flywheel, and the per-flagship atomization checklist
-- **[Headless CMS Guide](references/headless-cms.md)**: CMS selection, content modeling for marketing, editorial workflows, platform comparison (Sanity, Contentful, Strapi)
+- **[Content Distribution Spine](content-strategy/references/content-distribution.md)**: Create Once Distribute Twice, ORB as a funnel, the ownership paradox, platform half-lives, the Content Distribution Flywheel, and the per-flagship atomization checklist
+- **[Headless CMS Guide](content-strategy/references/headless-cms.md)**: CMS selection, content modeling for marketing, editorial workflows, platform comparison (Sanity, Contentful, Strapi)
 
 ---
 
@@ -454,7 +454,7 @@ Visual or structured representation of how content interconnects.
 - Mobil birinchi: 90%+ trafik telefondan — matn qisqa, vertikal formatlar ustuvor (ozbekiston-konteksti)
 
 ### Bog'liq lokal fayllar
-- `local/ozbekiston-konteksti.md`
-- `local/wiki/kontent-formulalari.md`
-- `local/wiki/nisha-playbooklar.md`
-- `local/meta-playbook-uz.md`
+- `wiki/ozbekiston-konteksti.md`
+- `wiki/kontent-formulalari.md`
+- `wiki/nisha-playbooklar.md`
+- `wiki/meta-playbook-uz.md`

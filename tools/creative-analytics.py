@@ -19,6 +19,11 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import tyrion_core as tcore  # noqa: E402
+
 DIMS = ["angle", "hook_type", "format", "persona", "offer", "awareness", "visual_first_3s", "language"]
 DIVERSITY_DIMS = ["angle", "hook_type", "format", "persona"]
 MIN_IMPRESSIONS = 1000
@@ -53,7 +58,7 @@ def load_rows(path: str) -> list[dict]:
 
 def _conv(row: dict, event: str | None) -> float:
     c = row.get("conversions") or {}
-    return float(c.get(event, 0)) if event else float(sum(c.values()))
+    return tcore.safe_float(c.get(event, 0)) if event else sum(tcore.safe_float(v) for v in c.values())
 
 
 def _metrics(a: dict) -> dict:
@@ -78,10 +83,10 @@ def _new() -> dict:
 
 
 def _add(a: dict, r: dict, event: str | None) -> None:
-    a["spend"] += float(r.get("spend", 0)); a["impressions"] += float(r.get("impressions", 0))
-    a["clicks"] += float(r.get("link_clicks") or r.get("clicks") or 0)
-    a["video_3s"] += float(r.get("video_3s", 0)); a["thruplay"] += float(r.get("thruplay", 0))
-    a["conversions"] += _conv(r, event); a["value"] += float(r.get("conversion_value", 0))
+    a["spend"] += tcore.safe_float(r.get("spend", 0)); a["impressions"] += tcore.safe_float(r.get("impressions", 0))
+    a["clicks"] += tcore.safe_float(r.get("link_clicks") or r.get("clicks") or 0)
+    a["video_3s"] += tcore.safe_float(r.get("video_3s", 0)); a["thruplay"] += tcore.safe_float(r.get("thruplay", 0))
+    a["conversions"] += _conv(r, event); a["value"] += tcore.safe_float(r.get("conversion_value", 0))
 
 
 def diversity_score(active_tags: list[dict]) -> dict:
@@ -178,6 +183,7 @@ def _briefs(winners: dict, by_tag: dict, tags: dict) -> list[dict]:
             for _, a, h, f in cands[:3]] or [{"note": "yangi kombinatsiya qolmadi — yangi angle kiriting"}]
 
 
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Creative analytics (metrics.v1)")
     sub = ap.add_subparsers(dest="cmd", required=True)

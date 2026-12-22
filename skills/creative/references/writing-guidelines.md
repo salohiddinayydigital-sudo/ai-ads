@@ -70,13 +70,13 @@ If no files specified, ask the user which files to review.
 ### UZ amaliyot qoidalari (manbalardan)
 1. Raqam gigiyenasi: tekshirilmagan raqam yozilmaydi — bilinmasa "ma'lumot yo'q" deb yoziladi (manba: `memory.md` §2 qoida 1)
 2. Javob va hujjatlar o'zbekcha (lotin) yoziladi, texnik atamalar inglizcha qoldiriladi (manba: `memory.md` §1 — til qoidasi)
-3. Til segmenti toza saqlanadi: o'zbek-lotin/kirill/rus matnlari alohida yoziladi, tarjima yo'li bilan aralashtirilmaydi (manba: `local\ozbekiston-konteksti.md` §3)
-4. Bozor matnlarida jargon emas, xalq tili: hook/matn "Poytaxtda kvartira olmoqchimisiz?" uslubida bo'lishi tekshiriladi (manba: `local\ozbekiston-konteksti.md` §3)
+3. Til segmenti toza saqlanadi: o'zbek-lotin/kirill/rus matnlari alohida yoziladi, tarjima yo'li bilan aralashtirilmaydi (manba: `wiki/ozbekiston-konteksti.md` §3)
+4. Bozor matnlarida jargon emas, xalq tili: hook/matn "Poytaxtda kvartira olmoqchimisiz?" uslubida bo'lishi tekshiriladi (manba: `wiki/ozbekiston-konteksti.md` §3)
 5. Reklama matni tekshirilganda qo'shimcha darvoza: Meta policy tekshiruvidan o'tmagan matn "tayyor" deb tasdiqlanmaydi (manba: `memory.md` §2 qoida 5)
-6. Miqdoriy da'vo bahosida global benchmark emas — akkauntning o'z tarixi bilan solishtirish qoidasi esda (manba: `local\ozbekiston-konteksti.md` §7.6)
+6. Miqdoriy da'vo bahosida global benchmark emas — akkauntning o'z tarixi bilan solishtirish qoidasi esda (manba: `wiki/ozbekiston-konteksti.md` §7.6)
 
 ### Bog'liq lokal fayllar
-- `memory.md` — til va raqam qoidalari (repo ildizi)
-- `local\ozbekiston-konteksti.md` — til segmentlari, xalq tili qoidasi (repo ildizi)
-- `local\meta-playbook-uz.md` — benchmark ogohlantirishi
-- `wiki/index.md` — vault qaydlari xaritasi (vault: `wiki`)
+- `MEMORY.md` — til va raqam qoidalari (repo ildizi)
+- `wiki/ozbekiston-konteksti.md` — til segmentlari, xalq tili qoidasi (repo ildizi)
+- `wiki/meta-playbook-uz.md` — benchmark ogohlantirishi
+- `INDEX.md` — bilim qaydlari xaritasi

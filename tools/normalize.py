@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """normalize.py — turli manbalarni `metrics.v1` (schemas/metrics.v1.json) formatiga keltiradi.
 
-Adapterlar: meta_mcp · meta_graph · google_ads · tiktok_csv · telegram_csv · generic_csv
+Adapterlar: meta_mcp · meta_graph · google_ads (GAQL) · meta_csv · google_csv · yandex_csv · tiktok_csv · telegram_csv · generic_csv
 
     python3 tools/normalize.py meta_graph --input raw.json --out metrics.json [--level ad] [--account-id act_1] [--currency USD]
     python3 tools/normalize.py generic_csv --input export.csv --platform meta --currency UZS --date 2026-11-01
@@ -26,12 +26,16 @@ Manba holati (source_status):
 - `--merge`: mavjud `--out` metrics.v1 fayliga qo'shadi (bir xil sana+entity qatori yangilanadi).
 - google_ads — GAQL natijalari (`metrics.cost_micros`, `segments.date`, `campaign.id`, camelCase yoki snake_case):
   source_status: unverified (developers.google.com bu muhitda tekshirilmagan).
+- meta_csv, google_csv, yandex_csv — interfeysdan yuklangan CSV (EN/RU/UZ sarlavhalar). Daraja eng chuqur to'ldirilgan
+  ustundan olinadi (reklama > ad set > kampaniya). Kunlik bo'linmasiz eksportda qator butun davrni jamlaydi: u `period_end`
+  bilan belgilanadi va `pulse` uni kunlik trend sifatida qabul qilmaydi.
 - tiktok_csv, telegram_csv — ustun nomlari: source_status: unverified; sarlavha taxalluslari tolerant.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import json
 import re
@@ -50,7 +54,7 @@ import tyrion_core as tcore  # noqa: E402
 
 SCHEMA_PATH = ROOT / "schemas" / "metrics.v1.json"
 SCHEMA_ID = "metrics.v1"
-ADAPTERS = ("meta_mcp", "meta_graph", "google_ads", "tiktok_csv", "telegram_csv", "generic_csv")
+ADAPTERS = ("meta_mcp", "meta_graph", "google_ads", "meta_csv", "google_csv", "yandex_csv", "tiktok_csv", "telegram_csv", "generic_csv")
 SOURCES = ("meta_mcp", "meta_graph", "google_mcp", "csv", "screenshot")
 
 
@@ -120,7 +124,7 @@ def parse_date(raw: Any) -> str | None:
             return datetime.strptime(s, fmt).date().isoformat()
         except ValueError:
             continue
-    return None
+    return _analyzer().parse_loose_date(s)  # "Dec 1, 2026", "1 декабря 2026 г."
 
 
 def _num_str(x: float) -> float | int:
@@ -537,14 +541,16 @@ def _reg(field: str, event: str | None, *keys: str) -> None:
         _EXTRA_HEADERS[k] = (field, event)
 
 
-_reg("date", None, "date", "day", "reporting starts", "stat time day", "report date", "segments date", "date start", "дата", "день")
+_reg("date", None, "date", "day", "reporting starts", "stat time day", "report date", "segments date", "date start", "дата", "день",
+     "дата начала отчетности", "начало отчетного периода", "sana", "kun")
+_reg("date_end", None, "reporting ends", "date stop", "date end", "дата окончания отчетности", "окончание отчетного периода")
 _reg("campaign_id", None, "campaign id")
 _reg("adset_id", None, "ad set id", "adset id", "ad group id")
 _reg("ad_id", None, "ad id")
 _reg("entity_id", None, "id", "entity id")
 _reg("reach", None, "reach", "охват")
-_reg("link_clicks", None, "link clicks", "inline link clicks")
-_reg("clicks", None, "clicks", "clicks all", "клики", "click")
+_reg("link_clicks", None, "link clicks", "inline link clicks", "клики по ссылке", "havola bosishlari")
+_reg("clicks", None, "clicks", "clicks all", "клики", "клики все", "click", "bosishlar")
 _reg("video_3s", None, "3 second video plays", "3s video views", "video views 3s", "3 second video views", "video plays 3s")
 _reg("thruplay", None, "thruplays", "thruplay", "video thruplay", "thru plays")
 _reg("event", "purchase", "purchases", "purchase", "website purchases", "complete payment", "покупки", "заказы")
@@ -558,16 +564,16 @@ _reg("conversion_value", None, "revenue", "purchase value", "conversion value", 
      "ценность конверсий")
 _reg("frequency", None, "frequency", "avg frequency", "частота")
 _reg("currency", None, "currency", "account currency", "currency code", "валюта")
-_reg("name", None, "name", "campaign name", "campaign", "ad set name", "adset name", "ad group name", "ad name",
-     "ad title", "title", "название кампании", "кампания", "название объявления", "объявление", "название")
-_reg("spend", None, "spend", "amount spent", "cost", "spent", "total spend", "расход", "расходы", "затраты", "потрачено")
+_reg("name", None, "name", "title", "название", "nomi")  # ad/adset/campaign ustunlari ad-export-analyzer aliaslaridan keladi
 _reg("impressions", None, "impressions", "impr", "views", "показы", "просмотры")
 # Hosila ko'rsatkichlar: tanilgan, qayta hisoblanadi (unmapped emas)
 _DERIVED = {"cpa", "cpm", "cpc", "ctr", "roas", "cost per result", "cost per conversion", "cost per purchase",
-            "цена конверсии", "цена цели", "budget"}
+            "цена конверсии", "цена цели", "цена за результат", "budget", "avg cpc"}
 
 _PLATFORM_DEFAULTS = {"tiktok_csv": ("tiktok", "campaign"), "telegram_csv": ("telegram", "ad"),
-                      "generic_csv": ("generic", "campaign")}
+                      "meta_csv": ("meta", "campaign"), "google_csv": ("google", "campaign"),
+                      "yandex_csv": ("yandex", "campaign"), "generic_csv": ("generic", "campaign")}
+_NAME_LEVELS = ("ad", "adset", "campaign")
 
 
 def _resolve_header(h: str) -> tuple[str, str | None] | None:
@@ -576,7 +582,8 @@ def _resolve_header(h: str) -> tuple[str, str | None] | None:
     if key in _EXTRA_HEADERS:
         return _EXTRA_HEADERS[key]
     hit = an._ALIAS_INDEX.get(key)
-    if hit and hit[0] in ("name", "spend", "impressions", "clicks", "frequency", "revenue", "currency"):
+    if hit and hit[0] in ("name", "ad", "adset", "campaign", "spend", "impressions", "clicks", "reach", "frequency", "revenue",
+                          "currency", "conversion_action_type"):
         return ("conversion_value" if hit[0] == "revenue" else hit[0], None)
     if hit and hit[0] in ("purchases", "leads", "conversions"):
         return ("event", {"purchases": "purchase", "leads": "lead", "conversions": "conversion"}[hit[0]])
@@ -585,12 +592,21 @@ def _resolve_header(h: str) -> tuple[str, str | None] | None:
     return None
 
 
+def _entity_slug(parts: list[str]) -> str:
+    """ID ustuni yo'q eksportlar uchun barqaror ID. Kirill nomlar yoki bir xil reklama nomi turli ad set'larda bo'lsa,
+    oddiy slug ularni bitta obyektga birlashtirib yuborardi — shuning uchun to'liq yo'lning qisqa xeshi qo'shiladi."""
+    slug = tcore.safe_slug(parts[0], fallback="entity", max_len=48)
+    if len(parts) == 1 and parts[0].isascii() and len(parts[0]) <= 48:
+        return slug
+    return f"{slug}-{hashlib.sha1(' / '.join(parts).encode('utf-8')).hexdigest()[:8]}"
+
+
 def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account_id: str | None = None,
                   currency: str | None = None, platform: str | None = None, default_date: str | None = None,
                   synthetic: bool = False) -> dict:
     an = _analyzer()
     try:
-        rows_in = an.load_rows(path)
+        rows_in, period = an.load_export(path)
     except FileNotFoundError:
         raise NormalizeError(f"Fayl topilmadi: {path}") from None
     except ValueError as exc:  # ExportFormatError ham ValueError
@@ -600,6 +616,8 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
     default_platform, default_level = _PLATFORM_DEFAULTS[adapter]
     plat = (platform or default_platform).strip().lower()
     lvl_default = level or default_level
+    if period and not default_date:
+        default_date = period[0]
     if lvl_default not in ("campaign", "adset", "ad"):
         raise NormalizeError(f"Noto'g'ri level: {lvl_default!r} (campaign|adset|ad)")
     headers: list[str] = []
@@ -630,14 +648,18 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
             spend_ccy = an.normalize_header(h)[1]
     if "spend" not in chosen:
         raise NormalizeError("Sarf (spend/cost/amount spent) ustuni topilmadi.", unmapped or headers)
+    # Daraja aniq berilmasa, faylda to'ldirilgan eng chuqur ustundan olinadi (reklama > ad set > kampaniya)
+    if level is None:
+        lvl_default = next((lv for lv in _NAME_LEVELS if lv in chosen and any(str(r.get(chosen[lv]) or "").strip() for r in rows_in)),
+                           lvl_default)
     out: list[dict] = []
     skipped = 0
     for idx, r in enumerate(rows_in, 1):
         where = f"qator {idx}"
         vals = {slot: r.get(h) for slot, h in chosen.items()}
-        name = str(vals.get("name") or "").strip()
-        first_cell = str(next(iter(r.values()), "") or "").strip()
-        if (name and an._TOTAL_ROW_RE.match(name)) or (first_cell and an._TOTAL_ROW_RE.match(first_cell)):
+        path_names = [str(vals.get(lv) or "").strip() for lv in _NAME_LEVELS[_NAME_LEVELS.index(lvl_default):]]
+        name = path_names[0] or str(vals.get("name") or "").strip()
+        if an._is_total_row(r):
             skipped += 1
             continue
         raw_spend = vals.get("spend")
@@ -651,6 +673,7 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
         date = parse_date(vals.get("date")) if "date" in chosen else None
         if not date:
             date = parse_date(default_date)
+        period_end = parse_date(vals.get("date_end")) if "date_end" in chosen else (period[1] if period and "date" not in chosen else None)
         if not date:
             raise NormalizeError(f"{where}: sana ustuni yo'q yoki noto'g'ri (CSV'da Date ustuni kerak yoki --date bering)", unmapped)
         ccy = str(vals.get("currency") or "").strip().upper() or (spend_ccy or "") or (currency or "").strip().upper()
@@ -662,9 +685,14 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
         if not eid:
             if not name:
                 raise NormalizeError(f"{where}: entity ID ham, nom ham yo'q", unmapped)
-            eid = tcore.safe_slug(name, fallback="entity", max_len=64)
+            eid = _entity_slug([p for p in (name, *path_names[1:]) if p])
         row = _base_row(date=date, platform=plat, account_id=account_id or "unknown", level=lvl, entity_id=eid,
                         entity_name=name, spend=spend, currency=ccy, source="csv", synthetic=synthetic)
+        if period_end and period_end > date:
+            row["period_end"] = period_end  # qator bir necha kunni jamlagan: kunlik trend (pulse) uchun yaramaydi
+        for lv, parent in zip(_NAME_LEVELS[_NAME_LEVELS.index(lvl) + 1:], path_names[1:]):
+            if parent:
+                row[f"{lv}_name"] = parent
         for fld in ("impressions", "reach", "frequency", "clicks", "link_clicks", "video_3s", "thruplay"):
             if fld in chosen:
                 _set_opt(row, fld, _nonneg(num(vals.get(fld)), where, fld))
@@ -676,6 +704,12 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
                 v = _nonneg(num(vals.get(slot)), where, slot)
                 if v:
                     conv[slot.split(":", 1)[1]] = _num_str(v)
+        family = an._family_from_action(str(vals.get("conversion_action_type") or "").lower())
+        if "conversion" in conv and family:
+            # "Results" nimani anglatishi indikatordan ma'lum: aniq nom beriladi, bosish/qamrov esa konversiya sanalmaydi
+            n = conv.pop("conversion")
+            if family != an.UPPER_FUNNEL:
+                conv.setdefault({"PURCHASE": "purchase", "LEAD": "lead", "MESSAGING": "messaging"}[family], n)
         if conv:
             row["conversions"] = conv
         cv = _nonneg(num(vals.get("conversion_value")), where, "conversion_value") if "conversion_value" in chosen else None
@@ -801,6 +835,7 @@ def load_metrics_file(path: str | Path) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- CLI
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Manbalarni metrics.v1 ga normallashtirish")
     ap.add_argument("adapter", help="|".join(ADAPTERS) + "|validate|list")

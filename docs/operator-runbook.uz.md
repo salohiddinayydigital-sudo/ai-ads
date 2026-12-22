@@ -1,4 +1,4 @@
-# Tyrion 9.0 — operator qo'llanmasi
+# Tyrion 10.0 — operator qo'llanmasi
 
 Bu hujjat Tyrion'dan har kuni foydalanadigan targetolog uchun: qayerda ishlash, ertalabki tekshiruv, hisobga o'zgarish kiritish va muammo chiqqanda nima qilish.
 
@@ -21,7 +21,22 @@ Papka tanlash tartibi: `TYRION_WORKSPACE` → Claude Code loyihasi (`CLAUDE_PROJ
 
 Yangi mijoz: `/mijoz` yoki "yangi mijoz ochamiz: <nom>". Tyrion `clients/<slug>/` ni yaratadi.
 
-## 2. Ertalabki triage (5–10 daqiqa)
+## 2. Eng tez yo'l: fayl tashlang
+
+Ads Manager, Google Ads yoki Yandex'dan CSV yuklab, chatga tashlang va `/tekshir` deb yozing. Sayt havolasi va bitta mijozga to'lashga tayyor summangizni (maqsadli CPA) qo'shsangiz, javob aniqroq bo'ladi. Natija: birinchi gapda qancha pul behuda ketayotgani, keyin eng muhim 3 ta ish, to'liq ro'yxat faylda.
+
+| Savolingiz | Buyruq |
+|---|---|
+| Qidiruvda qaysi so'zlarga pul ketyapti? | `/minus` + qidiruv so'rovlari hisoboti |
+| Saytga kiryapti, nega ariza yo'q? | `/landing <havola>` |
+| Bloger shu pulga arziydimi? | `/bloger` + narx, oxirgi postlar ko'rishi, bitta sotuvdan foyda |
+| Mijoz "qimmat" desa nima deymiz? | `/sotuv` |
+
+"Tasodif bo'lish ehtimoli 14%" degani: reklama aslida yaxshi bo'lsa ham, 100 holatdan 14 tasida shunday natija chiqadi. Foiz katta bo'lsa, o'chirishga shoshilmang.
+
+Buyruqni eslab qolish shart emas. Oddiy tilda yozsangiz, Tyrion mutaxassisni o'zi tanlaydi.
+
+## 3. Ertalabki triage (5–10 daqiqa)
 
 `/morning-triage <mijoz>` deb yozing yoki oddiy tilda so'rang: "ertalabki triage, <mijoz>".
 
@@ -38,7 +53,7 @@ Natijani o'qishda nimaga qarash kerak:
 - `pagination_incomplete: true` chiqsa, ma'lumot to'liq emas. Xulosa qilishdan oldin qolgan sahifalarni oldiring.
 - `insufficient_data`: konversiya kam, hozircha qaror qilmang.
 
-## 3. Hisobga o'zgarish kiritish
+## 4. Hisobga o'zgarish kiritish
 
 ### Standart rejim: `live_execution = off`
 
@@ -72,12 +87,12 @@ Holatni ko'rish: "jonli ijro holati" deb so'rang (`spend-guard live status`). Ja
 
 Bitta cheklovni bilib qo'ying: "tasdiq" fayldagi yozuv xolos, uni model ham yozishi mumkin. Haqiqiy himoya — Claude Code'ning har bir yozishdan oldingi ruxsat oynasi. Shuning uchun Meta yozish asboblariga hech qachon "doim ruxsat" bermang.
 
-## 4. O'rganish va xotira
+## 5. O'rganish va xotira
 
 - `/learn` — kampaniyadan chiqqan saboqni saqlaydi (`.tyrion/instincts.json`). Saboq tasdiqlangach, `.tyrion/MEMORY.md` ga ko'tariladi va keyingi sessiyalarda eslatiladi.
 - Saboqlar loyihangizda qoladi: plagin yangilanganda yo'qolmaydi.
 
-## 5. Muammo bo'lsa
+## 6. Muammo bo'lsa
 
 | Belgi | Nima qilish kerak |
 |---|---|
@@ -86,6 +101,7 @@ Bitta cheklovni bilib qo'ying: "tasdiq" fayldagi yozuv xolos, uni model ham yozi
 | Router noto'g'ri mutaxassisni tanladi | So'rovni aniqroq yozing ("ertalabki triage", "CPL oshdi") yoki agent nomini ayting |
 | Javobda yorliqsiz raqamlar | Stop hook modeldan javobni bir marta yorliqlar bilan qayta yozishni so'raydi; baribir bo'lmasa, manbasini so'rang |
 | `normalize` "level noma'lum" deydi | MCP so'rovidagi `level` ni bering (`--level ad`) |
+| PDF chiqmadi | Chrome yoki Edge kerak; joyi boshqacha bo'lsa `TYRION_CHROME` ga to'liq yo'l bering. HTML fayl baribir tayyor bo'ladi |
 | Jonli o'zgarish rad etildi | Rad etish sababini o'qing (muddat, xesh, limit, o'chirish). Kerak bo'lsa yangi paket tuzdiring |
 
 Batafsil: `hooks/README.md` (hook'lar va muhit o'zgaruvchilari), `skills/connect/references/meta-ads-mcp.md` (Meta MCP tartibi), `rules/40-xavfsizlik-va-hisob.md`, `rules/00-manba.md`.

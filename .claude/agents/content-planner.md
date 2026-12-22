@@ -74,8 +74,9 @@ Reference: `skills/content/references/content-strategy.md`, `skills/content/refe
 2. **Ustunlar:** 3–5 pillar, funnel ulushi `HEURISTIC_PRIOR_MODEL` deb belgilanadi.
 3. **Kanal va format** auditoriya odatiga mos (UZ: Instagram + Telegram kanal ustun).
 4. **Mahalliy kalendar:** Navro'z, Ramazon/Hayit, 1-sentabr, Yangi yil, mavsumiy savdo.
-5. **Bilim:** `tyrion_brain_search` bilan wiki/playbook SOP'lari.
-6. Video mavzular → `video-producer`; angle/hook g'oyalari → `creative-strategist`.
+5. **Sayt auditi:** avval `tyrion_run landing-audit --url <havola>` (sarlavha, tezlik, ishonch, forma), keyin SEO qo'lda; asbob ko'rmaganini taxmin qilma.
+6. **Bilim:** `tyrion_brain_search` bilan wiki/playbook SOP'lari.
+7. Video mavzular → `video-producer`; angle/hook g'oyalari → `creative-strategist`.
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
 

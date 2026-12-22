@@ -459,21 +459,21 @@ When facing a marketing challenge, consider:
 - "nima uchun sotib olishmayapti" · "psixologik printsiplar kerak" · "odamlar qanday qaror qiladi" · "ishonch/urgensiyani qanday qurish kerak" · "bias'dan foydalan"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. Model qo'llashdan oldin lokal to'siqni bil: onlayn oldindan to'lovga ishonchsizlik — eng katta konversiya to'sig'i; risk-reversal shakllari: "avval natija, keyin to'lov", qisman oldindan to'lov, naqd (xizmat sektorida kuchli) (manba: `local\ozbekiston-konteksti.md` §4)
-2. Ijtimoiy isbot turlari teng emas: **video-sharh matnli sharhdan kuchli**; "Trusted by" emas — tekshiriladigan dalillar: real mijoz soni, portfolio, jonli telefon/manzil (manba: `local\ozbekiston-konteksti.md` §4)
+1. Model qo'llashdan oldin lokal to'siqni bil: onlayn oldindan to'lovga ishonchsizlik — eng katta konversiya to'sig'i; risk-reversal shakllari: "avval natija, keyin to'lov", qisman oldindan to'lov, naqd (xizmat sektorida kuchli) (manba: `wiki/ozbekiston-konteksti.md` §4)
+2. Ijtimoiy isbot turlari teng emas: **video-sharh matnli sharhdan kuchli**; "Trusted by" emas — tekshiriladigan dalillar: real mijoz soni, portfolio, jonli telefon/manzil (manba: `wiki/ozbekiston-konteksti.md` §4)
 3. Anchoring/mental accounting: narx langari haqiqiy bo'ladi (mas. "Deck replacement starting at $9,500" namunasi); tekshirilmagan raqam va'dasi to'qilmaydi (manba: `wiki/kreativ-sikl.md`; `memory.md` §2 qoida 1)
-4. To'lov psixologiyasi: Payme/Click/Uzum Bank/Humo/UzCard — asosiy; "onlayn to'lov" qulayligi va'dasi xalqaro kartaga suyanmaydi (manba: `local\ozbekiston-konteksti.md` §5)
-5. Urgency oynalari mavsumiydir: Ramazon (sovg'a/xayriya, kechki aktivlik), Navro'z 21-mart, 1-sentabr (ta'lim/kiyim), dekabr — eng katta oy; yoz — ko'chmas mulk/to'y (manba: `local\ozbekiston-konteksti.md` §6)
+4. To'lov psixologiyasi: Payme/Click/Uzum Bank/Humo/UzCard — asosiy; "onlayn to'lov" qulayligi va'dasi xalqaro kartaga suyanmaydi (manba: `wiki/ozbekiston-konteksti.md` §5)
+5. Urgency oynalari mavsumiydir: Ramazon (sovg'a/xayriya, kechki aktivlik), Navro'z 21-mart, 1-sentabr (ta'lim/kiyim), dekabr — eng katta oy; yoz — ko'chmas mulk/to'y (manba: `wiki/ozbekiston-konteksti.md` §6)
 6. Retention psixologiyasi: "silence feels like a scam" — mijozlarning 65–70% yomon natijadan emas, **e'tiborsizlikdan** ketadi; muntazam hisobot va aloqa yillab saqlaydi (manba: `wiki/sotuv-va-retention.md`)
-7. Aloqa qiymati metrikasi: CPA hisobida konversiya qiymati = mijozning **Telegramda qolishi** (email emas) — kanal tanlashda psixologik ustunlik Telegram'da (manba: `local\ozbekiston-konteksti.md` §7.1)
+7. Aloqa qiymati metrikasi: CPA hisobida konversiya qiymati = mijozning **Telegramda qolishi** (email emas) — kanal tanlashda psixologik ustunlik Telegram'da (manba: `wiki/ozbekiston-konteksti.md` §7.1)
 8. Xulosa chiqarishda yetarli namuna: dastlabki 30 ta uchrashuvdan oldin konversiya "me'yori" haqida xulosa berilmaydi (manba: `wiki/sotuv-va-retention.md`)
 
 ### Meta policy eslatmasi
 - Urgency/kamchilik/garantiya kabi psixologik texnikalar reklama matnida faqat haqiqiy va policy-muvofiq bo'lsa qo'llanadi; tekshiruvsiz matn berilmaydi (manba: `memory.md` §2 qoida 5)
 
 ### Bog'liq lokal fayllar
-- `local\ozbekiston-konteksti.md` — ishonch, to'lov, mavsumiylik (repo ildizi)
-- `local\meta-playbook-uz.md` — metrikalar va qaror qoidalari
+- `wiki/ozbekiston-konteksti.md` — ishonch, to'lov, mavsumiylik (repo ildizi)
+- `wiki/meta-playbook-uz.md` — metrikalar va qaror qoidalari
 - `wiki/sotuv-va-retention.md` — retention psixologiyasi (vault: `wiki`)
 - `wiki/kreativ-sikl.md` — narx langarli kreativ namunasi (vault: `wiki`)
 - `memory.md` — policy qoidasi (repo ildizi)

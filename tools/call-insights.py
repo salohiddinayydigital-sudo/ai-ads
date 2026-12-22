@@ -21,12 +21,16 @@ lug'at UZ (lotin/kirill) va RU uchun, qo'lda tekshirilmagan; kichik namunada xul
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import tyrion_core as tcore  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
@@ -98,8 +102,7 @@ def load_calls(path: Path) -> tuple[list[dict], int]:
             items = data.get("calls", []) if isinstance(data, dict) else data
             raws.extend((r, f"{p.stem}-{i}") for i, r in enumerate(items))
         elif p.suffix == ".csv":
-            with p.open(encoding="utf-8", newline="") as fh:
-                raws.extend((r, f"{p.stem}-{i}") for i, r in enumerate(csv.DictReader(fh)))
+            raws.extend((r, f"{p.stem}-{i}") for i, r in enumerate(tcore.read_csv_dicts(p)))
         elif p.suffix == ".txt":
             raws.append(({"call_id": p.stem, "transcript": p.read_text(encoding="utf-8")}, p.stem))
 
@@ -190,6 +193,7 @@ def cmd_brief(args: argparse.Namespace) -> int:
     return 0
 
 
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Qo'ng'iroq transkriptlari tahlili (0 token)")
     sub = p.add_subparsers(dest="cmd", required=True)

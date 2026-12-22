@@ -12,13 +12,17 @@ yurishi foydali bo'lganini ham, byudjet borligini ham anglatishi mumkin.
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import re
 import sys
 from collections import Counter, defaultdict
 from datetime import date, datetime
 from pathlib import Path
+
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import tyrion_core as tcore  # noqa: E402
 
 ANGLES = {
     "narx": ["narx", "arzon", "chegirma", "skidka", "цена", "дешев", "скидк", "price", "discount", "cheap", "%", "bepul", "free", "бесплатно"],
@@ -57,8 +61,7 @@ def _d(v: str | None) -> date | None:
 
 def load(path: Path) -> list[dict]:
     if path.suffix.lower() == ".csv":
-        with path.open(encoding="utf-8-sig", newline="") as fh:
-            return [{str(k).strip().lower(): v for k, v in r.items() if k} for r in csv.DictReader(fh)]
+        return tcore.read_csv_dicts(path)
     d = json.loads(path.read_text(encoding="utf-8"))
     return d if isinstance(d, list) else (d.get("ads") or d.get("data") or [])
 
@@ -117,6 +120,7 @@ def mine(ads: list[dict], today: date | None = None) -> dict:
     return out
 
 
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Ad Library mining")
     ap.add_argument("cmd", choices=["mine"])

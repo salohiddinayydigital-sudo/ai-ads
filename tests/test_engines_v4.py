@@ -20,7 +20,10 @@ class TyrionV4EnginesTests(unittest.TestCase):
         ae = importlib.import_module("ad-export-analyzer")
         trap = ae.analyze_breakdown_effect("IG Reels", 750.0, 50, "FB Feed", 150.0, 12)
         self.assertTrue(trap["breakdown_effect_trap_detected"])
-        self.assertGreater(trap["projected_cpa_if_dominant_paused_usd"], trap["blended_cpa_usd"])
+        # No invented forecast: only the exact break-even condition for moving the budget.
+        self.assertNotIn("projected_cpa_if_dominant_paused_usd", trap)
+        self.assertEqual(trap["reallocation_break_even"]["max_marginal_cpa_to_pay_off"], 15.0)
+        self.assertEqual(trap["reallocation_break_even"]["budget_multiplier_for_minor"], 6.0)
 
         balanced = ae.analyze_breakdown_effect("IG Reels", 400.0, 25, "FB Feed", 380.0, 24)
         self.assertFalse(balanced["breakdown_effect_trap_detected"])

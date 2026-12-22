@@ -59,7 +59,7 @@ def _num(v, name, **kw) -> float:
 # ───────────────────────────── hisob ─────────────────────────────
 def sample_size_per_arm(p1: float, p2: float, alpha: float = 0.05, power: float = 0.8) -> int:
     """Ikki proporsiya, ikki tomonlama z-test: har guruhga kerak n (yuqoriga yaxlitlangan)."""
-    if not (0 < p1 < 1 and 0 < p2 < 1) or p1 == p2:
+    if not (0 < p1 < 1 and 0 < p2 < 1) or (p2 - p1) ** 2 == 0:
         raise ExperimentError("baseline va nishon ehtimollari (0,1) oralig'ida va farqli bo'lishi shart")
     if not (0 < alpha < 1 and 0 < power < 1):
         raise ExperimentError("alpha va power (0,1) oralig'ida bo'lishi shart")
@@ -132,8 +132,10 @@ def bayes_prob_best(n1, x1, n2, x2, seed=7, draws=BAYES_DRAWS) -> dict:
 
 
 def readout(control_n, control_conv, variant_n, variant_conv, alpha=0.05, planned_n_per_arm=None, seed=7) -> dict:
-    n1, n2 = int(_num(control_n, "control_n", positive=True)), int(_num(variant_n, "variant_n", positive=True))
+    n1, n2 = (int(_num(v, k, positive=True, max_val=1e12)) for v, k in ((control_n, "control_n"), (variant_n, "variant_n")))
     x1, x2 = int(_num(control_conv, "control_conv", non_negative=True)), int(_num(variant_conv, "variant_conv", non_negative=True))
+    if n1 < 1 or n2 < 1:
+        raise ExperimentError("har guruhda kamida 1 kishi/klik bo'lishi shart")
     if x1 > n1 or x2 > n2:
         raise ExperimentError("konversiya soni namuna hajmidan katta bo'lishi mumkin emas")
     alpha = _num(alpha, "alpha", positive=True, max_val=0.5)

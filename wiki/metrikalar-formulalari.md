@@ -9,7 +9,7 @@ updated: 2026-09-03
 
 # 📊 METRIKALAR FORMULALARI
 
-> 📖 **O'qish:** hisobot, byudjet qarori, mijozga natija ko'rsatishda. Xom matn: `local/raw/kanal-bilim/10`, `15`.
+> 📖 **O'qish:** hisobot, byudjet qarori, mijozga natija ko'rsatishda. Manba: `local/raw/kanal-bilim/10`, `15` (xom matn repoga kiritilmagan).
 
 ## 1. ASOSIY FORMULALAR
 

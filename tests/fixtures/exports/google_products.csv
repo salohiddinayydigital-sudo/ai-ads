@@ -1,0 +1,7 @@
+Item ID,Product title,Impr.,Clicks,Cost,Currency code,Conversions,Conv. value
+A1,Krossovka Pro,12000,400,120.00,USD,20,1600.00
+A2,Krossovka Lite,8000,260,90.00,USD,0,0
+A3,Paypoq,3000,90,20.00,USD,4,40.00
+A4,Futbolka,0,0,0,USD,0,0
+A5,Kepka,2500,70,30.00,USD,4,45.00
+Total: Products,,25500,820,260.00,USD,28,1685.00

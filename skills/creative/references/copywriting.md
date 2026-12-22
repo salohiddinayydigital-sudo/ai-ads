@@ -38,7 +38,7 @@ Gather this context (ask if not provided):
 ### Clarity Over Cleverness
 If you have to choose between clear and creative, choose clear. Clarity is not just tidier — it converts: clearer positioning and copy is associated with +81% conversions, a 38% shorter sales cycle, 28% lower CAC, and 175% more referrals. When a reader has to decode your line, you've lost them.
 
-**For message-market fit tools** — the "Now you can" test, the Human Action Model (discomfort → vision → path), the Perception Gap, and the clarity metrics: See [references/copy-frameworks.md](references/copy-frameworks.md#clarity--message-market-fit)
+**For message-market fit tools** — the "Now you can" test, the Human Action Model (discomfort → vision → path), the Perception Gap, and the clarity metrics: See [references/copy-frameworks.md](copywriting/references/copy-frameworks.md#clarity--message-market-fit)
 
 ### Benefits Over Features
 Features: What it does. Benefits: What that means for the customer.
@@ -115,11 +115,11 @@ Puns and wit make copy memorable—but only if it fits the brand and doesn't und
 - "Never {unpleasant event} again"
 - "{Question highlighting main pain point}"
 
-**For comprehensive headline formulas**: See [references/copy-frameworks.md](references/copy-frameworks.md)
+**For comprehensive headline formulas**: See [references/copy-frameworks.md](copywriting/references/copy-frameworks.md)
 
-**Structure the hero as a transformation** — current discomfort → better vision → path to action (the Human Action Model), then run every headline through the "Now you can" test. See [references/copy-frameworks.md](references/copy-frameworks.md#clarity--message-market-fit)
+**Structure the hero as a transformation** — current discomfort → better vision → path to action (the Human Action Model), then run every headline through the "Now you can" test. See [references/copy-frameworks.md](copywriting/references/copy-frameworks.md#clarity--message-market-fit)
 
-**For natural transition phrases**: See [references/natural-transitions.md](references/natural-transitions.md)
+**For natural transition phrases**: See [references/natural-transitions.md](copywriting/references/natural-transitions.md)
 
 **Subheadline**
 - Expands on headline
@@ -141,7 +141,7 @@ Puns and wit make copy memorable—but only if it fits the brand and doesn't und
 | Objection Handling | FAQ, comparisons, guarantees |
 | Final CTA | Recap value, repeat CTA, risk reversal |
 
-**For detailed section types and page templates**: See [references/copy-frameworks.md](references/copy-frameworks.md)
+**For detailed section types and page templates**: See [references/copy-frameworks.md](copywriting/references/copy-frameworks.md)
 
 ---
 
@@ -260,21 +260,21 @@ For headlines and CTAs, provide 2-3 options:
 - "reklama matni yoz" · "hook va primary text ber" · "landing matni yoz" · "matn zaif, kuchaytir" · "CTA yoz"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. Matn auditoriya segmentiga ko'ra **alohida** yoziladi (tarjima qilinmaydi): o'zbek-lotin — mintaqa/B2C, o'zbek-kirill — kirill auditoriya, rus — Toshkent B2B/korporativ; aralash auditoriyada ad setlar til bo'yicha bo'linadi (manba: `local\ozbekiston-konteksti.md` §3; `local\meta-playbook-uz.md` §7)
-2. Hook xalq tilida, jargon emas — "Poytaxtda kvartira olmoqchimisiz?" uslubi; copy yozishda 6 hook oilasi (bo'shliq, og'riq, tezkor natija, afsus, ijtimoiy isbot, raqam+kuchli so'z) nishaga mos **o'z so'zlar** bilan ishlatiladi (manba: `local\ozbekiston-konteksti.md` §3; `local\wiki\kontent-formulalari.md` §1)
-3. CTA va konversiya nuqtasi Telegram'ga qaratiladi: "Telegramda yozing" konversiyasi email'dan yuqori; lead → Telegram DM → bot; email ketma-ketligi o'rniga Telegram voronkasi yoziladi (manba: `local\ozbekiston-konteksti.md` §1–2; `local\meta-playbook-uz.md` §7)
-4. Ishonch signallari matnning majburiy qismi: real jamoa suratlari, jonli telefon/manzil, video-sharh (matnli sharhdan kuchli), "avval natija, keyin to'lov" — da'vo isbotsiz qolmasin; tekshirilmagan raqam to'qilmaydi (manba: `local\ozbekiston-konteksti.md` §4; `memory.md` §2 qoida 1)
-5. Narx sezgirligi yuqori — lekin qiymatni ko'rsatish narxdan kuchli; "onlayn to'lov" va'dasi berilsa Payme/Click/Uzum/Humo mavjudligi tekshiriladi (xalqaro karta hamma joyda ishlamaydi) (manba: `local\ozbekiston-konteksti.md` §7.7, §5)
-6. Ishga tushgach CTR past chiqsa — hook ishlamayapti; yangi hook/0–5 soniya sinaladi, **taklif buzilmaydi** (More/Better/New: Better = kreativ/hook/sahifa konversiyasini yaxshilash) (manba: `local\meta-playbook-uz.md` §4; `wiki/more-better-new.md`)
+1. Matn auditoriya segmentiga ko'ra **alohida** yoziladi (tarjima qilinmaydi): o'zbek-lotin — mintaqa/B2C, o'zbek-kirill — kirill auditoriya, rus — Toshkent B2B/korporativ; aralash auditoriyada ad setlar til bo'yicha bo'linadi (manba: `wiki/ozbekiston-konteksti.md` §3; `wiki/meta-playbook-uz.md` §7)
+2. Hook xalq tilida, jargon emas — "Poytaxtda kvartira olmoqchimisiz?" uslubi; copy yozishda 6 hook oilasi (bo'shliq, og'riq, tezkor natija, afsus, ijtimoiy isbot, raqam+kuchli so'z) nishaga mos **o'z so'zlar** bilan ishlatiladi (manba: `wiki/ozbekiston-konteksti.md` §3; `wiki/kontent-formulalari.md` §1)
+3. CTA va konversiya nuqtasi Telegram'ga qaratiladi: "Telegramda yozing" konversiyasi email'dan yuqori; lead → Telegram DM → bot; email ketma-ketligi o'rniga Telegram voronkasi yoziladi (manba: `wiki/ozbekiston-konteksti.md` §1–2; `wiki/meta-playbook-uz.md` §7)
+4. Ishonch signallari matnning majburiy qismi: real jamoa suratlari, jonli telefon/manzil, video-sharh (matnli sharhdan kuchli), "avval natija, keyin to'lov" — da'vo isbotsiz qolmasin; tekshirilmagan raqam to'qilmaydi (manba: `wiki/ozbekiston-konteksti.md` §4; `memory.md` §2 qoida 1)
+5. Narx sezgirligi yuqori — lekin qiymatni ko'rsatish narxdan kuchli; "onlayn to'lov" va'dasi berilsa Payme/Click/Uzum/Humo mavjudligi tekshiriladi (xalqaro karta hamma joyda ishlamaydi) (manba: `wiki/ozbekiston-konteksti.md` §7.7, §5)
+6. Ishga tushgach CTR past chiqsa — hook ishlamayapti; yangi hook/0–5 soniya sinaladi, **taklif buzilmaydi** (More/Better/New: Better = kreativ/hook/sahifa konversiyasini yaxshilash) (manba: `wiki/meta-playbook-uz.md` §4; `wiki/more-better-new.md`)
 7. Matn refresh haftalik siklga ulanadi: g'olib matnlar asosida 5 ta yangi sarlavha+asosiy matn; byudjet o'ssa kreativ hajmi ham o'sishi shart (charchash → ROAS↓) (manba: `wiki/kreativ-sikl.md`; `wiki/meta-ads-sozlamalari.md`)
 
 ### Meta policy eslatmasi
 - Matn Meta reklamasiga borsa: `memory.md` §2 qoida 5 — Meta policy tekshiruvidan o'tmagan matn "yuborishga tayyor" deb berilmaydi; natija/chegirma/kafolat da'volari muvofiqlik tekshirilgach topshiriladi (manba: `memory.md` §2 qoida 5)
 
 ### Bog'liq lokal fayllar
-- `local\ozbekiston-konteksti.md` — til segmentlari, ishonch omillari, Telegram voronka (repo ildizi)
-- `local\meta-playbook-uz.md` — metrikalar zanjiri, ad set tili bo'linishi, kill/keep/scale
-- `local\wiki\kontent-formulalari.md` — hook oilalari, rubrika balansi, lead-magnit sxemasi
-- `local\wiki\metrikalar-formulalari.md` — ROAS/ROI formulalari (raqam to'qimaslik)
+- `wiki/ozbekiston-konteksti.md` — til segmentlari, ishonch omillari, Telegram voronka (repo ildizi)
+- `wiki/meta-playbook-uz.md` — metrikalar zanjiri, ad set tili bo'linishi, kill/keep/scale
+- `wiki/kontent-formulalari.md` — hook oilalari, rubrika balansi, lead-magnit sxemasi
+- `wiki/metrikalar-formulalari.md` — ROAS/ROI formulalari (raqam to'qimaslik)
 - `ads\references\meta-creative-specs.md` — Meta matn/hook/headline texnik limitlari
 - `wiki/ad-iteration.md` va `wiki/kreativ-sikl.md` — vault (`wiki`): g'olibdan variatsiya va refresh protokollari

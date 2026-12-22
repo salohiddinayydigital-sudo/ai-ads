@@ -24,8 +24,8 @@ Vazifa: **$ARGUMENTS**
    - Xom javobni o'zgartirmasdan `clients/<slug>/data/raw/<YYYY-MM-DD>-meta_mcp.json` ga saqlang (bir nechta sahifa bo'lsa — ro'yxat sifatida).
    - `tyrion_run normalize meta_mcp --input clients/<slug>/data/raw/<fayl>.json --out clients/<slug>/data/metrics.v1.json --level ad --currency <KOD> --account-id <act_id> --merge` (`--merge` tarixni saqlaydi; `pagination_incomplete: true` chiqsa — sahifalar to'liq emas, xulosa qilmang).
    - MCP yo'q bo'lsa: eksport fayl → `tyrion_run normalize generic_csv …`.
-   - `tyrion_run pulse run --client <slug> --format md` (drift, charchoq, tracking, pacing) va `tyrion_run ad-export-analyzer analyze --metrics clients/<slug>/data/metrics.v1.json --target-cpa <X> --currency <KOD> --days 7 --json` (har entity uchun KILL/HOLD/SCALE; ertalab 1/3/7 kun).
-2. Har entity: spend vs minimal chegara (< 1.5 × maqsadli CPA → HOLD), keyin daraxt bo'yicha qaror.
+   - `tyrion_run pulse run --client <slug> --format md` (drift, charchoq, tracking, pacing) va `tyrion_run ad-export-analyzer analyze --metrics clients/<slug>/data/metrics.v1.json --target-cpa <X> --currency <KOD> --days 7 --json` (har entity uchun hukm, sabab, tasodif ehtimoli; jadval: `skills/budget/references/daily-triage-kill-scale.md`).
+2. Har entity: spend vs minimal chegara (0 natijada < 2 × maqsadli CPA → HOLD, o'chirish summasi oldindan aytiladi), keyin daraxt bo'yicha qaror.
 3. Hisob: `tyrion_run calculator` / `tyrion_breakdown_effect` (segment kesishdan oldin).
 4. Harakat chiptalari: `tyrion_run spend-guard` draft; jonli o'zgarish faqat tasdiqdan keyin.
 

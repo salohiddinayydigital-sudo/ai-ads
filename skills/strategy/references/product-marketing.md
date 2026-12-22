@@ -270,7 +270,7 @@ After gathering information, create `.agents/product-marketing.md` with this str
 - Xizmat offerlari uchun pay-per-result varianti ko'rib chiqiladi: shown appointment — $147 (mijoz reklama byudjetini o'zi to'lasa, setup $500–$1,247) / $297 (byudjetni agentlik qoplasa); 1-1-1 qoidasi: bitta nisha + bitta offer + bitta voronka (shown-appointments)
 
 ### Bog'liq lokal fayllar
-- `local/ozbekiston-konteksti.md`
-- `local/wiki/custdev-shablonlar.md`
-- `local/wiki/brend-pozitsiyalash.md`
+- `wiki/ozbekiston-konteksti.md`
+- `wiki/custdev-shablonlar.md`
+- `wiki/brend-pozitsiyalash.md`
 - `wiki/shown-appointments.md`

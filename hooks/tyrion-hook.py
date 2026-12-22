@@ -326,7 +326,9 @@ def cmd_route(_args: argparse.Namespace) -> int:
         print(f"[tyrion-route] workflow={ep['workflow_id']} primary={plan['primary_agent']} mutaxassislar={len(set(spec))} bosqichlar: {flow}. BIRINCHI QADAM (majburiy): Skill tool bilan `tyrion` skilini chaqiring va javobni shu skill protokoli bo'yicha tuzing; uni chaqirmasdan javob yozmang. Mutaxassislar uni qayta chaqirmaydi.")
     else:
         sup = ",".join(plan.get("supporting_agents", [])) or "-"
-        print(f"[tyrion-route] primary={plan['primary_agent']} yordamchi={sup} skill={','.join(plan.get('required_skills', []))} . BIRINCHI QADAM (majburiy): Skill tool bilan `tyrion` skilini chaqiring va shu protokol bo'yicha javob bering.")
+        guess = plan.get("agent_choice", {}).get("trust") == "low"
+        note = "TAXMIN (faqat so'z o'xshashligi; so'rov ma'nosiga qarab mos mutaxassisni o'zingiz tanlang) " if guess else ""
+        print(f"[tyrion-route] {note}primary={plan['primary_agent']} yordamchi={sup} skill={','.join(plan.get('required_skills', []))} . BIRINCHI QADAM (majburiy): Skill tool bilan `tyrion` skilini chaqiring va shu protokol bo'yicha javob bering.")
     return 0
 
 

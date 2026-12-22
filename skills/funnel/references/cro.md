@@ -154,7 +154,7 @@ When recommending experiments, consider tests for:
 - Form optimization
 - Navigation and UX
 
-**For comprehensive experiment ideas by page type**: See [references/experiments.md](references/experiments.md)
+**For comprehensive experiment ideas by page type**: See [references/experiments.md](cro/references/experiments.md)
 
 ---
 
@@ -179,7 +179,7 @@ When recommending experiments, consider tests for:
 
 ## Form Optimization
 
-For detailed form CRO guidance — including field optimization, multi-step forms, error handling, and form-specific experiments — see [references/form.md](references/form.md).
+For detailed form CRO guidance — including field optimization, multi-step forms, error handling, and form-specific experiments — see [references/form.md](cro/references/form.md).
 
 ---
 
@@ -191,21 +191,21 @@ For detailed form CRO guidance — including field optimization, multi-step form
 - "landing yaxshila, konversiya yo'q" · "CPA/CPL qimmat" · "formani optimizatsiya qil" · "sahifani audit qil" · "nima uchun lid kam"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. Diagnostika metrikalar zanjirida boshlanadi: CTR past → muammo hook/kreativda; CTR yaxshi, lid yo'q → landing/offer/forma (shu skill ishi); lid arzon, sotuv yo'q → auditoriya noto'g'ri yoki savol yetarli emas (manba: `local\meta-playbook-uz.md` §4)
-2. Konversiya nuqtasi — Telegram: lead forma → Telegram DM/bot destination (email emas); retargeting piksel cheklangani uchun lead Telegramda ushlab qolinadi (manba: `local\meta-playbook-uz.md` §7; `local\ozbekiston-konteksti.md` §1–2)
-3. Ishonchsizlik — eng katta konversiya to'sig'i: sahifada real jamoa suratlari (stok emas), jonli telefon/manzil, video-sharhlar, "avval natija keyin to'lov"/qisman oldindan to'lov, naqd variant; ishonch signallari 2–3 soniyada ko'rinishi shart (manba: `local\ozbekiston-konteksti.md` §4, §7.4)
-4. To'lov bloki tekshiruvi: Payme/Click/Uzum Bank/Humo/UzCard — asosiy; "onlayn to'lov" va'dasi xalqaro karta bilan tasdiqlanmaydi (manba: `local\ozbekiston-konteksti.md` §5)
+1. Diagnostika metrikalar zanjirida boshlanadi: CTR past → muammo hook/kreativda; CTR yaxshi, lid yo'q → landing/offer/forma (shu skill ishi); lid arzon, sotuv yo'q → auditoriya noto'g'ri yoki savol yetarli emas (manba: `wiki/meta-playbook-uz.md` §4)
+2. Konversiya nuqtasi — Telegram: lead forma → Telegram DM/bot destination (email emas); retargeting piksel cheklangani uchun lead Telegramda ushlab qolinadi (manba: `wiki/meta-playbook-uz.md` §7; `wiki/ozbekiston-konteksti.md` §1–2)
+3. Ishonchsizlik — eng katta konversiya to'sig'i: sahifada real jamoa suratlari (stok emas), jonli telefon/manzil, video-sharhlar, "avval natija keyin to'lov"/qisman oldindan to'lov, naqd variant; ishonch signallari 2–3 soniyada ko'rinishi shart (manba: `wiki/ozbekiston-konteksti.md` §4, §7.4)
+4. To'lov bloki tekshiruvi: Payme/Click/Uzum Bank/Humo/UzCard — asosiy; "onlayn to'lov" va'dasi xalqaro karta bilan tasdiqlanmaydi (manba: `wiki/ozbekiston-konteksti.md` §5)
 5. Uzun forma o'rniga survey funnel modeli: 3–4 saralash savoli ("Uy egasimisiz?", "Ish hajmi qanday?", "Qachon boshlaysiz?") → kontakt → taqvim (manba: `wiki/survey-funnel.md`)
 6. Konversiya sahifada tugamaydi: lid tushgach 5 daqiqa ichida bog'lanish (kechiksa konversiya ~80% gacha qulaydi); lid→mijoz o'rtacha 8 marta aloqa — bu ham audit tavsiyasiga kiradi (manba: `wiki/sotuv-va-retention.md`; `wiki/survey-funnel.md`)
-7. Mobil birinchi: trafikning 90%+ telefondan — mobil yuklanish, forma, CTA va kreativ vertikal tekshiriladi (manba: `local\ozbekiston-konteksti.md` §7.5)
-8. Benchmark qoidasi: tashqi global CVR/CTR bilan emas, **akkauntning o'z tarixi** bilan solishtiriladi; testda har darajada bitta o'zgaruvchi sinaladi (manba: `local\meta-playbook-uz.md` §6, §1; `local\ozbekiston-konteksti.md` §7.6)
+7. Mobil birinchi: trafikning 90%+ telefondan — mobil yuklanish, forma, CTA va kreativ vertikal tekshiriladi (manba: `wiki/ozbekiston-konteksti.md` §7.5)
+8. Benchmark qoidasi: tashqi global CVR/CTR bilan emas, **akkauntning o'z tarixi** bilan solishtiriladi; testda har darajada bitta o'zgaruvchi sinaladi (manba: `wiki/meta-playbook-uz.md` §6, §1; `wiki/ozbekiston-konteksti.md` §7.6)
 
 ### Meta policy eslatmasi
 - Sahifa Meta reklamasining destination'i bo'lsa: ad'da va'da qilingan narsa sahifada bajarilishi tekshiriladi; landing matni ham policy tekshiruvsiz tasdiqlanmaydi (manba: `memory.md` §2 qoida 5)
 
 ### Bog'liq lokal fayllar
-- `local\ozbekiston-konteksti.md` — ishonch omillari, to'lov, mobil ulush (repo ildizi)
-- `local\meta-playbook-uz.md` — metrikalar zanjiri va diagnostika jadvali
+- `wiki/ozbekiston-konteksti.md` — ishonch omillari, to'lov, mobil ulush (repo ildizi)
+- `wiki/meta-playbook-uz.md` — metrikalar zanjiri va diagnostika jadvali
 - `wiki/survey-funnel.md` — survey funnel tuzilishi (vault: `wiki`)
 - `wiki/sotuv-va-retention.md` — speed-to-lead 5 daqiqa, 8 aloqa (vault: `wiki`)
 - `ads\references\meta-audit.md` — Meta reklama/landing audit tekshiruvlari

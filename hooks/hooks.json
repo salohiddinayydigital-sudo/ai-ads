@@ -25,7 +25,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(ads_(create|update|activate|duplicate|delete|boost|finalize|creative|catalog|pixel|dataset|experiment|permission)|assets_(create|upload)|labels_manage).*",
+        "matcher": "mcp__.*(__(ads_(create|update|activate|apply|duplicate|delete|boost|finalize|creative|catalog|pixel|dataset|experiment|permission|fb_partner|ig_partner)|assets_(create|upload)|labels_manage).*|([Aa][Dd][Ss]|[Aa]d[Ww]ords|[Ff]acebook|[Mm]eta|[Yy]andex).*__(.*([Aa]ctivate|[Aa]djust|[Aa]pply|[Aa]pprove|[Aa]rchive|[Aa]ssign|[Aa]ttach|[Bb]oost|[Cc]hange|[Cc]lone|[Cc]onnect|[Cc]reate|[Dd]eactivate|[Dd]ecrease|[Dd]elete|[Dd]etach|[Dd]isable|[Dd]isconnect|[Dd]uplicate|[Ee]dit|[Ee]nable|[Ee]xecute|[Gg]rant|[Ii]mport|[Ii]ncrease|[Ll]aunch|[Mm]anage|[Mm]odify|[Mm]utate|[Pp]ause|[Pp]ublish|[Rr]emove|[Rr]ename|[Rr]eplace|[Rr]estore|[Rr]esume|[Rr]evoke|[Ss]end|[Ss]ubmit|[Tt]oggle|[Uu]nassign|[Uu]nlink|[Uu]npause|[Uu]pdate|[Uu]pload).*|(.*_)?([Ss]et|[Aa]dd|[Pp]ut|[Pp]ost|[Ll]ink|[Ss]tart|[Ss]top|[Ll]ower|[Rr]aise|[Mm]ove|[Pp]atch|[Cc]opy)(_.*|[A-Z].*)?))",
         "hooks": [
           {
             "type": "command",
@@ -47,7 +47,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(ads_(create|update|activate|duplicate|delete|boost|finalize|creative|catalog|pixel|dataset|experiment|permission)|assets_(create|upload)|labels_manage).*",
+        "matcher": "mcp__.*(__(ads_(create|update|activate|apply|duplicate|delete|boost|finalize|creative|catalog|pixel|dataset|experiment|permission|fb_partner|ig_partner)|assets_(create|upload)|labels_manage).*|([Aa][Dd][Ss]|[Aa]d[Ww]ords|[Ff]acebook|[Mm]eta|[Yy]andex).*__(.*([Aa]ctivate|[Aa]djust|[Aa]pply|[Aa]pprove|[Aa]rchive|[Aa]ssign|[Aa]ttach|[Bb]oost|[Cc]hange|[Cc]lone|[Cc]onnect|[Cc]reate|[Dd]eactivate|[Dd]ecrease|[Dd]elete|[Dd]etach|[Dd]isable|[Dd]isconnect|[Dd]uplicate|[Ee]dit|[Ee]nable|[Ee]xecute|[Gg]rant|[Ii]mport|[Ii]ncrease|[Ll]aunch|[Mm]anage|[Mm]odify|[Mm]utate|[Pp]ause|[Pp]ublish|[Rr]emove|[Rr]ename|[Rr]eplace|[Rr]estore|[Rr]esume|[Rr]evoke|[Ss]end|[Ss]ubmit|[Tt]oggle|[Uu]nassign|[Uu]nlink|[Uu]npause|[Uu]pdate|[Uu]pload).*|(.*_)?([Ss]et|[Aa]dd|[Pp]ut|[Pp]ost|[Ll]ink|[Ss]tart|[Ss]top|[Ll]ower|[Rr]aise|[Mm]ove|[Pp]atch|[Cc]opy)(_.*|[A-Z].*)?))",
         "hooks": [
           {
             "type": "command",

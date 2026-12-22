@@ -88,7 +88,7 @@ Tap into someone else's audience to shortcut the hardest part—getting noticed.
 1. List industry leaders your audience follows
 2. Pitch win-win collaborations
 3. Use tools like SparkToro or Listen Notes to find audience overlap
-4. Set up affiliate/referral incentives (for channel partner launches, use [Introw](../../tools/integrations/introw.md) to manage deal registration and commissions)
+4. Set up affiliate/referral incentives (for channel partner launches, use Introw to manage deal registration and commissions)
 
 **Example - TRMNL:**
 Sent a free e-ink display to YouTuber Snazzy Labs—not a paid sponsorship, just hoping he'd like it. He created an in-depth review that racked up 500K+ views and drove $500K+ in sales. They also set up an affiliate program for ongoing promotion.
@@ -396,7 +396,7 @@ Even small changelog updates remind customers your product is evolving. This bui
 - Kampaniya tili bo'yicha bo'linadi: o'zbekcha / ruscha ad setlar alohida (meta-playbook-uz)
 
 ### Bog'liq lokal fayllar
-- `local/ozbekiston-konteksti.md`
-- `local/meta-playbook-uz.md`
+- `wiki/ozbekiston-konteksti.md`
+- `wiki/meta-playbook-uz.md`
 - `wiki/shown-appointments.md`
 - `wiki/sotuv-va-retention.md`

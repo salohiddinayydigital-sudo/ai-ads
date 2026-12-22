@@ -109,15 +109,12 @@ class VersionDriftDetectionTests(unittest.TestCase):
 
 
 class StatusOutputTests(unittest.TestCase):
-    def test_status_split_adds_up_to_total(self) -> None:
+    def test_status_counts_match_catalog(self) -> None:
         from tests._helpers import run_tool_inproc
         counts = catalog.scan()["counts"]
         out = run_tool_inproc("tyrion.py", "status").stdout
-        m = re.search(r"Skilllar\s*:\s*(\d+) ta \((\d+) platforma \+ (\d+) operator", out)
-        self.assertIsNotNone(m, out)
-        total, plat, oper = map(int, m.groups())
-        self.assertEqual(total, counts["skills"])
-        self.assertEqual(plat + oper, total)
+        for key, word in (("agents", "mutaxassis"), ("skills", "skill"), ("commands", "buyruq"), ("tools", "asbob"), ("wiki", "bilim qaydi")):
+            self.assertIn(f"{counts[key]} {word}", out)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,10 @@
+Search terms report
+December 1, 2026 - December 14, 2026
+Search term,Match type,Added/Excluded,Campaign,Ad group,Keyword,Clicks,Impr.,CTR,Currency code,Avg. CPC,Cost,Conversions,Cost / conv.,Conv. value
+ingliz tili kursi toshkent,Phrase match,None,Search | Kurs,Ingliz tili,"""ingliz tili kursi""",120,1500,8.00%,USD,0.31,37.20,9,4.13,0
+bepul ingliz tili kursi,Broad match,None,Search | Kurs,Ingliz tili,ingliz tili kursi,80,2100,3.81%,USD,0.28,22.40,0,0,0
+ingliz tili bepul darslar,Broad match,None,Search | Kurs,Ingliz tili,ingliz tili kursi,64,1800,3.55%,USD,0.26,16.64,0,0,0
+ielts kitob pdf skachat,Broad match,None,Search | Kurs,IELTS,ielts kursi,51,900,5.67%,USD,0.33,16.83,0,0,0
+ielts kursi,Exact match,Added,Search | Kurs,IELTS,[ielts kursi],90,800,11.25%,USD,0.50,45.00,12,3.75,0
+работа учитель английского,Broad match,None,Search | Kurs,Ingliz tili,ingliz tili kursi,33,700,4.71%,USD,0.30,9.90,0,0,0
+Total: Search terms,,,,,,438,7800,5.61%,USD,0.34,147.97,21,7.05,0

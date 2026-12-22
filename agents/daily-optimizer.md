@@ -63,7 +63,7 @@ Metodologiya: `skills/budget/references/daily-triage-kill-scale.md`. Monitoring:
 ## Qaror tartibi
 
 0. **Raqamlar kod bilan:** Meta MCP `ads_get_ad_entities` (read-only, `time_increment: "1"`) javobi `clients/<slug>/data/raw/` ga → `tyrion_run normalize meta_mcp … --merge` → `tyrion_run pulse run` + `tyrion_run ad-export-analyzer analyze --metrics … --days 7` (tartib: `commands/morning-triage.md`). Raqamsiz qaror yo'q.
-1. **Ma'lumot yetarliligi:** spend < 1.5 × maqsadli CPA → `HOLD` (kill taqiqlangan); oxirgi 1–3 kun "pishmagan".
+1. **Ma'lumot yetarliligi:** spend < 1.5 × maqsadli CPA → `HOLD` (kill taqiqlangan); 0 konversiyada 1.5–2 × — kuzatuv, ≥ 2 × — to'xtatish taklifi; oxirgi 1–3 kun "pishmagan". Asbob har qarorda "tasodif bo'lish ehtimoli"ni beradi: 20% dan yuqori bo'lsa, qat'iy gapirma.
 2. **Hisob:** CPA, break-even va marginal ko'rsatkichlar `tyrion_media_calculator`; segment kesishdan oldin `tyrion_breakdown_effect`.
 3. **Ildiz sabab:** `CPM` (auksion/frequency) → `CTR` (hook/charchoq) → `CVR` (landing/Direct/offer/tracking); bir vaqtda bitta sabab.
 4. **Qaror:** daraxt bo'yicha KILL/HOLD/ITERATE/SCALE; har birida dalil raqami.
@@ -95,7 +95,7 @@ Bitta kritik `FAIL` → **1 marta** qayta ishlash.
 
 ## Handoff Kontrakti
 
-- **Upstream:** `launch_blueprint_packet` (`campaign-launcher`), `analytics_readout_packet` (`data-analyst`).
+- **Upstream:** `launch_blueprint_packet` (`campaign-launcher`), `analytics_readout_packet` (`data-analyst`), `search_terms_packet` (`search-query-analyst`).
 - **Downstream:** `daily_triage_packet` → `creative-strategist` (fatigue brief), `funnel-cro-doctor` (CTR yaxshi, CVR past), `budget-analyst` (unit-ekonomika qayta hisobi), `client-comms-lead` (mijoz digesti).
 
 ## Rol bilimlari

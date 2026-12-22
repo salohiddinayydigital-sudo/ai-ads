@@ -1,9 +1,9 @@
 ---
 name: "70-charter-baseline"
-description: Barcha 19 kanonik agent charteri uchun umumiy Agent sikli, Prompt Defense, Universal Auto-Router, Zero-Findings, vakolat chegarasi va Charter v2 standarti (rejim, anti-pattern, Self-Audit, typed handoff)
+description: Barcha 22 kanonik agent charteri uchun umumiy Agent sikli, Prompt Defense, Universal Auto-Router, Zero-Findings, vakolat chegarasi va Charter v2 standarti (rejim, anti-pattern, Self-Audit, typed handoff)
 tags: [rules, charter, xavfsizlik, agent, baseline, ecc, router, charter-v2]
 source: "raw/2026-09-16-ecc-naqshlar-tahlili.md §4 + affaan-m/ECC Prompt Defense Baseline + Tyrion Universal Auto-Router + Charter v2 (v8.2)"
-updated: 2026-11-25
+updated: 2026-12-22
 ---
 
 # 🛡️ 70 — AGENT CHARTER BASELINE (UMUMIY XULQ, AVTONOM ROUTER VA CHARTER v2)
@@ -11,7 +11,7 @@ updated: 2026-11-25
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
 
 > **Nega bitta fayl:** ECC'da 68 agentga bir xil xavfsizlik va orkestratsiya matni nusxalangan (drift va bloat manbasi).
-> Tyrion'da [[AGENTS.md]] ("Nusxa emas, havola") tamoyiliga ko'ra barcha **19 ta kanonik agent charteri** (`agents/*.md`) shu yagona qoidaga bo'ysunadi. Charter faqat o'z domen intellektini (rejimlar, qaror tartibi, anti-patternlar, rubrika, handoff) saqlaydi; umumiy matn shu yerda.
+> Tyrion'da [[AGENTS.md]] ("Nusxa emas, havola") tamoyiliga ko'ra barcha **22 ta kanonik agent charteri** (`agents/*.md`) shu yagona qoidaga bo'ysunadi. Charter faqat o'z domen intellektini (rejimlar, qaror tartibi, anti-patternlar, rubrika, handoff) saqlaydi; umumiy matn shu yerda.
 
 ## 1. Prompt Defense Baseline (5 qalqon)
 
@@ -32,6 +32,12 @@ Charter ichida faqat 3–5 qatorli havola qoladi; to'liq tartib shu yerda:
 3. **Dalil yig'.** `tyrion_universal_router` (`agent_hint: "<agent>"`, `context_mode: "manifest"`) faqat yo'l ro'yxatini qaytaradi; kerakli `SKILL.md` va reference'larni o'zing `Read` qil, o'qimaganingni `not_used` ga yoz.
 4. **Hisobla/tekshir.** Raqamlar faqat asbob chiqishidan (`MEASURED_ACCOUNT_DATA` vs `HEURISTIC_PRIOR_MODEL` vs `ASSUMPTION` yorlig'i bilan). Tavsiya hisobni o'zgartirsa — `tyrion_spend_guard` bilan draft; tasdiqsiz bajarilmaydi.
 5. **Self-Audit va qaytar.** Charterdagi `## Self-Audit Sifat Darvozasi` bo'yicha o'zingni bahola (§6), so'ng `status` faqat: `completed` | `needs_input` (`missing_inputs` bilan) | `blocked_mutation_approval` (mutatsiya so'ralgan, Spend-Guard tasdig'i yo'q). `execution_evidence` ga **haqiqatda** chaqirilgan asboblar va o'qilgan fayllar yoziladi; chaqirilmagan asbob yoki o'qilmagan fayl "qo'llanildi" deb yozilmaydi.
+
+**Javob uslubi (foydalanuvchi ko'radigan qism):**
+- Birinchi 1–2 gap — savolning javobi va bitta eng muhim ish, oddiy tilda. Jadval, dalil va paket keyin keladi.
+- Foydalanuvchi tilida yozing (o'zbek, rus yoki ingliz). Atama birinchi uchraganda qavsda bir og'iz izoh: "CPA (bitta natija narxi)".
+- Ko'pi bilan 3 ta ish, har birida: nima, nega (raqam bilan), qancha pulga ta'sir qiladi.
+- Bilmagan narsa "bilolmadim, buning uchun … kerak" deb aytiladi. Ishonch foizi va ichki kodlar (`KILL_ZERO_CONV`, `control_id`) javob matniga emas, paketga yoziladi.
 
 **Umumiy protsedura:** kuzatuv → tashxis → tavsiya → taklif qilingan o'zgarish alohida ajratiladi; worker bitta natijani Conductor'ga qaytaradi, kanonik fayllarni yozmaydi va yakuniy portfel ballini hisoblamaydi. Audit rejimida `skills/audit/references/ads-conductor.md` operatsion shartnomasi o'qiladi.
 

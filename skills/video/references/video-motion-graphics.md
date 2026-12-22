@@ -207,6 +207,6 @@ Buzilish bo'lsa — tuzatib **qayta render**; "keyin tuzatamiz" deb topshirilmay
 - `references/qa-checklist.md` — topshirish darvozasi: buyruqlar va o'lchovlar
 - `wiki/video-kreativ-tizimi.md` · `wiki/video-skript-shablonlari.md` (vault ildizi, `wiki/`)
 - `wiki/kreativ-sikl.md` · `wiki/kreativ-hit-rate.md` · `wiki/funnel-2-kreativ-format.md`
-- `local/ozbekiston-konteksti.md` · `../ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md` · `../ozbekiston-konteksti.md`
 - `ads/references/creative-source-registry.md` (spec — yoddan emas)
 - `../wiki/sifat-darajasi.md` · `../wiki/dalil-tasnifi.md` (da'vo tasnifi: FAKT/TAJRIBA/FIKR/REKLAMA)

@@ -53,4 +53,4 @@ invent or illustrate specific negative keywords.
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/scoring-system.md`
 - `ads/references/automation-tier-classifier.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`

@@ -2,7 +2,7 @@
 name: video-producer
 description: "Use this agent for video pre-production (sales, organic/expert, video content plan, motion storyboard) and, separately, edit/motion-graphics specs, subtitles and export. Invoke on 'reels skript', 'sotuvchi video', 'video reja', 'motion ssenariy', 'video reklama', 'montaj qil', 'сценарий рилс'."
 role: Video Producer (sales/organic/plan/motion pre-production, edit spec)
-model: sonnet
+model: inherit
 maxTurns: 24
 tools: Read, Glob, Grep, Bash, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_creative_matrix, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:

@@ -15,16 +15,16 @@ Foydalanuvchi savoli: **$ARGUMENTS**
 ## Qadamlar
 
 0. Savol bilim emas, **ish** bo'lsa (strategiya, tahlil, skript, audit...) — `tyrion` skilli bilan davom eting: `tyrion_run skill-search route "$ARGUMENTS" --context-mode manifest --json`, so'ng skilldagi protokol (o'qi → bajar → tekshir → sintez). Quyidagi graf yo'li faqat sof bilim savollari uchun.
-1. Grafdan so'ra (arzon yo'l — [[20-token-gigiyena]]):
-   ```powershell
-   tyrion_run brain-search query "$ARGUMENTS" --budget 1200
+1. Qidiruvdan boshla (0 token, arzon yo'l — [[20-token-gigiyena]]):
+   ```bash
+   tyrion_run brain-search search "$ARGUMENTS" --top 5
    ```
-2. Graf javob bermasa: `INDEX.md` dan mos qatorni topib, **faqat o'sha qayd(lar)ni** o'qi.
+2. Qidiruv mos qayd topmasa: `INDEX.md` dan mos qatorni topib, **faqat o'sha qayd(lar)ni** o'qi.
 3. Javobni ber: o'zbekcha, zich, har fakt yonida manba ([[00-manba]]).
 4. Manba topilmasa — "ma'lumot yo'q" deb ayt, to'qima.
 
 ## Cheklovlar
 
 - Butun `wiki/` ni yoppasiga o'qima.
-- Graf javobini xom fakt deb hisoblama — asl qaydga havola bo'lsa ko'rsat.
+- Qidiruv natijasini xom fakt deb hisoblama — asl qaydga havola bo'lsa ko'rsat.
 - Javob yangi bilim bersa: `wiki/` ga qayd yozishni **taklif qil** (o'zing boshlamay).

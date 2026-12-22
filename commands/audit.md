@@ -7,6 +7,8 @@ argument-hint: <platforma> <mijoz>
 
 # /audit — platforma auditi
 
+> CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
+
 Vazifa: **$ARGUMENTS** (platforma + mijoz)
 
 ## Oldindan (majburiy)
@@ -25,7 +27,7 @@ Maqsad: <X> · Jamoa: <N bot: nomlari>
 
 | Qadam | Kim | Nima |
 |-------|-----|------|
-| 1 | conductor (shu sessiya) | kontrakt, dalil yig'ish, savol berish |
+| 1 | conductor (shu sessiya) | kontrakt, dalil yig'ish, savol berish; eksport bo'lsa avval `tyrion_run quick-audit --files … --target-cpa …` |
 | 2 | `platform-auditor` worker (platforma delegatsiya paketida) | platforma bo'yicha dalilga asoslangan findings |
 | 3 | `tracking-specialist` / `budget-analyst` | kerak bo'lsa: o'lchov va matematika (2-qadam bilan **parallel**) |
 | 4 | conductor | yig'ish, ziddiyatlarni ajratish, tavsiya |

@@ -353,7 +353,7 @@ Use these for faster reviews when a full seven-sweep process isn't needed.
 
 ## Copy Editing Checklist
 
-For a final QA pass before delivering edits, work through the full checklist in [references/checklist.md](references/checklist.md) — covering all seven sweeps plus pre-start and final-check items.
+For a final QA pass before delivering edits, work through the full checklist in [references/checklist.md](copy-editing/references/checklist.md) — covering all seven sweeps plus pre-start and final-check items.
 
 ---
 
@@ -409,9 +409,9 @@ This iterative process ensures each edit doesn't create new problems while respe
 
 ## References
 
-- [Plain English Alternatives](references/plain-english-alternatives.md): Replace complex words with simpler alternatives
-- [Content Refresh](references/content-refresh.md): Full checklist, refresh vs. rewrite matrix, and cadence guide
-- [Copy Editing Checklist](references/checklist.md): Full QA checklist across all seven sweeps
+- [Plain English Alternatives](copy-editing/references/plain-english-alternatives.md): Replace complex words with simpler alternatives
+- [Content Refresh](copy-editing/references/content-refresh.md): Full checklist, refresh vs. rewrite matrix, and cadence guide
+- [Copy Editing Checklist](copy-editing/references/checklist.md): Full QA checklist across all seven sweeps
 
 ---
 
@@ -419,7 +419,7 @@ This iterative process ensures each edit doesn't create new problems while respe
 
 Copy editing isn't just for new content. Existing pages decay over time — outdated stats, stale examples, and drifted brand voice. Use the content refresh framework when traffic is declining, data is stale, or the product has changed.
 
-**For the full refresh checklist, refresh vs. rewrite decision matrix, and cadence guide**: See [references/content-refresh.md](references/content-refresh.md)
+**For the full refresh checklist, refresh vs. rewrite decision matrix, and cadence guide**: See [references/content-refresh.md](copy-editing/references/content-refresh.md)
 
 ---
 
@@ -461,20 +461,20 @@ Copy editing isn't just for new content. Existing pages decay over time — outd
 - "matnni yaxshila / tahrirla" · "zaif matn, kuchaytir" · "sweep qil" · "shu matnni ko'zdan kechir" · "eskirgan kreativni yangila"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. Tahrir til segmentini saqlaydi: o'zbek-lotin/kirill/rus matnlari **alohida** yuritiladi, tahrirda tillar aralashmaydi (manba: `local\ozbekiston-konteksti.md` §3)
-2. "Prove It" (Sweep 4) lokal talqini: "Trusted by" o'rniga tekshiriladigan dalil — real mijozlar soni, video-sharh skrinshoti, jonli telefon/manzil, portfolio; isbotsiz da'vo qoldirilmaydi, tekshirilmagan raqam qo'shilmaydi (manba: `local\ozbekiston-konteksti.md` §4; `memory.md` §2 qoida 1)
-3. Refresh ishida bozor mavsumlari hisobga olinadi: Navro'z (21-mart), 1-sentabr (ta'lim/kiyim), dekabr (eng katta savdo oyi), Ramazon — eskirgan taklif/vaqt havolalari shu oynalarga mos yangilanadi (manba: `local\ozbekiston-konteksti.md` §6)
+1. Tahrir til segmentini saqlaydi: o'zbek-lotin/kirill/rus matnlari **alohida** yuritiladi, tahrirda tillar aralashmaydi (manba: `wiki/ozbekiston-konteksti.md` §3)
+2. "Prove It" (Sweep 4) lokal talqini: "Trusted by" o'rniga tekshiriladigan dalil — real mijozlar soni, video-sharh skrinshoti, jonli telefon/manzil, portfolio; isbotsiz da'vo qoldirilmaydi, tekshirilmagan raqam qo'shilmaydi (manba: `wiki/ozbekiston-konteksti.md` §4; `memory.md` §2 qoida 1)
+3. Refresh ishida bozor mavsumlari hisobga olinadi: Navro'z (21-mart), 1-sentabr (ta'lim/kiyim), dekabr (eng katta savdo oyi), Ramazon — eskirgan taklif/vaqt havolalari shu oynalarga mos yangilanadi (manba: `wiki/ozbekiston-konteksti.md` §6)
 4. G'olib reklama matni tahrirlansa — g'olib mantiq **buzilmaydi**: faqat 2–3 yangi variatsiya qoidasi bilan ishlanadi; 6 variant/5 daqiqa protokoli (manba: `wiki/ad-iteration.md`)
 5. Matn zaifligi = hook zaifligi bo'lishi mumkin: natija talab darajasida emas (mas. Link CTR < 1.5%) — kreativ/hook/0–5 soniyani yaxshilash, taklifni buzmaslik (manba: `wiki/more-better-new.md`)
-6. Muammo matnda emas bo'lishi mumkin: CTR yaxshi-yu lid bo'lmasa — landing/offer/forma tekshiriladi (cro/offers ga o'tish); lid arzon-yu sotuv bo'lmasa — auditoriya/savollar (manba: `local\meta-playbook-uz.md` §4)
+6. Muammo matnda emas bo'lishi mumkin: CTR yaxshi-yu lid bo'lmasa — landing/offer/forma tekshiriladi (cro/offers ga o'tish); lid arzon-yu sotuv bo'lmasa — auditoriya/savollar (manba: `wiki/meta-playbook-uz.md` §4)
 7. Natija qoidalari: tahrir yakuni `outputs\` ga fayl bo'lib yoziladi va 4 bosqichli standart bilan beriladi — Diagnostika → Edit → Linking → Strategik tavsiya + Checklist (manba: `memory.md` §2 qoida 2, 9)
 
 ### Meta policy eslatmasi
 - Tahrir natijasida yangi da'vo (natija, chegirma, kafolat) paydo bo'lsa — Meta policy tekshiruvsiz tasdiqlanmaydi (manba: `memory.md` §2 qoida 5)
 
 ### Bog'liq lokal fayllar
-- `local\ozbekiston-konteksti.md` — til segmentlari, ishonch dalillari, mavsumiylik (repo ildizi)
-- `local\meta-playbook-uz.md` — metrikalar zanjiri: muammo qaysi bosqichda
-- `local\wiki\kontent-formulalari.md` — hook oilalari (hook tahriri uchun)
+- `wiki/ozbekiston-konteksti.md` — til segmentlari, ishonch dalillari, mavsumiylik (repo ildizi)
+- `wiki/meta-playbook-uz.md` — metrikalar zanjiri: muammo qaysi bosqichda
+- `wiki/kontent-formulalari.md` — hook oilalari (hook tahriri uchun)
 - `wiki/ad-iteration.md` va `wiki/more-better-new.md` — vault (`wiki`): g'olibni buzmaslik qoidalari
 - `memory.md` — natija/checklist qoidalari (repo ildizi)

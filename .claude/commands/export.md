@@ -16,6 +16,7 @@ CSV/JSON ad account export analyzer — wasted spend detection, marginal CPA bre
 1. Detect user language and active market pack (`markets/<market>/pack.json`, default `global`).
 2. Run the deterministic CLI tool:
    ```bash
-   tyrion_run ad-export-analyzer --help
+   tyrion_run ad-export-analyzer analyze --file "<csv_or_json>" --target-cpa <target_cpa> --breakeven-roas <breakeven_roas>
    ```
-3. Synthesize findings in the user's language with currency-accurate metrics and source citations.
+   Several files or a site link: use `/check`. A search terms report: use `/negatives`. Before cutting a placement or age segment: `tyrion_run ad-export-analyzer breakdown-effect --help`.
+3. Answer in the user's language. First sentence: how much money was wasted and what to pause first. Then the pause / wait / scale / leave-alone table with the "chance this is bad luck" figure for each verdict. Pass on the tool's warnings (no target, short period, mixed conversion types).

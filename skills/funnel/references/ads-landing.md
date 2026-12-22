@@ -58,4 +58,4 @@ never fetch the private or metadata address.
 
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/copy-frameworks.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
