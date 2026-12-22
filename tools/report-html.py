@@ -16,7 +16,11 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 
@@ -257,6 +261,39 @@ def render_html(m: dict) -> str:
             f"<title>{e(L['title'])} — {e(m['name'])}</title><style>{CSS}</style></head><body><main>{''.join(parts)}</main></body></html>")
 
 
+def find_browser() -> str | None:
+    """PDF uchun kompyuterda bor Chrome/Edge/Chromium. `TYRION_CHROME` bilan aniq yo'l berish mumkin."""
+    env = os.environ.get("TYRION_CHROME")
+    names = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "msedge", "chrome")
+    pf = [os.environ.get(k) for k in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+    paths = [env, *(shutil.which(n) for n in names),
+             "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+             *(str(Path(d) / rel) for d in pf if d for rel in ("Google/Chrome/Application/chrome.exe", "Microsoft/Edge/Application/msedge.exe"))]
+    return next((p for p in paths if p and Path(p).is_file()), None)
+
+
+def to_pdf(html_path: str | Path, pdf_path: str | Path) -> str:
+    """HTML hisobotni PDF qiladi. Brauzer topilmasa RuntimeError: HTML ni ochib Ctrl+P -> PDF qilish yetarli."""
+    browser = find_browser()
+    hint = "HTML faylni brauzerda oching va Ctrl+P → 'PDF sifatida saqlash' ni tanlang."
+    if not browser:
+        raise RuntimeError(f"Chrome yoki Edge topilmadi. {hint}")
+    out = Path(pdf_path).resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
+        cmd = [browser, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={prof}", "--no-pdf-header-footer", f"--print-to-pdf={out}"]
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            cmd.append("--no-sandbox")  # Chrome root ostida sandbox bilan ishga tushmaydi; faqat o'zimiz yozgan lokal fayl ochiladi
+        try:
+            subprocess.run([*cmd, Path(html_path).resolve().as_uri()], capture_output=True, timeout=90, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise RuntimeError(f"PDF tayyorlanmadi ({exc.__class__.__name__}). {hint}") from exc
+    if not out.is_file() or out.stat().st_size < 500:
+        raise RuntimeError(f"PDF tayyorlanmadi. {hint}")
+    return str(out)
+
+
 def render_md(m: dict) -> str:
     L = m["L"]
     o = [f"# {L['title']}: {m['name']}", ""]
@@ -286,6 +323,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--lang", choices=["uz", "ru", "en"], default=None)
     ap.add_argument("--out", required=True)
     ap.add_argument("--md")
+    ap.add_argument("--pdf", help="PDF nusxa (kompyuterdagi Chrome yoki Edge bilan)")
     args = ap.parse_args(argv)
     cdir = Path(args.root) / args.client if args.client else None
     def pick(explicit, rel):
@@ -313,7 +351,13 @@ def main(argv: list[str] | None = None) -> int:
     Path(args.out).write_text(render_html(model), encoding="utf-8")
     if args.md:
         Path(args.md).write_text(render_md(model), encoding="utf-8")
-    print(json.dumps({"html": args.out, "md": args.md, "lang": lang, "rows": len(metrics)}, ensure_ascii=False))
+    if args.pdf:
+        try:
+            to_pdf(args.out, args.pdf)
+        except RuntimeError as exc:
+            print(f"xato: {exc}", file=sys.stderr)
+            return 2
+    print(json.dumps({"html": args.out, "md": args.md, "pdf": args.pdf, "lang": lang, "rows": len(metrics)}, ensure_ascii=False))
     return 0
 
 

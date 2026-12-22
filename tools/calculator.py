@@ -7,6 +7,8 @@ Meta Ads, Google Ads va Telegram Ads uchun aniq, deterministik hisob-kitoblar:
   3. google-sculpt   : Qidiruv va PMax taqsimoti, Max CPC va Negatives tejamkori
   4. telegram-funnel : CPM -> Ko'rishlar -> Bot start -> Lids -> ROAS voronkasi
   5. ladder          : 3 bosqichli sinov pillapoyasi (Sandbox -> Validation -> Scale)
+  7. mer             : MER, yangi mijoz narxi (nCAC), LTV:CAC, qoplanish va platformalar oshirib ko'rsatishi
+  8. influencer      : bloger narxi adolatlimi — CPM, kutilgan sotuv va ko'pi bilan qancha to'lash mumkin
   6. funnel-economics: strategiya iqtisodi (break-even/target CPA-CPL-ROAS, test byudjeti, stsenariylar, scale cheklovi)
 
 Chiqish kodlari: 0 = muvaffaqiyat · 2 = validatsiya xatosi (nan/inf, manfiy/nol) yoki natijada `error` maydoni.
@@ -353,6 +355,111 @@ def calc_telegram_funnel(
     }
 
 
+def _parse_pairs(raw: str | None) -> dict[str, float]:
+    """`meta=5000,google=3000` -> {"meta": 5000.0, "google": 3000.0}."""
+    out: dict[str, float] = {}
+    for part in filter(None, (x.strip() for x in str(raw or "").split(","))):
+        name, sep, val = part.partition("=")
+        if not sep or not name.strip():
+            raise ValueError(f"platforma=summa ko'rinishida yozing (masalan meta=5000), topildi: {part!r}")
+        out[name.strip().lower()] = tcore.require_number(val, name.strip(), non_negative=True)
+    return out
+
+
+def calc_mer(
+    revenue: float,
+    ad_spend: float,
+    margin_pct: float,
+    new_customers: float | None = None,
+    new_customer_revenue: float | None = None,
+    orders_per_customer: float | None = None,
+    aov: float | None = None,
+    orders_per_month: float | None = None,
+    platform_revenue: str | None = None,
+    currency: str = "USD",
+) -> dict:
+    """Biznes darajasidagi samara: kassadagi tushum va jami reklama xarajati, platforma hisobotiga tayanmasdan."""
+    revenue = tcore.require_number(revenue, "revenue", non_negative=True)
+    ad_spend = tcore.require_number(ad_spend, "ad_spend", positive=True)
+    margin = tcore.require_number(margin_pct, "margin_pct", min_val=0.1, max_val=100.0) / 100.0
+    mer = revenue / ad_spend
+    be = 1.0 / margin
+    res: dict = {
+        "currency": currency.upper(),
+        "mer": round(mer, 2),
+        "breakeven_mer": round(be, 2),
+        "contribution_after_ads": round(revenue * margin - ad_spend, 2),
+        "verdict": "profitable" if mer > be else ("breakeven" if abs(mer - be) < 1e-9 else "losing"),
+        "evidence_labels": {"mer": "USER_PROVIDED inputs -> deterministic math"},
+    }
+    if new_customer_revenue is not None:
+        res["new_customer_mer"] = round(tcore.require_number(new_customer_revenue, "new_customer_revenue", non_negative=True) / ad_spend, 2)
+    if new_customers is not None:
+        n = tcore.require_number(new_customers, "new_customers", positive=True)
+        ncac = ad_spend / n
+        res["ncac"] = round(ncac, 2)
+        if aov is not None:
+            aov = tcore.require_number(aov, "aov", positive=True)
+            first_gp = aov * margin
+            res["first_order_gross_profit"] = round(first_gp, 2)
+            res["first_order_profitable"] = first_gp >= ncac
+            res["orders_to_payback"] = round(ncac / first_gp, 2)
+            if orders_per_month is not None:
+                opm = tcore.require_number(orders_per_month, "orders_per_month", positive=True)
+                # birinchi buyurtma 0-oyda; qolgani oylik chastota bilan keladi
+                res["payback_months"] = round(max(0.0, ncac / first_gp - 1.0) / opm, 1)
+            if orders_per_customer is not None:
+                opc = tcore.require_number(orders_per_customer, "orders_per_customer", min_val=1.0, max_val=1000.0)
+                ltv = aov * margin * opc
+                res["ltv_gross_profit"] = round(ltv, 2)
+                res["ltv_to_cac"] = round(ltv / ncac, 2)
+                res["ltv_note"] = "LTV yalpi foyda bo'yicha (tushum bo'yicha emas). 3:1 — keng tarqalgan mo'ljal (HEURISTIC_PRIOR_MODEL), qonun emas."
+    pairs = _parse_pairs(platform_revenue)
+    if pairs:
+        claimed = sum(pairs.values())
+        res["attribution"] = {
+            "platform_claimed_revenue": round(claimed, 2),
+            "actual_revenue": round(revenue, 2),
+            "claimed_vs_actual_pct": round(100.0 * claimed / revenue, 1) if revenue else None,
+            "overclaim": bool(revenue and claimed > revenue),
+            "note": "Platformalar birga haqiqiy tushumdan ko'p ko'rsatsa, bir sotuv ikki marta sanalgan. Byudjetni platforma ROAS'iga emas, MER va test natijasiga qarab taqsimlang."
+                    if revenue and claimed > revenue else "Platformalar yig'indisi tushumdan oshmagan. Bu har bir platforma ulushi to'g'riligini isbotlamaydi: buni faqat nazorat testi ko'rsatadi.",
+        }
+    return res
+
+
+def calc_influencer(
+    price: float,
+    views: float,
+    gross_profit: float,
+    click_pct: float = 1.0,
+    order_pct: float = 2.0,
+    currency: str = "USD",
+) -> dict:
+    """Bloger narxi: kutilgan ko'rishdan sotuvgacha. Foizlar o'tgan reklamadan olinsa aniq, aks holda taxmin."""
+    price = tcore.require_number(price, "price", positive=True)
+    views = tcore.require_number(views, "views", positive=True)
+    gp = tcore.require_number(gross_profit, "gross_profit", positive=True)
+    click = tcore.require_number(click_pct, "click_pct", min_val=0.001, max_val=100.0) / 100.0
+    order = tcore.require_number(order_pct, "order_pct", min_val=0.001, max_val=100.0) / 100.0
+    sales = views * click * order
+    fair = sales * gp
+    ratio = price / fair
+    return {
+        "currency": currency.upper(),
+        "cpm": round(price / views * 1000.0, 2),
+        "expected_clicks": round(views * click, 1),
+        "expected_sales": round(sales, 2),
+        "cost_per_sale": round(price / sales, 2),
+        "sales_needed_to_break_even": round(price / gp, 1),
+        "max_price_to_break_even": round(fair, 2),
+        "views_needed_at_this_price": round(price / (click * order * gp)),
+        "verdict": "worth_testing" if ratio <= 0.7 else ("tight" if ratio <= 1.0 else "too_expensive"),
+        "assumptions": {"click_pct": round(click * 100, 3), "order_pct": round(order * 100, 3), "label": "ASSUMPTION",
+                        "note": "Bu ikki foizni o'zingizning o'tgan bloger reklamangizdan (UTM, promo-kod) oling: natija aynan shularga bog'liq."},
+    }
+
+
 def calc_testing_ladder(
     total_budget: float,
     breakeven_cpa: float,
@@ -500,6 +607,21 @@ def main() -> int:
     p_lad.add_argument("--from-metrics", default=None, help="metrics.v1 fayl: median CPA/AOV taklifi")
     p_lad.add_argument("--json", action="store_true", help="JSON formatida chiqarish")
 
+    p_mer = subparsers.add_parser("mer", help="MER, nCAC, LTV:CAC, qoplanish, platformalar oshirib ko'rsatishi")
+    p_mer.add_argument("--revenue", required=True, help="Davrdagi haqiqiy tushum (kassa/CRM)")
+    p_mer.add_argument("--ad-spend", required=True, help="Barcha kanallar bo'yicha jami reklama xarajati")
+    p_mer.add_argument("--margin-pct", required=True, help="Yalpi marja foizi")
+    p_mer.add_argument("--new-customers"); p_mer.add_argument("--new-customer-revenue")
+    p_mer.add_argument("--aov", help="O'rtacha chek"); p_mer.add_argument("--orders-per-customer", help="Mijoz umri davomidagi buyurtmalar (o'z tarixingizdan)")
+    p_mer.add_argument("--orders-per-month", help="Bir mijozning oylik buyurtma soni"); p_mer.add_argument("--platform-revenue", help="masalan meta=5000,google=3000")
+    p_mer.add_argument("--currency", default="USD"); p_mer.add_argument("--json", action="store_true")
+
+    p_inf = subparsers.add_parser("influencer", help="Bloger narxi adolatlimi")
+    p_inf.add_argument("--price", required=True); p_inf.add_argument("--views", required=True, help="Oxirgi 10 ta postning median ko'rishi")
+    p_inf.add_argument("--gross-profit", required=True, help="Bitta sotuvdan yalpi foyda")
+    p_inf.add_argument("--click-pct", default=1.0); p_inf.add_argument("--order-pct", default=2.0)
+    p_inf.add_argument("--currency", default="USD"); p_inf.add_argument("--json", action="store_true")
+
     args = parser.parse_args()
 
     suggestion = None
@@ -526,6 +648,11 @@ def main() -> int:
             res = calc_google_sculpt(args.monthly_budget, args.target_cpa, args.avg_cpc, args.waste_pct, args.currency)
         elif args.command == "telegram-funnel":
             res = calc_telegram_funnel(args.budget, args.cpm, args.ctr, args.bot_start_pct, args.lead_pct, args.order_pct, args.aov, args.currency)
+        elif args.command == "mer":
+            res = calc_mer(args.revenue, args.ad_spend, args.margin_pct, args.new_customers, args.new_customer_revenue,
+                           args.orders_per_customer, args.aov, args.orders_per_month, args.platform_revenue, args.currency)
+        elif args.command == "influencer":
+            res = calc_influencer(args.price, args.views, args.gross_profit, args.click_pct, args.order_pct, args.currency)
         elif args.command == "ladder":
             be = args.breakeven_cpa
             if be is None:

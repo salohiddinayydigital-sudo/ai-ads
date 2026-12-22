@@ -33,8 +33,8 @@ SERVER_VERSION = (VAULT / "VERSION").read_text(encoding="utf-8").strip() if (VAU
 RUNNABLE_TOOLS = (
     "ad-export-analyzer", "adlib-mine", "brain-search", "calculator", "call-insights", "capi-utm-builder",
     "client-workspace", "creative-analytics", "creative-matrix", "crm-bridge", "doctor", "experiments",
-    "instincts", "meta-audience", "meta-insights-sync", "meta-targeting-engine", "normalize", "pulse",
-    "report-html", "skill-search", "spend-guard", "tyrion", "tyrion-shield", "tyrion_workflows", "video-run",
+    "instincts", "landing-audit", "meta-audience", "meta-insights-sync", "meta-targeting-engine", "normalize", "pulse",
+    "quick-audit", "report-html", "search-ads", "skill-search", "spend-guard", "tyrion", "tyrion-shield", "tyrion_workflows", "video-run",
 )
 # Runs that would send data out or rewrite the plugin itself: refused here, the operator runs them by hand.
 RUN_BLOCKED_FLAGS = {"crm-bridge": frozenset({"--confirm"})}
