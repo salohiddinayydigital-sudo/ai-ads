@@ -1,21 +1,21 @@
 # GRAPH_REPORT — Tyrion bilim grafi (deterministik)
 
-> Qurilgan: 2026-11-26T12:54:59+00:00 · generator: `tools/brain-graph.py` (LLM'siz, 0 token)
+> Qurilgan: 2026-12-22T16:14:35+00:00 · generator: `tools/brain-graph.py` (LLM'siz, 0 token)
 
-**Tugunlar:** 192 · **Qirralar:** 822 · **Klasterlar:** 44
+**Tugunlar:** 204 · **Qirralar:** 831 · **Klasterlar:** 44
 
 ## Eng bog'langan tugunlar (hublar)
 
 | # | Tugun | Kiruvchi | Fayl |
 |---|-------|----------|------|
-| 1 | 00-manba | 36 | `rules/00-manba.md` |
-| 2 | 40-xavfsizlik-va-hisob | 34 | `rules/40-xavfsizlik-va-hisob.md` |
-| 3 | 70-charter-baseline | 24 | `rules/70-charter-baseline.md` |
+| 1 | 00-manba | 39 | `rules/00-manba.md` |
+| 2 | 40-xavfsizlik-va-hisob | 37 | `rules/40-xavfsizlik-va-hisob.md` |
+| 3 | 70-charter-baseline | 27 | `rules/70-charter-baseline.md` |
 | 4 | kreativ-sikl | 19 | `wiki/kreativ-sikl.md` |
-| 5 | taklif-tuzilishi | 16 | `wiki/taklif-tuzilishi.md` |
-| 6 | ad-iteration | 16 | `wiki/ad-iteration.md` |
+| 5 | learning-phase-qoidalari | 16 | `wiki/learning-phase-qoidalari.md` |
+| 6 | taklif-tuzilishi | 16 | `wiki/taklif-tuzilishi.md` |
 | 7 | content-is-targeting | 16 | `wiki/content-is-targeting.md` |
-| 8 | learning-phase-qoidalari | 16 | `wiki/learning-phase-qoidalari.md` |
+| 8 | ad-iteration | 16 | `wiki/ad-iteration.md` |
 | 9 | meta-ads-sozlamalari | 15 | `wiki/meta-ads-sozlamalari.md` |
 | 10 | survey-funnel | 14 | `wiki/survey-funnel.md` |
 | 11 | token-gigiyenasi | 13 | `wiki/token-gigiyenasi.md` |
@@ -28,9 +28,9 @@
 
 | Klaster | Tugunlar |
 |---------|----------|
-| commands | 42 |
+| commands | 51 |
 | meta-ads | 35 |
-| agents | 19 |
+| agents | 22 |
 | sop | 16 |
 | playbook | 9 |
 | rules | 9 |

@@ -22,6 +22,13 @@ COMMANDS = {
     "cro-dm": "funnel-cro-doctor",
     "appeal": "account-recovery-specialist",
     "client-update": "client-comms-lead",
+    "minus": "search-query-analyst",
+    "negatives": "search-query-analyst",
+    "landing": "funnel-cro-doctor",
+    "bloger": "influencer-planner",
+    "influencer": "influencer-planner",
+    "sotuv": "sales-closer",
+    "sales": "sales-closer",
 }
 
 WORKFLOWS = {
@@ -41,6 +48,9 @@ PACKETS = {
     "funnel-cro-doctor": "cro_fix_packet",
     "account-recovery-specialist": "recovery_action_packet",
     "client-comms-lead": "client_comms_packet",
+    "search-query-analyst": "search_terms_packet",
+    "influencer-planner": "influencer_plan_packet",
+    "sales-closer": "sales_script_packet",
 }
 
 # UZ / RU / EN so'rov -> kutilgan primary_agent (birinchi 7 tasi — reja §5 dagi namunalar)
@@ -73,9 +83,9 @@ ROUTING_MATRIX = (
 
 
 class TargetologCharterTests(unittest.TestCase):
-    def test_seven_agents_exist_with_charter_v2_sections(self) -> None:
-        self.assertEqual(len(TARGETOLOG_AGENTS), 7)
-        self.assertEqual(len(CORE_AGENTS | TARGETOLOG_AGENTS), 19)
+    def test_all_agents_exist_with_charter_v2_sections(self) -> None:
+        self.assertEqual(len(TARGETOLOG_AGENTS), 10)
+        self.assertEqual(len(CORE_AGENTS | TARGETOLOG_AGENTS), 22)
         for name in sorted(TARGETOLOG_AGENTS):
             with self.subTest(agent=name):
                 fm, body = read_agent(name)
@@ -96,7 +106,7 @@ class TargetologCharterTests(unittest.TestCase):
                 self.assertRegex(trig, r"[а-яё]", "kirill (RU/UZ) trigger yo'q")
                 self.assertGreaterEqual(trig.count("\n- ") + 1, 10)
 
-    def test_no_duplicate_triggers_across_all_19_agents(self) -> None:
+    def test_no_duplicate_triggers_across_all_agents(self) -> None:
         ss = importlib.import_module("skill-search")
         owners: dict[str, list[str]] = collections.defaultdict(list)
         for name, info in ss.load_agents(force_reload=True).items():
@@ -151,7 +161,7 @@ class SafetyBoundaryTests(unittest.TestCase):
 
 
 class TargetologCommandTests(unittest.TestCase):
-    def test_seven_commands_exist_point_to_agents_and_are_mirrored(self) -> None:
+    def test_commands_exist_point_to_agents_and_are_mirrored(self) -> None:
         for cmd, agent in COMMANDS.items():
             with self.subTest(command=cmd):
                 src = VAULT / "commands" / f"{cmd}.md"

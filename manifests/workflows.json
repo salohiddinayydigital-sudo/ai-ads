@@ -589,6 +589,7 @@
           "title": "Deterministik tahlil (eksport bo'lsa): wasted spend, Breakdown Effect",
           "skills": [],
           "tools": [
+            "tools/quick-audit.py",
             "tools/ad-export-analyzer.py"
           ],
           "needs": [
@@ -736,6 +737,7 @@
           "title": "Deterministik hisob: eksport + Breakdown Effect + break-even",
           "skills": [],
           "tools": [
+            "tools/quick-audit.py",
             "tools/ad-export-analyzer.py",
             "tools/calculator.py"
           ],
@@ -1470,7 +1472,7 @@
         ]
       },
       "deliverable": "client_report",
-      "primary_agent": "release-verifier",
+      "primary_agent": "data-analyst",
       "stages": [
         {
           "id": "inputs",
@@ -1488,17 +1490,19 @@
         },
         {
           "id": "numbers",
-          "agent": "conductor",
-          "title": "Deterministik hisob",
-          "skills": [],
+          "agent": "data-analyst",
+          "title": "Deterministik hisob va KPI jadvali",
+          "skills": [
+            "analyze",
+            "report"
+          ],
           "tools": [
             "tools/ad-export-analyzer.py",
-            "tools/calculator.py"
+            "tools/report-html.py"
           ],
           "needs": [
             "inputs"
           ],
-          "optional_when": "eksport berilmagan",
           "output": "export_analysis"
         },
         {
@@ -1569,6 +1573,9 @@
           "ask_only_if_missing": [
             "eksport/skrinshot/akkaunt ma'lumoti",
             "davr va maqsad"
+          ],
+          "tools": [
+            "tools/quick-audit.py"
           ]
         },
         {
@@ -1693,7 +1700,7 @@
       },
       "deliverable": "weekly_report",
       "reference": "skills/tyrion/references/workflow-recipes.md",
-      "primary_agent": "budget-analyst",
+      "primary_agent": "data-analyst",
       "stages": [
         {
           "id": "intake",
@@ -1709,6 +1716,23 @@
           ]
         },
         {
+          "id": "numbers",
+          "agent": "data-analyst",
+          "title": "Hafta raqamlari: eksport -> metrics.v1 + pulse, o'tgan hafta bilan solishtirish",
+          "skills": [
+            "analyze",
+            "pulse"
+          ],
+          "tools": [
+            "tools/pulse.py",
+            "tools/ad-export-analyzer.py"
+          ],
+          "needs": [
+            "intake"
+          ],
+          "output": "week_metrics"
+        },
+        {
           "id": "attribution",
           "agent": "tracking-specialist",
           "title": "CRM va platforma natijalarini solishtirish (blended ROAS)",
@@ -1716,14 +1740,14 @@
             "tracking"
           ],
           "needs": [
-            "intake"
+            "numbers"
           ],
           "output": "attribution_check"
         },
         {
           "id": "economics",
           "agent": "budget-analyst",
-          "title": "Pacing, CPA dinamikasi, sof pul oqimi",
+          "title": "MER, pacing, CPA dinamikasi, sof pul oqimi",
           "skills": [
             "budget",
             "analyze"
@@ -1732,7 +1756,7 @@
             "tools/calculator.py"
           ],
           "needs": [
-            "intake"
+            "numbers"
           ],
           "output": "economics"
         },
@@ -1748,7 +1772,7 @@
             "tools/creative-matrix.py"
           ],
           "needs": [
-            "intake"
+            "numbers"
           ],
           "optional_when": "kreativ ma'lumoti yo'q",
           "output": "creative_health"
@@ -2189,6 +2213,19 @@
           ]
         },
         {
+          "id": "sales",
+          "agent": "sales-closer",
+          "title": "Qo'ng'iroq skripti, e'tirozlar, jim qolgan lidlar",
+          "skills": [
+            "sales"
+          ],
+          "needs": [
+            "cro"
+          ],
+          "output": "sales_script_packet",
+          "optional_when": "muammo faqat yozishma yoki formada"
+        },
+        {
           "id": "creative",
           "agent": "creative-strategist",
           "title": "Reklama va'dasini DM/landing bilan moslashtirish",
@@ -2197,7 +2234,8 @@
           ],
           "needs": [
             "tracking",
-            "cro"
+            "cro",
+            "sales"
           ],
           "output": "message_match_copy",
           "optional_when": "reklama va'dasi mos"
@@ -2374,6 +2412,153 @@
           ],
           "output": "recovery_client_update",
           "optional_when": "mijoz xabari kerak emas"
+        }
+      ]
+    },
+    {
+      "id": "search_cleanup",
+      "title": "Qidiruv reklamasini tozalash: behuda so'rovlar -> minus fayl -> byudjet qarori",
+      "priority": 92,
+      "match": {
+        "all_of": [
+          [
+            "search term",
+            "negative keyword",
+            "minus so'z",
+            "minus soz",
+            "qidiruv so'rov",
+            "qidiruv soro",
+            "минус-слов",
+            "минус слов",
+            "поисковые запрос",
+            "поисковых запрос",
+            "минус сўз"
+          ]
+        ],
+        "none_of": [
+          [
+            "pmax",
+            "performance max",
+            "audit",
+            "аудит"
+          ]
+        ]
+      },
+      "deliverable": "search_terms_packet",
+      "reference": "skills/search/references/search-playbook.md",
+      "primary_agent": "search-query-analyst",
+      "stages": [
+        {
+          "id": "terms",
+          "agent": "search-query-analyst",
+          "title": "So'rovlar hisobi, himoya, minus fayl drafti",
+          "skills": [
+            "search"
+          ],
+          "tools": [
+            "tools/search-ads.py"
+          ],
+          "needs": [],
+          "output": "search_terms_packet",
+          "ask_only_if_missing": [
+            "so'rovlar hisoboti (CSV)",
+            "maqsadli CPA",
+            "faol kalit so'zlar ro'yxati"
+          ]
+        },
+        {
+          "id": "budget",
+          "agent": "budget-analyst",
+          "title": "Bo'shagan pulni qayerga qo'yish (Spend-Guard drafti)",
+          "skills": [
+            "budget"
+          ],
+          "tools": [
+            "tools/calculator.py",
+            "tools/spend-guard.py"
+          ],
+          "needs": [
+            "terms"
+          ],
+          "output": "budget_guard_packet",
+          "optional_when": "foydalanuvchi faqat minus so'zlarni so'radi"
+        }
+      ]
+    },
+    {
+      "id": "influencer_campaign",
+      "title": "Bloger/kanal reklamasi: narx tekshiruvi -> brif -> o'lchov -> kreativ sifatida kuchaytirish",
+      "priority": 92,
+      "match": {
+        "all_of": [
+          [
+            "bloger",
+            "blogger",
+            "блогер",
+            "influenc",
+            "инфлюенс",
+            "посев"
+          ]
+        ],
+        "none_of": [
+          [
+            "raqobat",
+            "competitor",
+            "конкурент",
+            "ugc",
+            "угц"
+          ]
+        ]
+      },
+      "deliverable": "influencer_plan_packet",
+      "reference": "skills/influencer/references/influencer-playbook.md",
+      "primary_agent": "influencer-planner",
+      "stages": [
+        {
+          "id": "plan",
+          "agent": "influencer-planner",
+          "title": "Moslik, haqiqiylik, narx hisobi, brif va belgi",
+          "skills": [
+            "influencer"
+          ],
+          "tools": [
+            "tools/calculator.py"
+          ],
+          "needs": [],
+          "output": "influencer_plan_packet",
+          "ask_only_if_missing": [
+            "so'ralgan narx va median ko'rish",
+            "bitta sotuv foydasi"
+          ]
+        },
+        {
+          "id": "tracking",
+          "agent": "tracking-specialist",
+          "title": "Promo-kod va UTM",
+          "skills": [
+            "tracking"
+          ],
+          "tools": [
+            "tools/capi-utm-builder.py"
+          ],
+          "needs": [
+            "plan"
+          ],
+          "output": "tracking_spec_packet",
+          "optional_when": "faqat narx so'raldi"
+        },
+        {
+          "id": "policy",
+          "agent": "compliance-reviewer",
+          "title": "Reklama belgisi va taqiqlangan soha",
+          "skills": [
+            "system"
+          ],
+          "needs": [
+            "plan"
+          ],
+          "output": "compliance_clearance_packet",
+          "optional_when": "faqat narx so'raldi"
         }
       ]
     }

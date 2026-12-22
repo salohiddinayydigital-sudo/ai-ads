@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tyrion v9.0 Ad Export Analyzer & Breakdown Effect Engine (0 token).
+"""Tyrion v10.0 Ad Export Analyzer & Breakdown Effect Engine (0 token).
 
 Yangi imkoniyatlar (Audit #1 va #2 yechimi):
 1. `account_currency` va ko'p valyutali (`USD`, `UZS`, `EUR`, `KZT`) aniqlik — valyutani ko'r-ko'rona USD deb belgilamaydi.
@@ -655,6 +655,11 @@ def fmt_money(value: float | None, currency: str) -> str:
     return f"${text}" if currency == "USD" else f"{text.replace(',', ' ')} {currency}"
 
 
+def _chance(pct: float | None) -> str:
+    """0.0% "bo'lishi mumkin emas" deb o'qiladi; aslida juda kichik son."""
+    return "—" if pct is None else ("<0.1" if pct < 0.1 else f"{pct:g}")
+
+
 def _decide(x: dict, target: float | None, breakeven_roas: float, relative: bool) -> str:
     conv, spend, cpa, roas, freq = x["conversions"], x["spend"], x["cpa"], x["roas"], x["frequency"]
     if x["conversion_family"] == "EXCLUDED":
@@ -825,7 +830,7 @@ def analyze_export(
         reason, action = (t.format(
             spend=fmt_money(spend, ccy_code), cpa=fmt_money(x["cpa"], ccy_code), target=fmt_money(target, ccy_code), conv=conv,
             x=(f"{(spend / target if conv == 0 else x['cpa'] / target):.1f}" if target else "—"),
-            p=(x.get("evidence") or {}).get("chance_pct", "—"), kill_at=fmt_money(kill_at, ccy_code), need=5,
+            p=_chance((x.get("evidence") or {}).get("chance_pct")), kill_at=fmt_money(kill_at, ccy_code), need=5,
             tn=names[0], tg=names[1],
             freq=x["frequency"] if x["frequency"] is not None else "—", action=x["conversion_action_type"]) for t in txt[verdict])
         decisions.append({
@@ -984,7 +989,7 @@ def analyze_breakdown_effect(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ad-export-analyzer.py", description="Tyrion v9.0 CSV/JSON Ad Export & Breakdown Effect Analyzer")
+    parser = argparse.ArgumentParser(prog="ad-export-analyzer.py", description="Tyrion v10.0 CSV/JSON Ad Export & Breakdown Effect Analyzer")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_an = sub.add_parser("analyze", help="Meta/Google/Telegram CSV yoki JSON eksportni tahlil qilish")

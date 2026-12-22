@@ -121,9 +121,9 @@ class TyrionV5CalibratedAuditTests(unittest.TestCase):
 
     def test_audit_7_version_and_inventory_parity_across_all_manifests_and_docs(self) -> None:
         counts = catalog.scan()["counts"]
-        self.assertEqual(counts["agents"], 19)  # 12 core + 7 targetolog
-        self.assertEqual(counts["skills"], 19)  # v8 Lean Core
-        self.assertEqual(counts["commands"], 42)
+        self.assertEqual(counts["agents"], 22)  # 12 core + 10 targetolog
+        self.assertEqual(counts["skills"], 22)
+        self.assertEqual(counts["commands"], 51)
         self.assertEqual(counts["wiki"], 101)
 
         for jpath in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json", "package.json"):
@@ -133,11 +133,11 @@ class TyrionV5CalibratedAuditTests(unittest.TestCase):
         mp = json.loads((VAULT / "marketplace.json").read_text(encoding="utf-8"))
         self.assertEqual(mp["metadata"]["version"], catalog.read_version())
         self.assertEqual(mp["plugins"][0]["version"], catalog.read_version())
-        self.assertIn("19 specialist agents", mp["metadata"]["description"])
+        self.assertIn("22 specialist agents", mp["metadata"]["description"])
 
         sec_txt = (VAULT / "SECURITY.md").read_text(encoding="utf-8")
-        self.assertIn("19 agents", sec_txt)
-        self.assertIn("19 skills", sec_txt)
+        self.assertIn("22 agents", sec_txt)
+        self.assertIn("22 skills", sec_txt)
 
     def test_audit_8_graph_api_defaults_to_v26_and_interpolates_dynamically(self) -> None:
         info_default = self.ma.get_interests("ecom")

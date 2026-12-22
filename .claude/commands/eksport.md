@@ -19,4 +19,5 @@ Foydalanuvchi `/eksport [fayl_yoli]` deb chaqirganda:
    ```bash
    tyrion_run ad-export-analyzer breakdown-effect --seg-a-name "<Placement_A>" --seg-a-spend <Spend_A> --seg-a-conv <Conv_A> --seg-b-name "<Placement_B>" --seg-b-spend <Spend_B> --seg-b-conv <Conv_B>
    ```
-3. **Natija:** Havoga sovurilgan byudjet (`Wasted Spend`), `Learning Limited` holatidagi Ad Set'lar va aniq `Kill / Keep / Scale` jadvalini taqdim eting.
+3. **Natija:** birinchi gap — qancha pul behuda ketdi va nimani birinchi o'chirish kerak. Keyin `O'chirish / Kutish / Ko'paytirish / Tegmaslik` jadvali. Har hukm yonida "tasodif bo'lish ehtimoli"ni ayting; asbob ogohlantirishlarini (maqsad yo'q, davr qisqa, konversiya turlari aralash) yashirmang.
+4. Bir nechta fayl yoki sayt havolasi bo'lsa — `/tekshir`. Qidiruv so'rovlari hisoboti bo'lsa — `/minus`.

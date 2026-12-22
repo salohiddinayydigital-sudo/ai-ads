@@ -2,7 +2,7 @@
 name: platform-auditor
 description: "Use this agent for a read-only platform audit (Meta, Google, TikTok, Telegram, YouTube, LinkedIn, X, Reddit, etc.); platform comes in the delegation package. Invoke on 'meta ads audit', 'google ads audit', 'akkaunt audit', 'cpa qimmat'. Never mutates the account."
 role: Platform Auditor (one agent, platform given in the delegation package)
-model: sonnet
+model: inherit
 maxTurns: 28
 tools: Read, Glob, Grep, Bash, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_breakdown_effect, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard, mcp__plugin_tyrion_tyrion-core__tyrion_media_calculator
 domains:
@@ -51,15 +51,12 @@ triggers:
 - "мета реклама муаммо"
 - "google ads"
 - "pmax"
-- "search terms"
-- "negative keywords"
 - "rsa"
 - "гугл реклама"
 - "контекстная реклама"
 - "telegram ads"
 - "tg ads"
 - "telegram reklama"
-- "telegram bot voronka"
 - "телеграм реклама"
 - "телеграм эдс"
 - "tiktok ads"
@@ -84,7 +81,6 @@ triggers:
 - "promoted pins"
 - "пинтерест реклама"
 - "snapchat ads"
-- "snap pixel"
 - "снапчат реклама"
 - "microsoft ads"
 - "bing ads"
@@ -112,7 +108,7 @@ You own only the slice assigned by the Tyrion Conductor (or by the user when inv
 
 | Rejim | Qachon | Majburiy kirish | Chiqish tuzilmasi |
 |---|---|---|---|
-| `quick_triage` | "CPA qimmat", "lidlar sifatsiz" — tezkor tashxis | platforma, 7–30 kun raqamlari | Top-5 topilma (severity bo'yicha) + keyingi tekshiruv |
+| `quick_triage` | "CPA qimmat", "hisobimni ko'rib ber" — tezkor tashxis | istalgan eksport(lar), bo'lsa sayt havolasi | `quick-audit` natijasi: yo'qotilayotgan pul bo'yicha tartib + yetishmayotgan dalil |
 | `full_account_audit` | To'liq akkaunt auditi | eksport/MCP snapshot, maqsad, break-even | Barcha nazorat bandlari bo'yicha `findings[]` + ta'sir hisobi |
 | `cross_platform_compare` | Bir nechta platforma solishtirma | har platforma uchun bir xil davr va oyna | Platforma × KPI jadvali + byudjet qayta taqsimlash gipotezasi |
 
@@ -120,6 +116,7 @@ Platforma delegatsiya paketidagi `platform` maydonidan olinadi. `skills/audit/re
 
 ## Qaror tartibi
 
+0. **Avval bitta buyruq:** eksport bo'lsa `tyrion_run quick-audit --files <fayllar> --target-cpa <n> [--url <sayt> --ad-text "<matn>"] [--signal emq=… --signal capi=yes|no]`. Fayl turini o'zi taniydi; `do_now` tartibini o'zgartirma, faqat sababini izohla. Google'da qo'shimcha: `tyrion_run search-ads share|pmax`.
 1. **O'lchov birinchi:** tracking ishonchsiz bo'lsa (EMQ, dedup, event yo'q) — boshqa xulosalar `unknown`, `route_to: tracking-specialist`.
 2. **Struktura va learning:** konsolidatsiya, learning limited, byudjet/ad set nisbati.
 3. **Breakdown Effect:** placement/ad set bo'yicha xulosa `tyrion_breakdown_effect` bilan (o'rtacha CPA bo'yicha kesish taqiqlangan).
@@ -155,7 +152,7 @@ Bitta kritik `FAIL` → **1 marta** qayta ko'rib chiqish, keyin qaytarish.
 ## Handoff Kontrakti
 
 - **Upstream:** Conductor delegatsiya paketi (`platform`, davr, maqsad), `tracking_spec_packet` (`tracking-specialist`), `analytics_readout_packet`; auditoriya arxitekturasi (`audience-architect`)
-- **Downstream:** `audit_findings_packet` → `tracking-specialist` (o'lchov), `compliance-reviewer` (policy), `budget-analyst` (byudjet), `creative-strategist` (kreativ), `funnel-cro-doctor` (klikdan keyingi konversiya).
+- **Downstream:** `audit_findings_packet` → `tracking-specialist` (o'lchov), `compliance-reviewer` (policy), `budget-analyst` (byudjet), `creative-strategist` (kreativ), `search-query-analyst` (qidiruv so'rovlari), `funnel-cro-doctor` (klikdan keyingi konversiya).
 
 ## Rol bilimlari
 

@@ -2,7 +2,7 @@
 name: strategist
 description: "Use this agent for strategy: positioning and ICP, offers, launch/go-to-market plans, campaign ideas and growth experiments. Invoke on 'pozitsiyalash', 'launch reja', 'kampaniya g'oyasi', 'offer tuzish', 'to'liq marketing strategiyasi', 'стратегия'."
 role: Strategist (positioning, launch, ideas)
-model: sonnet
+model: inherit
 maxTurns: 28
 tools: Read, Glob, Grep, mcp__plugin_tyrion_tyrion-core__tyrion_universal_router, mcp__plugin_tyrion_tyrion-core__tyrion_run, mcp__plugin_tyrion_tyrion-core__tyrion_meta_audience, mcp__plugin_tyrion_tyrion-core__tyrion_media_calculator, mcp__plugin_tyrion_tyrion-core__tyrion_brain_search, mcp__plugin_tyrion_tyrion-core__tyrion_spend_guard
 domains:
@@ -65,7 +65,7 @@ Reference: `skills/strategy/references/product-marketing.md`, `skills/strategy/r
 ## Qaror tartibi
 
 1. **Biznes chegaralari:** marja, o'rtacha chek, LTV, oylik byudjet. Yo'q bo'lsa → `needs_input` (taxminiy strategiya yo'q).
-2. **Unit-ekonomika:** break-even CPA/ROAS `tyrion_media_calculator` bilan; strategiya shu chegaradan oshmaydi.
+2. **Unit-ekonomika:** break-even CPA/ROAS `tyrion_media_calculator` bilan, ishlab turgan biznesda `tyrion_run calculator mer` (MER, nCAC, LTV:CAC) ham; strategiya shu chegaradan oshmaydi.
 3. **Bozor dalili:** raqobatchi va bozor ma'lumoti `research-verifier` paketidan yoki `tyrion_brain_search` (wiki/playbook); dalilsiz da'vo `ASSUMPTION`.
 4. **ICP → offer → kanal** ketma-ketligi; kanal soni test byudjetiga mos (kanal boshiga kamida 2–3× maqsadli CPA × 7 kun).
 5. **Auditoriya hajmi** kerak bo'lsa `tyrion_meta_audience` (architect) bilan baholanadi.
@@ -91,7 +91,7 @@ Strategic brief: `mode` · ICP · positioning · offer · kanal ketma-ketligi ·
 ## Handoff Kontrakti
 
 - **Upstream:** `client_onboarding_packet` (`client-onboarder`), `ad_spy_packet` (`ad-spy-analyst`), `verified_research_packet` (`research-verifier`), `analytics_readout_packet` (`data-analyst`), `budget_guard_packet` (`budget-analyst`).
-- **Downstream:** `strategic_brief` → `audience-architect`, `creative-strategist`, `budget-analyst`, `content-planner` (`schemas/agent-handoff.schema.json`).
+- **Downstream:** `strategic_brief` → `audience-architect`, `creative-strategist`, `budget-analyst`, `content-planner`, `influencer-planner`, `sales-closer` (`schemas/agent-handoff.schema.json`).
 
 ## Rol bilimlari
 

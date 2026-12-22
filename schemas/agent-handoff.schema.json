@@ -34,7 +34,10 @@
         "recovery_action_packet",
         "strategic_brief",
         "tracking_spec_packet",
-        "verified_research_packet"
+        "verified_research_packet",
+        "search_terms_packet",
+        "influencer_plan_packet",
+        "sales_script_packet"
       ]
     },
     "from_agent": {
@@ -362,6 +365,54 @@
         "properties": {
           "payload": {
             "$ref": "#/$defs/verified_research_packet"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "packet_type": {
+            "const": "search_terms_packet"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/search_terms_packet"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "packet_type": {
+            "const": "influencer_plan_packet"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/influencer_plan_packet"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "packet_type": {
+            "const": "sales_script_packet"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "payload": {
+            "$ref": "#/$defs/sales_script_packet"
           }
         }
       }
@@ -1235,7 +1286,7 @@
           }
         }
       },
-      "description": "Upstream: funnel-cro-doctor → Downstream: creative-strategist, client-comms-lead",
+      "description": "Upstream: funnel-cro-doctor → Downstream: creative-strategist, client-comms-lead, sales-closer",
       "additionalProperties": true
     },
     "recovery_action_packet": {
@@ -1335,6 +1386,297 @@
         }
       },
       "description": "Upstream: client-comms-lead → Downstream: conductor (user approval before sending)",
+      "additionalProperties": true
+    },
+    "search_terms_packet": {
+      "type": "object",
+      "required": [
+        "engine",
+        "negatives",
+        "spend_guard_required"
+      ],
+      "properties": {
+        "engine": {
+          "enum": [
+            "google",
+            "yandex",
+            "microsoft"
+          ]
+        },
+        "waste": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "number"
+            },
+            "share_pct": {
+              "type": "number"
+            },
+            "currency": {
+              "type": "string"
+            }
+          }
+        },
+        "negatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "text",
+              "level",
+              "evidence"
+            ],
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "level": {
+                "enum": [
+                  "account",
+                  "campaign",
+                  "ad_group"
+                ]
+              },
+              "match_type": {
+                "enum": [
+                  "broad",
+                  "phrase",
+                  "exact"
+                ]
+              },
+              "evidence": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "protected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "impression_share": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "campaign",
+              "verdict"
+            ],
+            "properties": {
+              "campaign": {
+                "type": "string"
+              },
+              "verdict": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "verdict"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "verdict": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "spend_guard_required": {
+          "const": true
+        }
+      },
+      "description": "Upstream: search-query-analyst → Downstream: budget-analyst, daily-optimizer, funnel-cro-doctor",
+      "additionalProperties": true
+    },
+    "influencer_plan_packet": {
+      "type": "object",
+      "required": [
+        "candidates",
+        "ad_label",
+        "measurement"
+      ],
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "authenticity",
+              "verdict"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "fit": {
+                "type": "string"
+              },
+              "authenticity": {
+                "enum": [
+                  "verified",
+                  "suspicious",
+                  "unknown"
+                ]
+              },
+              "price": {
+                "type": "number"
+              },
+              "max_price": {
+                "type": "number"
+              },
+              "verdict": {
+                "enum": [
+                  "worth_testing",
+                  "tight",
+                  "too_expensive",
+                  "reject"
+                ]
+              }
+            }
+          }
+        },
+        "brief": {
+          "type": "string"
+        },
+        "contract_points": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ad_label": {
+          "type": "string",
+          "minLength": 3
+        },
+        "measurement": {
+          "type": "object",
+          "required": [
+            "promo_code"
+          ],
+          "properties": {
+            "promo_code": {
+              "type": "string"
+            },
+            "utm": {
+              "type": "string"
+            },
+            "sales_target": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "description": "Upstream: influencer-planner → Downstream: creative-strategist, tracking-specialist, compliance-reviewer, budget-analyst",
+      "additionalProperties": true
+    },
+    "sales_script_packet": {
+      "type": "object",
+      "required": [
+        "stage"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "first_call",
+            "objection",
+            "follow_up",
+            "closing",
+            "training"
+          ]
+        },
+        "script": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "step",
+              "goal"
+            ],
+            "properties": {
+              "step": {
+                "type": "string"
+              },
+              "goal": {
+                "type": "string"
+              },
+              "uz": {
+                "type": "string"
+              },
+              "ru": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "objections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "objection",
+              "answer"
+            ],
+            "properties": {
+              "objection": {
+                "type": "string"
+              },
+              "real_reason": {
+                "type": "string"
+              },
+              "answer": {
+                "type": "string"
+              },
+              "next_question": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "follow_up": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "when",
+              "channel",
+              "text"
+            ],
+            "properties": {
+              "when": {
+                "type": "string"
+              },
+              "channel": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "scorecard": {
+          "type": "object"
+        },
+        "to_confirm": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Upstream: sales-closer → Downstream: creative-strategist, client-comms-lead",
       "additionalProperties": true
     }
   }

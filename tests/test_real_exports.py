@@ -76,7 +76,7 @@ class GoogleUiExportTests(unittest.TestCase):
     def test_search_term_report_uses_the_term_as_name(self) -> None:
         res = ae.analyze_export(FX / "google_search_terms.csv", target_cpa=7)
         self.assertIn("bepul ingliz tili kursi", [d["name"] for d in res["decisions"]])
-        self.assertTrue(any("google-ads-engine" in w for w in res["warnings"]))
+        self.assertTrue(any("search-ads" in w for w in res["warnings"]))
 
 
 class DecisionTests(unittest.TestCase):

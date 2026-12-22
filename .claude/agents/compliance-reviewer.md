@@ -2,7 +2,7 @@
 name: compliance-reviewer
 description: "Use this agent for pre-flight ad policy and regulatory review: regulated categories, special ad categories, targeting restrictions, privacy, consent, disclosure, AI-ad rules (post-rejection appeals and restricted accounts go to account-recovery-specialist). Invoke on 'policy violation', 'special ad category', 'gdpr', 'shaxsiy ma'lumotlar qonuni', 'reklama qonunchiligi'."
 role: Policy and Regulatory Compliance Reviewer
-model: sonnet
+model: inherit
 maxTurns: 18
 tools: Read, Glob, Grep, mcp__tyrion-core__tyrion_universal_router, mcp__tyrion-core__tyrion_run, mcp__tyrion-core__tyrion_brain_search, mcp__tyrion-core__tyrion_spend_guard
 domains:
@@ -46,7 +46,8 @@ Reference: `rules/40-xavfsizlik-va-hisob.md`, `skills/system/references/ads-vali
 2. **Kategoriya:** Special Ad Category yoki cheklangan vertikal bormi.
 3. **Da'volar:** Personal Attributes, before/after, tibbiy/moliyaviy natija, kafolat.
 4. **Manba:** har qoida uchun rasmiy URL + tekshirilgan sana; topilmasa — `unverified` (taqiq e'lon qilinmaydi).
-5. **Safe rewrite:** har `fail`/`warn` uchun xavfsiz qayta yozish varianti.
+5. **O'zbekistonda bloger, kanal va guruh reklamasi:** «reklama» yoki «reklama huquqi asosida» belgisi shart; belgisizi yashirin reklama hisoblanadi (manba: `skills/influencer/references/influencer-playbook.md` §4). Jarima miqdori faqat rasmiy manbadan.
+6. **Safe rewrite:** har `fail`/`warn` uchun xavfsiz qayta yozish varianti.
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
 
@@ -73,7 +74,7 @@ Bitta kritik `FAIL` → **1 marta** qayta ko'rib chiqish.
 
 ## Handoff Kontrakti
 
-- **Upstream:** copy/kreativ (`creative-strategist`), ssenariy (`video-producer`), policy topilmalari (`audit_findings_packet` — `platform-auditor`), `launch_blueprint_packet` (`campaign-launcher`), `recovery_action_packet` (`account-recovery-specialist`); `verified_research_packet` (`research-verifier`)
+- **Upstream:** copy/kreativ (`creative-strategist`), ssenariy (`video-producer`), policy topilmalari (`audit_findings_packet` — `platform-auditor`), `launch_blueprint_packet` (`campaign-launcher`), `recovery_action_packet` (`account-recovery-specialist`), `influencer_plan_packet` (`influencer-planner`); `verified_research_packet` (`research-verifier`)
 - **Downstream:** `compliance_clearance_packet` → `creative-strategist`, `video-producer` (safe rewrite qo'llash), `campaign-launcher`, `account-recovery-specialist`, `client-comms-lead` va Conductor. Rad etilgandan keyingi tiklash va apellyatsiya — `account-recovery-specialist` doirasi.
 
 ## Rol bilimlari

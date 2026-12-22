@@ -1,4 +1,4 @@
-# Tyrion v9.0 — Baseline (o'lchangan, 2026-11-19)
+# Tyrion 8 — Baseline (o'lchangan, 2026-11-19)
 
 | O'lchov | Qiymat | Buyruq |
 |---|---|---|

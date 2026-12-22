@@ -1,5 +1,14 @@
 # MIGRATION
 
+## Tyrion 9.x → 10.0 "Jamoa"
+
+Eski agent, skill va buyruq nomlari o'zgarmadi. Farqi:
+
+- **Eksport hukmlari.** `ad-export-analyzer` maqsadli CPA berilmasa endi uni taxmin qilmaydi va akkaunt o'rtachasi bilan solishtirishini ochiq aytadi. Yangi hukmlar: `WATCH_ZERO_CONV`, `WATCH_HIGH_CPA`, `NOT_JUDGED_*`. JSON chiqishini o'qiydigan skriptingiz bo'lsa, shularni qo'shing. Jadval: `skills/budget/references/daily-triage-kill-scale.md`.
+- **Qidiruv hisoboti.** Search terms fayli `ad-export-analyzer` emas, `search-ads terms` bilan tahlil qilinadi.
+- **Model.** 8 ta agent sessiya modelini ishlatadi (`model: inherit`). Eski holat kerak bo'lsa, `agents/<nom>.md` da `model: sonnet` qilib, `python3 tools/install-hooks.py --agents-only` ni ishga tushiring.
+- **Router JSON.** `agent_choice` maydoni qo'shildi; `fallback_plan.conductor` endi `tyrion` (avval `ads`).
+
 ## Tyrion 8.x → 9.0 "Operator"
 
 Buzilgan narsa yo'q: agent, skill va buyruq nomlari o'zgarmadi. O'zgarganlari:

@@ -34,11 +34,11 @@ class CharterBaselineAndGateTests(unittest.TestCase):
         self.assertIn("Prompt Defense Baseline", text)
         self.assertIn("Zero Findings", text)
 
-    def test_all_35_agents_have_skills_attached(self) -> None:
+    def test_all_agents_have_skills_attached(self) -> None:
         import importlib
         ss = importlib.import_module("skill-search")
         agents = ss.load_agents()
-        self.assertEqual(len(agents), 19)
+        self.assertEqual(len(agents), 22)
         unattached = [name for name, a in agents.items() if not a["skills"]]
         self.assertEqual(unattached, [], f"Skillsiz qolgan agentlar: {unattached}")
 

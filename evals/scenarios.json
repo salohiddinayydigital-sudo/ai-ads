@@ -1,5 +1,5 @@
 {
-  "schema": "tyrion-evals/v9.0",
+  "schema": "tyrion-evals/v10.0",
   "scenarios": [
     {
       "id": "E01_skill_route_motion",

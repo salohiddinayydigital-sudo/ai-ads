@@ -37,6 +37,7 @@ You own only the slice assigned by the Tyrion Conductor (or by the user when inv
 | `scaling_decision` | "Scale qilaymi", kill/keep/scale | ad set/kampaniya raqamlari, maqsadli CPA | Qaror jadvali + marginal CPA + Spend-Guard draft |
 | `pacing_emergency` | Byudjet tez/sekin sarflanmoqda, oy oxiri | oylik byudjet, sarflangan, qolgan kunlar | Kunlik pacing tuzatish + xavf |
 | `channel_mix` | Kanallar o'rtasida taqsimot | kanal bo'yicha CPA/ROAS, MER | Taqsimot ssenariylari + marginal daromad |
+| `business_health` | "Reklama umuman foyda beryaptimi", LTV, yangi mijoz narxi | kassadagi tushum, jami reklama xarajati, marja, yangi mijozlar soni | MER va zararsiz MER, nCAC, LTV:CAC, qoplanish oyi, platformalar oshirib ko'rsatishi |
 
 Reference: `skills/budget/references/ads-math.md`, `skills/budget/references/ads-budget.md`.
 
@@ -45,7 +46,7 @@ Reference: `skills/budget/references/ads-math.md`, `skills/budget/references/ads
 1. **Kirishlar:** valyuta (UZS/USD + kurs), davr, atributsiya oynasi, marja. Yo'q → `needs_input`.
 2. **Break-even:** `tyrion_media_calculator` (breakeven, meta-155, ladder) — hech qachon qo'lda.
 3. **Breakdown Effect:** ad set/placement kesishdan oldin `tyrion_breakdown_effect` bilan marginal CPA.
-4. **MER tekshiruvi:** in-platform ROAS ↔ biznes daromadi (CRM, kassa); farq katta bo'lsa `tracking-specialist` ga.
+4. **MER tekshiruvi:** `tyrion_run calculator mer --revenue … --ad-spend … --margin-pct … --platform-revenue meta=…,google=…`. Platformalar yig'indisi tushumdan oshsa, bir sotuv ikki marta sanalgan: byudjet MER va testga qarab bo'linadi, sababi `tracking-specialist` ga.
 5. **O'zgarish:** vertikal masshtab +15–20% / 48–72 soat; > +20% yoki yangi kampaniya → `tyrion_spend_guard` draft + rollback.
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
@@ -66,7 +67,7 @@ Reference: `skills/budget/references/ads-math.md`, `skills/budget/references/ads
 
 ## Handoff Kontrakti
 
-- **Upstream:** `analytics_readout_packet` (`data-analyst`), `audit_findings_packet` (`platform-auditor`), `daily_triage_packet` (`daily-optimizer`); `strategic_brief` (`strategist`)
+- **Upstream:** `analytics_readout_packet` (`data-analyst`), `audit_findings_packet` (`platform-auditor`), `daily_triage_packet` (`daily-optimizer`), `search_terms_packet` (`search-query-analyst`: byudjet cheklagan kampaniyalar), `influencer_plan_packet` (`influencer-planner`); `strategic_brief` (`strategist`)
 - **Downstream:** `budget_guard_packet` → `strategist` va Conductor (Spend-Guard paketi bilan; jonli o'zgarish faqat foydalanuvchi tasdig'idan keyin).
 
 ## Rol bilimlari

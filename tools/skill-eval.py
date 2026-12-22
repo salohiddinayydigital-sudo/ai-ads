@@ -13,6 +13,7 @@ stsenariysini ishga tushiradi hamda 7 ta marshrutlash sifat ko'rsatkichini hisob
 
 Ishlatish:
   python3 tools/skill-eval.py [--json]
+  python3 tools/skill-eval.py golden [--show] [--json]   # so'zlashuv tilidagi savollarda router aniqligi
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from typing import Any
 TOOLS = Path(__file__).resolve().parent
 VAULT = TOOLS.parent
 EVALS_FILE = VAULT / "evals" / "scenarios.json"
+GOLDEN_FILE = VAULT / "evals" / "router-golden.json"
 sys.path.insert(0, str(TOOLS))
 
 for _stream in (sys.stdout, sys.stderr):
@@ -223,10 +225,47 @@ def run_evals() -> dict[str, Any]:
     }
 
 
+def run_golden() -> dict[str, Any]:
+    """`evals/router-golden.json`: to'plam bo'yicha aniqlik; router "ishonchli" degan joylar alohida sanaladi."""
+    ss = importlib.import_module("skill-search")
+    data = json.loads(GOLDEN_FILE.read_text(encoding="utf-8"))
+    about = data.pop("_about")
+    out: dict[str, Any] = {"measured_only": about["measured_only"], "sets": {}, "misses": []}
+    for name, rows in data.items():
+        ok = sure = sure_ok = 0
+        for row in rows:
+            plan = ss.route_task(row["q"], load=False, context_mode="manifest")
+            got = "-" if plan["status"] == "out_of_scope" else (plan.get("primary_agent") or "-")
+            hit, high = got in row["agent"], plan["agent_choice"]["trust"] == "high"
+            ok, sure, sure_ok = ok + hit, sure + high, sure_ok + (hit and high)
+            if not hit:
+                out["misses"].append({"set": name, "q": row["q"], "got": got, "want": row["agent"], "trust": plan["agent_choice"]["trust"]})
+        out["sets"][name] = {"total": len(rows), "correct": ok, "accuracy_pct": round(100 * ok / len(rows), 1),
+                             "high_trust": sure, "high_trust_correct": sure_ok}
+    return out
+
+
+def print_golden(res: dict[str, Any], show: bool) -> None:
+    print("Router aniqligi (so'zlashuv tilidagi savollar)")
+    for name, s in res["sets"].items():
+        kind = "faqat o'lchov" if name in res["measured_only"] else "sozlashda ishlatilgan"
+        print(f"  {name:8} {s['correct']}/{s['total']} ({s['accuracy_pct']}%) · ishonchli deb belgilangani {s['high_trust_correct']}/{s['high_trust']} · {kind}")
+    print("  Qolganida router `trust: low` qaytaradi: mutaxassisni model ma'noga qarab tanlaydi.")
+    if show:
+        for m in res["misses"]:
+            print(f"  ✗ [{m['set']}, {m['trust']}] {m['q']} → {m['got']} (kerak: {'/'.join(m['want'])})")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="skill-eval.py", description="Tyrion Behavioral, Deterministic & Routing Eval Suite")
+    parser.add_argument("suite", nargs="?", choices=["scenarios", "golden"], default="scenarios")
+    parser.add_argument("--show", action="store_true", help="golden: adashgan savollarni ko'rsatish")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.suite == "golden":
+        res = run_golden()
+        print(json.dumps(res, ensure_ascii=False, indent=2)) if args.json else print_golden(res, args.show)
+        return 0
     summary = run_evals()
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=2))

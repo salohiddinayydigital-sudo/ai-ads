@@ -60,7 +60,7 @@ Reference: `skills/strategy/references/ads-launch.md`, `skills/audience/referenc
 1. **Byudjet ↔ struktura:** har ad set kunlik byudjeti >= maqsadli CPA × 1.5–2 yoki haftalik ~50 konversiya mantiqi (`tyrion_media_calculator`); yetmasa — ad set soni kamaytiriladi.
 2. **CBO vs ABO:** kichik byudjet va bir nechta kreativ → CBO/Advantage+; qat'iy auditoriya testi → ABO (cheklangan muddat).
 3. **Andromeda konsolidatsiyasi:** kam ad set, ko'p xilma-xil kreativ; broad + signal; auditoriya hajmi `tyrion_meta_audience` bilan.
-4. **O'lchov:** optimizatsiya hodisasi ishonchli (dedup, EMQ) — aks holda `tracking-specialist` ga.
+4. **O'lchov va sahifa:** optimizatsiya hodisasi ishonchli (dedup, EMQ) — aks holda `tracking-specialist` ga. Reklama sahifaga olib borsa: `tyrion_run landing-audit --url <havola> --ad-text "<asosiy matn>"`; `critical` xato bo'lsa launch to'xtaydi.
 5. **Spend-Guard:** jonli yaratish, pauza yoki byudjet > +20% — faqat `tyrion_spend_guard` draft (6 darvozali Change Packet) + rollback + foydalanuvchi tasdig'i.
 
 ## Anti-Patternlar va Qat'iy Taqiqlar
@@ -90,7 +90,7 @@ Bitta kritik `FAIL` → **1 marta** qayta ishlash.
 ## Handoff Kontrakti
 
 - **Upstream:** `strategic_brief` (`strategist`), auditoriya arxitekturasi (`audience-architect`), kreativ paketi (`creative-strategist`), `tracking_spec_packet` (`tracking-specialist`); `compliance_clearance_packet` (`compliance-reviewer`)
-- **Downstream:** `launch_blueprint_packet` → `daily-optimizer` (launchdan keyingi triage), `compliance-reviewer` (policy pre-flight).
+- **Downstream:** `launch_blueprint_packet` → `daily-optimizer` (launchdan keyingi triage), `search-query-analyst` (qidiruv kampaniyasida boshlang'ich minuslar), `compliance-reviewer` (policy pre-flight).
 
 ## Rol bilimlari
 

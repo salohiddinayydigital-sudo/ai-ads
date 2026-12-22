@@ -15,11 +15,7 @@ domains:
 platforms:
 - "multi-platform"
 triggers:
-- "hisobot tayyorla"
-- "haftalik hisobot"
-- "oylik hisobot"
 - "topshirish tekshiruvi"
-- "отчет по рекламе"
 - "текширув"
 - "skill tekshiruvi"
 - "routing audit"

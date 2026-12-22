@@ -10,15 +10,22 @@ Oxirgi **1 / 3 / 7 kun**: spend, natija (lid/xarid), CPA/CPL, CTR (link), CPM, f
 
 ## 2. Qaror daraxti
 
-| Holat (7 kun asosida, 1–3 kun tasdiq) | Qaror | Harakat |
-|---|---|---|
-| Spend < 1.5 × maqsadli CPA va natija 0 | **HOLD** | Kutish — ma'lumot yetarli emas (kill taqiqlangan) |
-| Spend ≥ 2 × maqsadli CPA va natija 0 | **KILL** | Pauza tavsiyasi (Spend-Guard draft) |
-| CPA ≤ maqsad, natija ≥ 5–10 (haftalik ≥ 50 bo'lsa ideal) | **SCALE** | +15–20% / 48–72 soat yoki gorizontal (yangi kreativ/angle) |
-| CPA maqsaddan 0–30% yuqori, CTR sog'lom | **ITERATE** | Offer/landing/CVR tekshiruvi |
-| CPA maqsaddan yuqori, CTR pasaygan, frequency ↑ | **ITERATE** | Kreativ rotatsiya (fatigue) |
-| CPA > break-even, spend ≥ 3 × CPA | **KILL** | Pauza + sabab tahlili |
-| Learning Phase ichida (< 50 konversiya / 7 kun, oxirgi tahrirdan < 72 soat) | **HOLD** | Tegma (agar KILL sharti bo'lmasa) |
+`ad-export-analyzer analyze --target-cpa <n>` aynan shu jadval bo'yicha hukm beradi (chegaralar koddagi doimiylar bilan bir xil):
+
+| Holat (7 kun asosida, 1–3 kun tasdiq) | Asbob hukmi | Qaror | Harakat |
+|---|---|---|---|
+| Natija 0, spend < 1.5 × maqsadli CPA | `KEEP_AND_MONITOR` | **HOLD** | Kutish — ma'lumot yetarli emas (kill taqiqlangan) |
+| Natija 0, spend 1.5–2 × maqsadli CPA | `WATCH_ZERO_CONV` | **HOLD** | 2 × ga yetguncha kutish, kill summasini oldindan aytish |
+| Natija 0, spend ≥ 2 × maqsadli CPA | `KILL_ZERO_CONV` | **KILL** | Pauza tavsiyasi (Spend-Guard draft) |
+| CPA > 1.35 × maqsad, tasodif ehtimoli > 20% | `WATCH_HIGH_CPA` | **HOLD** | O'chirmaslik: konversiya soni hali kam |
+| CPA > 1.35 × maqsad, tasodif ehtimoli ≤ 20%, ROAS zararsizdan past | `KILL_OR_REBUILD` | **KILL** yoki **ITERATE** | CTR tushgan va frequency oshgan bo'lsa kreativni almashtirish, aks holda pauza |
+| CPA maqsaddan 0–35% yuqori | `KEEP_AND_MONITOR` | **ITERATE** | Offer, landing va CVR tekshiruvi |
+| CPA ≤ 0.85 × maqsad, natija ≥ 15, frequency < 2.8 | `SCALE (+20% / 48h)` | **SCALE** | +15–20% / 48–72 soat yoki gorizontal (yangi kreativ/angle) |
+| Learning Phase ichida (< 50 konversiya / 7 kun, oxirgi tahrirdan < 72 soat) | — | **HOLD** | Tegma (agar KILL sharti bo'lmasa) |
+
+**Tasodif ehtimoli** — "reklama aslida maqsadli CPA bilan ishlasa ham, shunchaki omadsizlikdan shunday natija chiqish ehtimoli" (Puasson). Masalan, 2 × CPA sarflanib 0 lid bo'lsa, bu 13.5%: ya'ni maqsadga to'liq yetadigan yetti reklamadan taxminan bittasi ham boshida shunday ko'rinadi. Qimmat test yoki yagona kreativ bo'lsa, 3 × (5%) gacha kutish ham to'g'ri qaror. Bu raqamni foydalanuvchiga ayting.
+
+Maqsadli CPA berilmasa, asbob akkaunt o'rtachasi bilan solishtiradi va KILL uchun 3 × talab qiladi. Bu ichki taqqoslash, foydalilik emas: `calculator breakeven` bilan maqsadni hisoblang.
 
 Har KILL/SCALE qarorida: spend, natija soni, minimal sarf chegarasi bajarilganmi (`spend_threshold_met`).
 

@@ -43,7 +43,7 @@ SIGNALS = ("pixel", "capi", "dedup", "emq")
 T: dict[str, dict[str, str]] = {
     "uz": {
         "title": "Reklama hisobi tekshiruvi", "now": "Hozir qiling", "grow": "Ko'paytirish mumkin", "unk": "Bilolmadik: shu ma'lumot kerak", "ok": "Joyida", "files": "Ko'rilgan ma'lumot",
-        "waste": "Behuda ketayotgan pul: kamida {amt} ({src})", "no_waste": "Aniq behuda sarf topilmadi", "score": "Hisob holati: {h}/100 (tekshirilgan qismi {c}%)", "no_score": "Umumiy ball chiqarilmadi: bandlarning atigi {c}% i tekshirildi",
+        "waste": "Behuda ketayotgan pul: kamida {amt} ({src})", "no_waste": "Aniq behuda sarf topilmadi", "waste_unknown": "Behuda sarf hisoblanmadi: buning uchun xarajat va natija ustunlari bor hisobot kerak", "zero_head": "{spend} sarflangan, bitta ham natija yozilmagan", "zero_all": "{f}: hech qaysi reklamada natija yo'q. Avval o'lchovni tekshiring (Pixel, konversiya sozlamasi). U ishlayotgan bo'lsa, bu pulning hammasi natijasiz ketgan", "score": "Hisob holati: {h}/100 (tekshirilgan qismi {c}%)", "no_score": "Umumiy ball chiqarilmadi: bandlarning atigi {c}% i tekshirildi",
         "overlap": "Bir pul bir nechta hisobotda ko'rinishi mumkin, shuning uchun summalar qo'shilmagan: eng kattasi olingan.",
         "safe": "Hisobga hech narsa yozilmadi. Har o'zgarishni o'zingiz tasdiqlaysiz.", "err": "o'qilmadi", "no_target": "Maqsadli CPA berilmadi: hisobning o'z o'rtachasiga solishtirildi. Aniqroq bo'lishi uchun --target-cpa bering.",
         "kill": "«{n}»: {spend} sarf, {conv} natija{cpa}. To'xtating yoki kreativ va taklifni yangilang.", "watch": "«{n}» ni kuzating: {spend} sarf, {conv} natija. Hukm uchun hali erta.",
@@ -60,7 +60,7 @@ T: dict[str, dict[str, str]] = {
     },
     "ru": {
         "title": "Проверка рекламного аккаунта", "now": "Сделайте сейчас", "grow": "Можно усилить", "unk": "Не смогли проверить: нужны данные", "ok": "В порядке", "files": "Изученные данные",
-        "waste": "Уходит впустую: минимум {amt} ({src})", "no_waste": "Явных пустых расходов не найдено", "score": "Состояние аккаунта: {h}/100 (проверено {c}%)", "no_score": "Общий балл не выставлен: проверено лишь {c}% пунктов",
+        "waste": "Уходит впустую: минимум {amt} ({src})", "no_waste": "Явных пустых расходов не найдено", "waste_unknown": "Пустые расходы не посчитаны: нужен отчёт со столбцами расхода и результатов", "zero_head": "Потрачено {spend}, ни одного результата не записано", "zero_all": "{f}: ни у одного объявления нет результата. Сначала проверьте отслеживание (пиксель, настройку конверсии). Если оно работает, все эти деньги ушли без результата", "score": "Состояние аккаунта: {h}/100 (проверено {c}%)", "no_score": "Общий балл не выставлен: проверено лишь {c}% пунктов",
         "overlap": "Одни и те же деньги видны в разных отчётах, поэтому суммы не складываются: взята наибольшая.",
         "safe": "В аккаунт ничего не записано. Каждое изменение подтверждаете вы.", "err": "не прочитан", "no_target": "Целевой CPA не задан: сравнение со средним по аккаунту. Для точности укажите --target-cpa.",
         "kill": "«{n}»: расход {spend}, результат {conv}{cpa}. Остановите или обновите креатив и оффер.", "watch": "Наблюдайте «{n}»: расход {spend}, результат {conv}. Для вывода рано.",
@@ -77,7 +77,7 @@ T: dict[str, dict[str, str]] = {
     },
     "en": {
         "title": "Ad account check", "now": "Do now", "grow": "Room to grow", "unk": "Could not check: data needed", "ok": "Fine", "files": "Data reviewed",
-        "waste": "Money being wasted: at least {amt} ({src})", "no_waste": "No clear waste found", "score": "Account health: {h}/100 ({c}% of checks assessed)", "no_score": "No overall score: only {c}% of checks could be assessed",
+        "waste": "Money being wasted: at least {amt} ({src})", "no_waste": "No clear waste found", "waste_unknown": "Waste was not calculated: this needs a report with cost and result columns", "zero_head": "{spend} spent, not a single result recorded", "zero_all": "{f}: no ad has a result. Check tracking first (pixel, conversion setup). If it works, all of this money brought nothing", "score": "Account health: {h}/100 ({c}% of checks assessed)", "no_score": "No overall score: only {c}% of checks could be assessed",
         "overlap": "The same money can appear in several reports, so amounts are not added up: the largest is shown.",
         "safe": "Nothing was written to the account. You approve every change.", "err": "could not be read", "no_target": "No target CPA given: compared with the account's own average. Pass --target-cpa for a sharper answer.",
         "kill": "“{n}”: {spend} spent, {conv} results{cpa}. Stop it or refresh the creative and offer.", "watch": "Watch “{n}”: {spend} spent, {conv} results. Too early to judge.",
@@ -176,6 +176,9 @@ def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas:
                         if s["estimated_wasted_spend"]:
                             wastes.append((s["estimated_wasted_spend"], wp, cur, p.name))
                         status["waste"] = ("pass" if wp < 10 else ("warn" if wp < 25 else "fail"), f"{wp:g}%")
+                    elif s["total_spend"] and not s["total_conversions"]:
+                        add("zero_all", s["total_spend"], cur, p.name, t["zero_all"].format(f=p.name, spend=fm(s["total_spend"], cur)), "critical")
+                        status["waste"] = ("fail", "")
                 elif kind == "share":
                     r = sa.analyze_share(sa.load(p), target_cpa)
                     for c in r["campaigns"]:
@@ -256,7 +259,7 @@ def run_audit(files: list[str], target_cpa: float | None = None, breakeven_roas:
     top = max(wastes, default=None)
     return {
         "schema": "tyrion.quick_audit/v1", "date": date.today().isoformat(), "lang": lang, "target_cpa": target_cpa, "relative_target": relative and target_cpa is None,
-        "headline_waste": {"amount": round(top[0], 2), "pct": top[1], "currency": top[2], "source": top[3]} if top else None, "waste_reports": len(wastes),
+        "headline_waste": {"amount": round(top[0], 2), "pct": top[1], "currency": top[2], "source": top[3]} if top else None, "waste_reports": len(wastes), "waste_measured": bool({"waste", "terms"} & set(status)),
         "do_now": items, "grow": grow, "checks": checks, "score": scoring.score(checks), "missing": list(dict.fromkeys(need)), "inputs": seen_files, "errors": errors,
         "mutations": 0,
     }
@@ -266,9 +269,10 @@ def _blocks(res: dict[str, Any], limit: int) -> dict[str, Any]:
     t = T[res["lang"]]
     sc, hw = res["score"], res["headline_waste"]
     cov = sc["evidence_coverage_pct"] or 0
+    zero = next((t["zero_head"].format(spend=aea.fmt_money(x["money"], x["currency"])) for x in res["do_now"] if x["kind"] == "zero_all"), None)
     return {
         "t": t,
-        "waste": t["waste"].format(amt=aea.fmt_money(hw["amount"], hw["currency"]), src=f"{hw['source']}, {hw['pct']:g}%") if hw else t["no_waste"],
+        "waste": t["waste"].format(amt=aea.fmt_money(hw["amount"], hw["currency"]), src=f"{hw['source']}, {hw['pct']:g}%") if hw else zero or (t["no_waste"] if res["waste_measured"] else t["waste_unknown"]),
         "score": t["score"].format(h=round(sc["health"]), c=round(cov)) if sc["health"] is not None and cov >= MIN_COVERAGE else t["no_score"].format(c=round(cov)),
         "now": res["do_now"][:limit], "grow": res["grow"][:6], "ok": [t["c_" + c["id"][6:]] for c in res["checks"] if c["status"] == "pass"], "missing": [t[m] for m in res["missing"]],
     }

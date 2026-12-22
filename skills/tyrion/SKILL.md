@@ -55,6 +55,7 @@ tyrion_run skill-search route "<user request verbatim>" --context-mode manifest 
 | Field | What you do with it |
 |---|---|
 | `status` | `out_of_scope` -> answer normally, no marketing machinery. `needs_clarification` -> ask ONE question. `blocked_mutation_approval` -> stop mutation, plan only. |
+| `agent_choice` | How the specialist was chosen. `trust: high` (a named intent rule or workflow matched) -> follow it. `trust: low` -> the router only matched words: read the request yourself and pick the specialist from `agent_choice.roster`. The same holds when `status` is `out_of_scope` or `needs_clarification` but the message is clearly about the user's business, sales, clients or ads: people write in slang and with typos ("odamlar yozyapti lekin olmayapti"). |
 | `execution_plan` | The workflow: `stages[]` (agent, skills, tools, `needs`, `optional`, `ask_only_if_missing`), `parallel_levels`, `delegation.mode`. Null = single-specialist task: use `primary_agent` + `required_skills`. |
 | `required_skills`, `stage_skills_deferred` | Read required now; read each deferred skill only when its stage starts. |
 | `references_to_load`, `rules_to_load`, `tools_to_use` | Candidates, not an order to read all. Open only what the current stage needs. |
@@ -85,6 +86,10 @@ Run `parallel_levels` in order; stages in one level are independent and run in p
 
 | Need | Tool |
 |---|---|
+| **"check everything" / several exports / a site link** (start here) | `tools/quick-audit.py --files … --target-cpa … --url … --html …` |
+| Google/Yandex search terms, negatives, Shopping/PMax, impression share | `tools/search-ads.py terms|shopping|share` |
+| landing page problems (form, speed, promise match, tracking) | `tools/landing-audit.py` |
+| whole-business return (MER, new-customer cost), blogger price check | `tools/calculator.py mer|influencer` |
 | break-even/target CPA & ROAS, test budget, scenarios | `tools/calculator.py breakeven|funnel-economics|meta-155|ladder` |
 | Meta interests/behaviors verification (6 statuses, IDs preserved) | `tools/meta-targeting-engine.py search` |
 | 4-layer audience, overlap, saturation, LAL, blueprint | `tools/meta-audience.py architect|overlap|saturation|lookalike|launch-blueprint` |
@@ -100,6 +105,8 @@ Run `parallel_levels` in order; stages in one level are independent and run in p
 Reject or send back (once) a result that: ignores the contract; states numbers without a source label; invents interests/IDs, testimonials, statistics, guarantees or competitor facts; claims policy compliance without review; guarantees CPA/ROAS; contains a skill/tool "used" that is absent from its `execution_evidence`; contradicts another specialist without saying so. Contradictions are resolved with evidence or shown to the user as an open decision. A sendback that fails twice is performed by you in fallback mode and flagged. Full rubric: `references/orchestration-protocol.md`.
 
 ## 7. Synthesize one deliverable
+
+**Plain answer first.** The first sentence answers what the user asked, in everyday words and with the money amount when there is one. Then at most 3 actions, most valuable first. Tables, evidence labels, assumptions and the execution report come after that, and only as long as the task deserves: a one-line question gets a short answer, not a document. Never show internal codes (rule ids, packet names, verdict constants) without saying what they mean.
 
 **Next steps rule (every deliverable):** end with a next-steps table `Qadam | Egasi (owner) | Metrika (metric) | Muddat`. Each step names who does it, which metric proves it worked and by when; a step without an owner and a metric is not a next step. Labels for every number follow `rules/00-manba.md`.
 
@@ -117,7 +124,7 @@ Read `MEMORY.md` at the start (language, market, active hypotheses). Record a le
 | Tool fails or needs an API key (Meta Graph) | Say so, use the tool's offline status (e.g. `API_UNAVAILABLE`), label results `RELATED_UNVERIFIED`/hypothesis; never fabricate a verification. |
 | No data (no export, no pixel history) | Produce the plan with `ASSUMPTION` labels and a measurement-first test design; do not invent benchmarks. |
 | Request spans a second domain | `--reroute-with "<new need>"`, still one conductor. |
-| Router returns no workflow and a low-confidence skill | Use `ads` conductor skill + `brain-search`; say confidence is low. |
+| Router returns no workflow and a low-confidence skill | Pick from `agent_choice.roster` by meaning; use `brain-search` for knowledge gaps. |
 
 ## Anti-patterns
 

@@ -141,7 +141,7 @@ class UniversalAutoRouterTests(unittest.TestCase):
         plan = self.ss.route_task("zzz qqq unknown holographic billboard telemetry xyz", load=True)
         self.assertEqual(plan["status"], "fallback_ready")
         self.assertTrue(plan["fallback_plan"]["triggered"])
-        self.assertEqual(plan["fallback_plan"]["conductor"], "ads")
+        self.assertEqual(plan["fallback_plan"]["conductor"], "tyrion")
         self.assertIn("audit", plan["required_skills"])
         self.assertGreaterEqual(len(plan["fallback_plan"]["steps"]), 2)
 

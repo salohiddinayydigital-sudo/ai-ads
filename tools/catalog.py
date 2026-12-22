@@ -82,9 +82,6 @@ HUMAN_CLAIMS: list[tuple[str, "re.Pattern[str]", str]] = [
      re.compile(r"(\| `wiki/` \| Atomik, wikilink bog'langan bilim qaydlari \()(\d+)(\) \|)"),
      "wiki"),
     ("README.md",
-     re.compile(r"(Bilim: atomik qaydlar \()(\d+)(\))"),
-     "wiki"),
-    ("README.md",
      re.compile(r"(\*\*)(\d+)( specialist agents\*\*)"),
      "agents"),
     ("README.md",
@@ -138,9 +135,6 @@ HUMAN_CLAIMS: list[tuple[str, "re.Pattern[str]", str]] = [
     ("AGENTS.md",
      re.compile(r"(\| \*\*Asboblar\*\* \| `tools/` \()(\d+)(\) \|)"),
      "tools"),
-    ("README.md",
-     re.compile(r"(├── tools/\s+# )(\d+)( ta 0-Token Deterministik CLI Asbob)"),
-     "tools"),
     ("plugin.json",
      re.compile(r"(\d+ slash commands, )(\d+)( deterministic CLI tools)"),
      "tools"),
@@ -193,6 +187,10 @@ OPTIONAL_CLAIMS: list[tuple[str, "re.Pattern[str]", str]] = [
     ("README.uz.md", re.compile(r"(operator \+ )(\d+)( reference fayl\))"), "skill_references"),
     ("README.uz.md", re.compile(r"(# )(\d+)( ta Slash Buyruq)"), "commands"),
     ("AGENTS.md", re.compile(r"(\| \*\*Skilllar\*\* \| `skills/` \()(\d+)(\) \| )"), "skills"),
+    ("AGENTS.md", re.compile(r"(\| \*\*Agentlar\*\* \| `agents/` \()(\d+)(\) \| )"), "agents"),
+    ("AGENTS.md", re.compile(r"(\| \*\*Buyruqlar\*\* \| `commands/` \()(\d+)(\) \| )"), "commands"),
+    ("AGENTS.md", re.compile(r"(\b)(\d+)( ta slash buyruq)"), "commands"),
+    ("AGENTS.md", re.compile(r"(\b)(\d+)( ta ixtisoslashgan agent charteri)"), "agents"),
     ("AGENTS.md", re.compile(r"(\) \| )(\d+)( platforma \(`ads-\*`)"), "skills_platform"),
     ("AGENTS.md", re.compile(r"(\+ )(\d+)( `references/`\) va )"), "skill_references"),
     ("AGENTS.md", re.compile(r"(`references/`\) va )(\d+)( operator/marketing skill)"), "skills_operator"),
@@ -619,7 +617,7 @@ def cmd_sync_claims(args: argparse.Namespace) -> int:
     marker_re = re.compile(r"(<!--\s*tyrion:catalog\s+)([^>]*?)(\s*-->)")
     changed: list[str] = []
 
-    for doc in (VAULT / "AGENTS.md", VAULT / "README.md"):
+    for doc in (VAULT / "AGENTS.md", VAULT / "README.md", VAULT / "README.uz.md"):
         if not doc.is_file():
             continue
         text = doc.read_text(encoding="utf-8")

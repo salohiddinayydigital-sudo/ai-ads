@@ -56,6 +56,21 @@ class QuickAuditTests(unittest.TestCase):
         self.assertEqual(len(res["errors"]), 1)
         self.assertEqual(len(res["inputs"]), 1)
 
+    def test_nothing_checked_is_not_reported_as_no_waste(self) -> None:
+        text = qa.render(qa.run_audit(["/no/such.csv"], target_cpa=5))
+        self.assertIn(qa.T["uz"]["waste_unknown"], text)
+        self.assertNotIn(qa.T["uz"]["no_waste"], text)
+
+    def test_spend_without_any_result_points_to_tracking_first(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "zero.csv"
+            p.write_text("Ad name,Amount spent (USD),Leads\nA,40,0\nB,25,0\n", encoding="utf-8")
+            res = qa.run_audit([str(p)], target_cpa=10)
+        self.assertEqual(res["do_now"][0]["kind"], "zero_all")
+        text = qa.render(res)
+        self.assertIn("$65", text)
+        self.assertNotIn(qa.T["uz"]["no_waste"], text)
+
     def test_html_is_self_contained_and_escaped(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             evil = Path(td) / "e.csv"

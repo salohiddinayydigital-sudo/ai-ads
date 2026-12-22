@@ -19,6 +19,7 @@ platforms:
 - "multi-platform"
 - "telegram"
 triggers:
+- "snap pixel"
 - "tracking audit"
 - "atributsiya muammo"
 - "konversiya yo'qolishi"
@@ -57,7 +58,7 @@ Reference: `skills/tracking/references/ads-server-side-tracking.md`, `skills/tra
 
 ## Qaror tartibi
 
-1. **Event mavjudmi:** Pixel va CAPI'da bir xil event nomi va `event_id`.
+1. **Event mavjudmi:** sahifada kod bormi — `tyrion_run landing-audit --url <havola>` (GTM ichidagi piksel `unknown` bo'ladi, Events Manager bilan tasdiqla); so'ng Pixel va CAPI'da bir xil event nomi va `event_id`.
 2. **Deduplikatsiya:** `event_id` + `event_name` mosligi; dedup yo'q bo'lsa — kritik.
 3. **Moslashtirish sifati (EMQ):** EMQ < 6.0 → `fail` (`em`, `ph`, `fbp`, `fbc`, `external_id` qamrovi).
 4. **PII gigiyenasi:** telefon/email SHA-256 (normalizatsiyadan keyin) — xom PII hech qachon.
@@ -90,7 +91,7 @@ Bitta kritik `FAIL` → **1 marta** qayta ishlash.
 
 ## Handoff Kontrakti
 
-- **Upstream:** `audit_findings_packet` (`platform-auditor`: o'lchov topilmalari), `client_onboarding_packet` (`client-onboarder`), CRM eksporti.
+- **Upstream:** `audit_findings_packet` (`platform-auditor`: o'lchov topilmalari), `client_onboarding_packet` (`client-onboarder`), `influencer_plan_packet` (`influencer-planner`: promo-kod va UTM), CRM eksporti.
 - **Downstream:** `tracking_spec_packet` → `data-analyst` (qaysi eventlarga ishonish mumkin), `platform-auditor`, `campaign-launcher` (pre-launch), `funnel-cro-doctor` (lid sifati).
 
 ## Rol bilimlari

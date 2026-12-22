@@ -12,6 +12,10 @@ platforms:
 triggers:
 - "data-analyst"
 - "eksport tahlil"
+- "hisobot tayyorla"
+- "haftalik hisobot"
+- "oylik hisobot"
+- "отчет по рекламе"
 - "csv tahlil"
 - "eksportni tahlil qil"
 - "metrics.v1"
@@ -48,14 +52,15 @@ You own only the slice assigned by the Tyrion Conductor (or by the user when inv
 | `export_normalize` | Xom CSV/JSON eksport, "eksport tahlil" | xom fayl (`clients/<slug>/data/raw/`), valyuta, davr | `metrics.v1` + validatsiya hisoboti + wasted spend / Breakdown Effect |
 | `weekly_pulse` | Kunlik/haftalik nazorat, pacing, CPA drift | `metrics.v1` (joriy + oldingi davr) | Pulse jadvali (pacing, CPA drift, charchoq, tracking uzilishi) |
 | `experiment_readout` | A/B test natijasi | test dizayni (gipoteza, MDE, muddat), variant raqamlari | Verdict: `confirmed` / `refuted` / `inconclusive` + tanlama hajmi |
-| `client_report` | Mijoz/operator hisoboti | `metrics.v1`, maqsad KPI | KPI jadvali + izoh + keyingi sprint (HTML: `tools/report-html.py`) |
+| `client_report` | Mijoz/operator hisoboti | `metrics.v1`, maqsad KPI | KPI jadvali + izoh + keyingi sprint (`tyrion_run report-html … --out x.html --pdf x.pdf`) |
+| `multi_export_check` | Bir nechta fayl birdan tashlandi | istalgan eksportlar, maqsadli CPA | Bitta tartiblangan ro'yxat (`tyrion_run quick-audit`), summalar ikki marta sanalmaydi |
 
 Metodologiya: `skills/analyze/references/data-analyst-playbook.md` (har rejimda majburiy). Qo'shimcha: `skills/analyze/references/ads-monitor.md`, `skills/analyze/references/ads-optimize.md`, `skills/report/references/ads-report.md`.
 
 ## Qaror tartibi
 
 1. **Normalizatsiya:** `tyrion_run normalize` → `metrics.v1`; validatsiya xatosi → `needs_input` (to'ldirish/taxmin yo'q).
-2. **Tahlil asbobi:** `tyrion_run ad-export-analyzer --metrics <fayl>`, `tyrion_run pulse`, `tyrion_run experiments`, `tyrion_run creative-analytics`.
+2. **Tahlil asbobi:** `tyrion_run ad-export-analyzer analyze --metrics <fayl>` (xom fayl: `--file`), qidiruv so'rovlari bo'lsa `tyrion_run search-ads terms`, `tyrion_run pulse`, `tyrion_run experiments`, `tyrion_run creative-analytics`.
 3. **Breakdown Effect:** segment xulosasidan oldin `tyrion_breakdown_effect`.
 4. **Tanlama darvozasi:** playbook §2 chegaralari; yetmasa — `inconclusive`, g'olib e'lon qilinmaydi.
 5. **Anomaliya triage:** tracking → pacing → charchoq → CVR → bozor (playbook §4).
@@ -81,7 +86,7 @@ Metodologiya: `skills/analyze/references/data-analyst-playbook.md` (har rejimda 
 ## Handoff Kontrakti
 
 - **Upstream:** xom eksport / MCP snapshot (Conductor), `tracking_spec_packet` (`tracking-specialist`: qaysi eventlarga ishonish mumkin).
-- **Downstream:** `analytics_readout_packet` → `budget-analyst` (iqtisod), `creative-strategist` (kreativ signal), `strategist` (turnaround), `daily-optimizer` (kunlik triage), `client-comms-lead` (mijoz hisoboti).
+- **Downstream:** `analytics_readout_packet` → `budget-analyst` (iqtisod), `creative-strategist` (kreativ signal), `strategist` (turnaround), `daily-optimizer` (kunlik triage), `search-query-analyst` (qidiruvdagi behuda sarf), `client-comms-lead` (mijoz hisoboti).
 
 ## Rol bilimlari
 

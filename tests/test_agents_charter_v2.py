@@ -24,12 +24,13 @@ CORE_AGENTS = frozenset({
 TARGETOLOG_AGENTS = frozenset({
     "client-onboarder", "ad-spy-analyst", "campaign-launcher", "daily-optimizer", "funnel-cro-doctor",
     "account-recovery-specialist", "client-comms-lead",
+    "search-query-analyst", "influencer-planner", "sales-closer",  # v10
 })
 CANONICAL_AGENTS = CORE_AGENTS | TARGETOLOG_AGENTS
 
 # Self-Audit turi: generativ/strategik -> rubrika >= 85/100; qolganlari -> Pass/Fail
 SCORE_GATE = frozenset({"strategist", "creative-strategist", "video-producer", "content-planner",
-                        "client-onboarder", "funnel-cro-doctor", "client-comms-lead"})
+                        "client-onboarder", "funnel-cro-doctor", "client-comms-lead", "influencer-planner", "sales-closer"})
 # Audit-format (`control_id` findings) faqat shu agentlarda ruxsat etiladi
 AUDIT_FORMAT = frozenset({"platform-auditor", "compliance-reviewer", "tracking-specialist"})
 
@@ -41,6 +42,7 @@ MAX_TURNS = {
     # Targetolog Copilot Pack (v8.3)
     "client-onboarder": 20, "ad-spy-analyst": 20, "campaign-launcher": 24, "daily-optimizer": 24,
     "funnel-cro-doctor": 24, "account-recovery-specialist": 18, "client-comms-lead": 18,
+    "search-query-analyst": 24, "influencer-planner": 20, "sales-closer": 20,
 }
 
 REQUIRED_SECTIONS = (
@@ -51,7 +53,7 @@ REQUIRED_FM = ("name", "description", "role", "model", "maxTurns", "tools", "ski
                "authority_boundary", "output_contract")
 PATH_RE = re.compile(r"(?<![\w/.\-])((?:skills|wiki|rules|playbooks|contexts|templates|markets|manifests|docs|schemas|tools)/[\w\-./]*\.(?:md|json|py))")
 ROLE_SUFFIXES = ("-analyst", "-specialist", "-verifier", "-reviewer", "-strategist", "-producer", "-planner",
-                 "-architect", "-auditor", "-onboarder", "-launcher", "-optimizer", "-doctor", "-lead")
+                 "-architect", "-auditor", "-onboarder", "-launcher", "-optimizer", "-doctor", "-lead", "-closer")
 PACKET_RE = re.compile(r"`([a-z_]+_packet|strategic_brief)`")
 
 # Routing regressiyasi: UZ/RU/EN so'rov -> kutilgan primary_agent
@@ -60,6 +62,9 @@ ROUTING_MATRIX = (
     ("полная маркетинговая стратегия", "strategist"),
     ("meta ads audit qilib ber", "platform-auditor"),
     ("google ads pmax search terms", "platform-auditor"),
+    ("minus so'zlar ro'yxatini tayyorla", "search-query-analyst"),
+    ("блогер просит 300 долларов стоит ли", "influencer-planner"),
+    ("mijoz qimmat desa nima deb javob beray", "sales-closer"),
     ("kreativ charchoq hook rate past", "creative-strategist"),
     ("продающий текст для рекламы", "creative-strategist"),
     ("reels skript yozib ber", "video-producer"),

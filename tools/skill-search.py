@@ -768,6 +768,17 @@ _CLARIFY_QUESTIONS = {
 }
 
 
+def agent_choice(basis: str, rule: str = "") -> dict[str, Any]:
+    """Tanlov nimaga asoslangani. Qoida yoki oqim topilmasa — bu so'z o'xshashligi xolos: hal qiluvchi so'z modelda, unga jamoa ro'yxati beriladi."""
+    out: dict[str, Any] = {"basis": basis, "trust": "high" if basis in ("intent_rule", "workflow", "agent_hint") else "low"}
+    if rule:
+        out["rule"] = rule
+    if out["trust"] == "low":
+        out["instruction"] = "Word similarity only. Read the request yourself and pick the right specialist from `roster`; if it is about the user's own business, sales, clients or ads, treat it as in scope."
+        out["roster"] = {n: re.sub(r"^Use this agent (for|to|after|when)\s+", "", a.get("description") or a.get("role") or "").split(". ")[0][:120] for n, a in sorted(load_agents().items())}
+    return out
+
+
 def clarifying_questions_for(lang: str) -> list[str]:
     if lang in ("uz_latin", "uz_cyrillic", "uz"):
         return list(_CLARIFY_QUESTIONS["uz"])
@@ -1084,6 +1095,7 @@ def _terminal_plan(
         },
         "market_context": market_info,
         "primary_agent": "",
+        "agent_choice": agent_choice("none"),
         "supporting_agents": [],
         "required_skills": [],
         "supporting_skills": [],
@@ -1329,19 +1341,19 @@ def route_task(
         confidence_level = "low"
         confidence_explanation = (
             "Aniq maxsus skill triggeri topilmadi; foydalanuvchini to'xtatmaslik uchun "
-            "`ads` konduktori va umumiy strategik workflow (`fallback_ready`) faollashtirildi."
+            "`tyrion` dirijyori va umumiy strategik workflow (`fallback_ready`) faollashtirildi."
         )
         fallback_plan = {
             "triggered": True,
             "mode": "UNIVERSAL_CONDUCTOR_FALLBACK",
-            "conductor": "ads",
+            "conductor": "tyrion",
             "fallback_agent": primary_agent,
             "explanation": (
                 "Maxsus skill topilmaganda tizim `needs_input` bilan to'xtab qolmaydi va foydalanuvchidan "
-                "skill/agent nomini so'ramaydi; umumiy `ads` konduktor metodikasi bilan xavfsiz davom etadi."
+                "skill/agent nomini so'ramaydi; umumiy `tyrion` metodikasi bilan xavfsiz davom etadi."
             ),
             "steps": [
-                "1. Vazifa maqsadi, biznes modeli va kanal kontekstini ajratib olish (`ads/SKILL.md`).",
+                "1. Vazifa maqsadi, biznes modeli va kanal kontekstini ajratib olish (`skills/tyrion/SKILL.md`).",
                 "2. `tools/brain-search.py` orqali 100 ta wiki qayd va 9 ta playbook ichidan mos SOP qidirish.",
                 "3. Umumiy strategik va iqtisodiy tamoyillar (`00-manba`, `70-charter-baseline`) asosida yechim berish.",
             ],
@@ -1489,15 +1501,19 @@ def route_task(
                 f"Maqsad qoidasi `{intent['rule']}` mos keldi ({', '.join(intent['matched'][:3])}): "
                 f"asosiy agent `{primary_agent}`, skill `{required_skills[0]}`."
             )
+        elif not agent_hint and not exec_plan:
+            # Qoida ham, oqim ham topilmadi: yuqori foiz ko'rsatish yolg'on ishonch bo'lardi
+            confidence_score = min(confidence_score, 0.7)
+            confidence_level = "medium" if confidence_score >= 0.60 else "low"
         if global_registry_fallback_used:
             confidence_explanation += f" (`{agent_hint}` agentining lokal skilllari yetarli bo'lmagani uchun global reyestrdan topildi)."
 
         fallback_plan = {
             "triggered": False,
             "mode": "ALTERNATIVE_SKILL_AND_CONDUCTOR_BACKUP",
-            "conductor": "ads",
+            "conductor": "tyrion",
             "fallback_agent": supporting_agents[0] if supporting_agents else "research-verifier",
-            "explanation": "Agar asosiy skill davomida qo'shimcha ma'lumot yoki boshqa platforma ehtiyoji chiqsa, `--reroute-with` orqali zaxira agent va `ads` konduktoriga o'tiladi.",
+            "explanation": "Agar asosiy skill davomida qo'shimcha ma'lumot yoki boshqa platforma ehtiyoji chiqsa, `--reroute-with` orqali zaxira agent va `tyrion` dirijyoriga o'tiladi.",
             "steps": [
                 f"1. Birinchi tanlov (`{required_skills[0]}`) bo'yicha to'liq ko'rsatmalarni o'qib tahlilni bajarish.",
                 "2. Qo'shimcha yo'nalish chiqsa, `reroute_task` orqali yordamchi mutaxassisni ulash.",
@@ -1878,6 +1894,7 @@ def route_task(
         },
         "market_context": market_info,
         "primary_agent": primary_agent,
+        "agent_choice": agent_choice("agent_hint" if agent_hint else ("intent_rule" if intent else ("workflow" if exec_plan else "similarity")), intent["rule"] if intent else ""),
         "supporting_agents": supporting_agents,
         "required_skills": required_skills,
         "supporting_skills": supporting_skills,
@@ -2720,7 +2737,7 @@ def cmd_tokens(args: argparse.Namespace) -> int:
         print(json.dumps(prof, ensure_ascii=False, indent=2))
         return 0
     print("=" * 74)
-    print("  ⚡ TYRION v9.0 TOKEN CONSUMPTION & COST EFFICIENCY REPORT")
+    print("  ⚡ TYRION v10.0 TOKEN CONSUMPTION & COST EFFICIENCY REPORT")
     print("=" * 74)
     nv = prof["naive_full_vault"]
     print(f"  Butun baza hajmi (63 skill + 100 wiki + 36 agent): {nv['total_markdown_bytes']:,} bayt (~{nv['estimated_tokens']:,} token)")

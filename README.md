@@ -1,17 +1,17 @@
-# Tyrion v9.0 — closed-loop media-buyer brain for paid ads (`ai-ads`)
+# Tyrion v10.0 — a paid-ads team inside your AI assistant
 
-<!-- tyrion:catalog agents=19 skills=19 wiki=101 playbooks=9 contexts=6 commands=42 rules=9 tools=41 -->
+<!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=45 -->
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10–3.13](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB.svg)](https://www.python.org/)
 [![OS: Windows | macOS | Linux](https://img.shields.io/badge/OS-Windows%20%7C%20macOS%20%7C%20Linux-success.svg)](#install)
 
-> 🇺🇿 **O'zbek tilidagi hujjat:** [README.uz.md](README.uz.md) · Operator runbook (UZ): [docs/operator-runbook.uz.md](docs/operator-runbook.uz.md) · Migrating from 8.x / 7.x: [MIGRATION.md](MIGRATION.md)
+> 🇺🇿 **O'zbekcha:** [README.uz.md](README.uz.md) · Operator guide (Uzbek): [docs/operator-runbook.uz.md](docs/operator-runbook.uz.md) · Upgrading: [MIGRATION.md](MIGRATION.md) · What changed: [CHANGELOG.md](CHANGELOG.md)
 
-Tyrion pulls ad-account data through official connectors, **computes every number in code** (never "in the model's head"), watches the account daily, learns from tests, sends CRM lead quality back to Meta — and loads about **4× fewer always-on description tokens than v7.1** (≈2.7K vs ≈10.4K, measured by `tools/token-budget.py`). It runs in Claude Code, Codex, Cursor and Windsurf; answers in Uzbek (Latin/Cyrillic), Russian or English.
+Write what you need in plain Uzbek, Russian or English. Tyrion picks the right specialist, **calculates every number in code** instead of guessing it, answers in plain words first, and never touches a live ad account without your approval. It runs in Claude Code, Codex, Cursor and Windsurf.
 
 ```text
-connect (MCP / token / CSV) → snapshot → normalize (metrics.v1) → analyze / pulse → decide (change packet) → test → learn → CRM → CAPI
+connect (MCP / token / CSV) → snapshot → normalize → analyze → decide → test → learn → CRM → back to Meta
 ```
 
 ## Install
@@ -20,53 +20,68 @@ connect (MCP / token / CSV) → snapshot → normalize (metrics.v1) → analyze 
 /plugin install tyrion --marketplace salohiddinayydigital-sudo/ai-ads
 ```
 
-Requires Python 3.10–3.13 (stdlib only) and Node 18+ (hook launcher). No account needed to try it:
+Needs Python 3.10–3.13 (standard library only) and Node 18+. To try it without an ad account:
 
 ```bash
-python3 tools/tyrion.py demo        # synthetic demo brand → pulse alerts → standalone HTML report
+python3 tools/tyrion.py demo
 ```
 
-## Three requests to try
+## Start here
 
-```text
-"Meta reklamamdan kelayotgan lidlar sifatsiz, sababini top"      -> lead-quality + audit + tracking
-"Mana CSV eksport. Qaysi reklamani o'chirib, qaysini masshtablay?" -> analyze (code-computed Kill/Keep/Scale)
-"Мне нужен недельный отчёт по рекламе в Telegram и Meta"          -> pulse + report (HTML, RU)
-```
+Drop your export files and a site link into the chat and type `/check` (Uzbek: `/tekshir`). You get one list of fixes ordered by money at stake, plus an HTML or PDF file you can send to a client.
 
-You never pick an agent or tool: the `tyrion` skill is the single conductor (`tools/skill-search.py route`, `manifests/workflows.json`). Codex/Cursor/Windsurf run it in an explicitly labelled single-conductor fallback.
+| You want to | Say it in your own words, or type |
+|---|---|
+| Find where the money leaks | `/check` with CSV files, target CPA and a link |
+| Know what to pause or scale this morning | `/morning-triage` |
+| Stop paying for useless searches (Google, Yandex) | `/negatives` with the search terms report |
+| See why the page gets clicks but no leads | `/landing <link>` |
+| Decide whether a blogger or channel is worth the price | `/influencer` |
+| Handle "too expensive", "I'll think about it" and silent leads | `/sales` |
+| Get ad copy, hooks and video scripts | `/creative`, `/video-script` |
+| Report to a client | `/report`, `/client-update` |
 
-## Connect your data (priority order)
+You never have to choose an agent, skill or tool yourself.
 
-1. **Official Meta Ads MCP** (OAuth) — `https://mcp.facebook.com/ads` *(verified against Meta's official docs, 2026-11-19)*.
+## Which files it reads
+
+Ads Manager, Google Ads and Yandex Direct exports as they come: comma or semicolon, tab-separated, UTF-16, title rows above the header, `1 234,56` and `1,234.56` numbers, and English, Russian or Uzbek column names. If a column is missing, Tyrion says so instead of filling the gap.
+
+Live connections, in order of preference:
+
+1. **Official Meta Ads MCP** (OAuth) — `https://mcp.facebook.com/ads` *(checked against Meta's docs, 2026-11-19)*.
 2. **Google Ads MCP** — [googleads/google-ads-mcp](https://github.com/googleads/google-ads-mcp).
-3. Graph API token (`META_ACCESS_TOKEN`) → 4. CSV/JSON export → 5. screenshot.
+3. Graph API token (`META_ACCESS_TOKEN`), then CSV/JSON export, then a screenshot.
 
-Details, tool names and the "MCP → snapshot → code" pattern: [docs/integrations.md](docs/integrations.md), `skills/connect/`.
+Details: [docs/integrations.md](docs/integrations.md).
 
-## Safety
+## What it will not do
 
-Account writes (`ads_create_*`, `ads_update_entity`, `ads_activate_entity`, …) are gated by a `PreToolUse` hook: an approved, fresh (<24 h) `change-packet.v1` with a rollback plan in `clients/<slug>/changes/` is required — `deny` in `strict`, `ask` in `standard` ([hooks/README.md](hooks/README.md) states the limits honestly). Evidence labels (`MEASURED_ACCOUNT_DATA`, `PLATFORM_BENCHMARK`, `HEURISTIC_PRIOR_MODEL`, …) mark every number.
+- **Change a live account on its own.** A `PreToolUse` hook gates `ads_create_*`, `ads_update_entity`, `ads_activate_entity` and similar calls: they need a fresh, approved change packet with a rollback plan. `strict` mode denies, `standard` mode asks. [hooks/README.md](hooks/README.md) states the limits of this protection.
+- **Present a guess as a fact.** Numbers carry a label such as `MEASURED_ACCOUNT_DATA`, `USER_PROVIDED` or `HEURISTIC_PRIOR_MODEL`.
+- **Call an ad dead too early.** With zero conversions it shows how likely that is to be plain bad luck, and says "wait" when the data is thin.
 
 ## What's inside
 
-- **19 specialist agents** — `platform-auditor` (platform passed in the delegation package), `tracking-specialist`, `audience-architect`, `creative-strategist`, `video-producer`, `budget-analyst`, `data-analyst`, `strategist`, `content-planner`, `compliance-reviewer`, `research-verifier`, `release-verifier`; plus the **Targetolog Copilot Pack** — `client-onboarder`, `ad-spy-analyst`, `campaign-launcher`, `daily-optimizer`, `funnel-cro-doctor`, `account-recovery-specialist` (white-hat only), `client-comms-lead`. Every charter follows Charter v2 (modes, anti-patterns, Self-Audit gate, typed handoff — `schemas/agent-handoff.schema.json`).
-- **19 platform & marketing skills** — `tyrion`, `strategy`, `audit`, `audience`, `creative`, `video`, `tracking`, `budget`, `analyze`, `competitors`, `funnel`, `content`, `report`, `client`, `system`, `connect`, `pulse`, `experiments`, `lead-quality` (the Uzbekistan market pack loads only when `market=uz`).
-- **42 slash commands** — 12 model-visible (`/start /audit /audience /creative /budget /export /report /client /competitors /tracking /pulse /connect`); Uzbek aliases (`/auditoriya /kreativ /voronka /eksport /hisobot /mijoz /raqobatchi /savol`) stay user-invocable but hidden from the model context. Video pre-production commands (user-invocable): `/video-ssenariy` (`/video-script`), `/video-reja` (`/video-plan`), `/motion-ssenariy` (`/motion-script`). Targetolog assistants (user-invocable): `/onboard`, `/ad-spy`, `/launch-plan`, `/morning-triage`, `/cro-dm`, `/appeal`, `/client-update`.
-- **41 deterministic 0-token Python CLI tools** (stdlib only) — `normalize`, `pulse`, `experiments`, `crm-bridge`, `creative-analytics`, `adlib-mine`, `audit_scoring`, `report-html`, `calculator`, `spend-guard`, `meta-targeting-engine`, …; Bilim: atomik qaydlar (101), 9 playbooks, market packs `global us eu uk mena latam sea in uz`.
+- **22 specialist agents** — strategy, audits, creative, video, audiences, budget, tracking, data, content, compliance, research and release checks, plus the daily team: `client-onboarder`, `ad-spy-analyst`, `campaign-launcher`, `daily-optimizer`, `search-query-analyst`, `funnel-cro-doctor`, `influencer-planner`, `sales-closer`, `client-comms-lead`, `account-recovery-specialist` (white-hat only).
+- **22 platform & marketing skills** — loaded only when a task needs them.
+- **51 slash commands** — 12 are visible to the model; the rest are shortcuts for you in Uzbek and English.
+- **45 deterministic 0-token Python CLI tools** — export analysis, search terms, landing check, budget math, experiments, reports, Spend-Guard and more ([tools/README.md](tools/README.md)).
+- **Market packs** — `global us eu uk mena latam sea in uz`; the Uzbekistan pack (Telegram, amoCRM, Payme/Click, instalments) loads only when `market=uz`.
 
 ```text
 ai-ads/
-├── agents/                  # 19 specialist agent charters (12 core + 7 targetolog assistants) (old charters kept in skills/*/references/legacy-agents/)
-├── skills/                  # 19 skills; SKILL.md + references/
-├── commands/                # 42 slash commands (12 model-visible)
-├── hooks/                   # ${CLAUDE_PLUGIN_ROOT} hook launcher, guard, Spend-Guard gate
-├── tools/                   # 41 ta 0-Token Deterministik CLI Asbob & STDIO MCP server
-├── schemas/                 # metrics.v1, client-state.v1
-├── markets/                 # Market Packs (global, us, eu, uk, mena, latam, sea, in, uz)
-└── wiki/                    # atomic wikilinked knowledge notes
+├── agents/      # specialist charters
+├── skills/      # SKILL.md + references, read on demand
+├── commands/    # slash commands
+├── tools/       # calculations and the MCP server
+├── hooks/       # safety gates
+├── schemas/     # data and handoff contracts
+├── markets/     # country packs
+├── wiki/        # knowledge notes
+└── tests/       # run with: python3 -m pytest -q tests
 ```
 
-## License & attribution
+## License
 
-[MIT](LICENSE). Third-party attributions: [NOTICE](NOTICE), [THIRD_PARTY.md](THIRD_PARTY.md) ([AgriciDaniel/claude-ads](https://github.com/AgriciDaniel/claude-ads), [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)).
+[MIT](LICENSE). Third-party work is credited in [NOTICE](NOTICE) and [THIRD_PARTY.md](THIRD_PARTY.md).

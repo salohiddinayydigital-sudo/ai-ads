@@ -71,6 +71,21 @@ ROUTES = {
 }
 
 
+MENU = (
+    ("demo", "reklama hisobisiz sinab ko'rish: namunaviy brend, ogohlantirishlar, HTML hisobot"),
+    ("check", "eksport fayllar va sayt havolasidan pul bo'yicha tartiblangan ishlar ro'yxati (HTML/PDF)"),
+    ("analyze", "bitta eksport: nimani o'chirish, kutish yoki ko'paytirish"),
+    ("terms", "Google/Yandex qidiruv so'rovlari: behuda ketgan pul va minus so'zlar"),
+    ("landing", "sayt sahifasini tekshirish: nega ariza qoldirmayapti"),
+    ("calc", "zararsiz CPA/ROAS, MER, bloger narxi, byudjet zinapoyasi"),
+    ("creative", "burchak va formatlar jadvali, hook, video ssenariy, charchoq"),
+    ("audience", "Meta auditoriya qatlamlari, ustma-ust tushish, to'yinish"),
+    ("client", "yangi mijoz papkasi va holati"),
+    ("route", "topshiriq qaysi mutaxassisga tushishini ko'rish"),
+    ("doctor", "tizim sog'lig'ini tekshirish"),
+)
+
+
 def show_status() -> int:
     cat_file = VAULT / "manifests" / "catalog.json"
     counts = {}
@@ -80,22 +95,14 @@ def show_status() -> int:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import catalog as _cat
         counts = _cat.scan()["counts"]
-    print("=" * 68)
-    print(f"  🧠 TYRION v{VERSION} — AI PAID MEDIA & TARGETOLOGY OPERATING SYSTEM")
-    print("=" * 68)
-    print(f"  Arxitektura : Single-Root ECC v{VERSION} (Calibrated & Live-Telemetry Ready)")
-    print(f"  Agentlar    : {counts.get('agents', 36)} ta (100% skill ulangan + Prompt Defense)")
-    print(f"  Skilllar    : {counts.get('skills', 0)} ta ({counts.get('skills_platform', 0)} platforma + {counts.get('skills_operator', 0)} operator/marketing)")
-    print(f"  Playbooklar : {counts.get('playbooks', 9)} ta (Meta $1k-$10k, E-com, Ta'lim, Ko'chmas mulk, B2B...)")
-    print(f"  Kontekstlar : {counts.get('contexts', 6)} ta (audit, launch, scale, creative, uzbekistan)")
-    print(f"  Wiki Qaydlar: {counts.get('wiki', 100)} ta atomik qayd (0 orphan, 0 xato)")
-    print(f"  Buyruqlar   : {counts.get('commands', 0)} ta slash buyruq (/audit, /auditoriya, /kreativ, /voronka...)")
-    print(f"  Asboblar    : {counts.get('tools', 29)} ta deterministik CLI vosita (Meta Graph API v26.0)")
-    print("-" * 68)
-    print("  Tezkor CLI Buyruqlar:")
-    for cmd, (script, def_args) in ROUTES.items():
-        print(f"    python3 tools/tyrion.py {cmd:10} -> tools/{script} {' '.join(def_args)}")
-    print("=" * 68)
+    n = counts.get
+    print(f"TYRION {VERSION} — pullik reklama uchun yordamchi jamoa")
+    print(f"{n('agents', 0)} mutaxassis · {n('skills', 0)} skill · {n('commands', 0)} buyruq · {n('tools', 0)} asbob · {n('wiki', 0)} bilim qaydi\n")
+    print("Ko'p ishlatiladiganlar (python3 tools/tyrion.py <buyruq>):")
+    for cmd, what in MENU:
+        print(f"  {cmd:12}{what}")
+    print("\nQolganlari: " + ", ".join(c for c in ROUTES if c not in dict(MENU)))
+    print("Har birida --help bor. Claude Code ichida buyruq shart emas: nima kerakligini oddiy tilda yozing.")
     return 0
 
 

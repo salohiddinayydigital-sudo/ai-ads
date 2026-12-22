@@ -214,8 +214,8 @@ class CreativeMatrixAndWorkspaceTests(unittest.TestCase):
             capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         self.assertEqual(proc.returncode, 0)
-        self.assertIn(f"TYRION v{catalog.read_version()}", proc.stdout)
-        self.assertIn(f"Single-Root ECC v{catalog.read_version()}", proc.stdout)
+        self.assertIn(f"TYRION {catalog.read_version()}", proc.stdout)
+        self.assertIn("check", proc.stdout)
 
 
 if __name__ == "__main__":
