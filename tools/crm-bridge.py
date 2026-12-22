@@ -26,7 +26,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 if str(Path(__file__).resolve().parent) not in sys.path:
@@ -57,6 +57,8 @@ def sha256_norm(val: str) -> str:
 
 def normalize_phone(phone: str) -> str:
     """Faqat raqamlar; +998 / 998 / 9 xonali mahalliy / 0-bilan boshlanuvchi formatlar → 998XXXXXXXXX."""
+    if re.search(r"\d\s*[eE]\s*\+?\d", str(phone or "")):
+        return ""  # Excel "9,98901E+11" ko'rinishi: raqamlar yo'qolgan, noto'g'ri xesh yuborilmaydi
     d = re.sub(r"\D+", "", str(phone or ""))
     if d.startswith("00"):
         d = d[2:]
@@ -120,17 +122,41 @@ def parse_bitrix24(data: dict) -> list[dict]:
     return out
 
 
+# CSV ustunlari: Tyrion nomi -> CRM eksportlarida uchraydigan EN/RU/UZ nomlar (qatorda birinchi to'ldirilgani olinadi).
+CSV_COLUMNS: dict[str, tuple[str, ...]] = {
+    "lead_id": ("lead_id", "lead id", "id", "id сделки", "id лида", "номер сделки", "lid id"),
+    "stage": ("stage", "status", "этап сделки", "этап", "стадия сделки", "стадия", "статус сделки", "статус лида", "статус", "bosqich", "holat"),
+    "value": ("value", "amount", "price", "opportunity", "бюджет сделки", "бюджет", "сумма сделки", "сумма", "summa", "narx"),
+    "phone": ("phone", "phone number", "телефон", "рабочий телефон", "мобильный телефон", "telefon", "telefon raqami"),
+    "email": ("email", "e-mail", "рабочий email", "рабочий e-mail", "личный email", "частный e-mail", "почта"),
+    "first_name": ("first_name", "first name", "имя", "ism"),
+    "city": ("city", "город", "shahar"),
+    "consent": ("consent", "согласие", "согласие на обработку персональных данных", "rozilik"),
+    "campaign": ("campaign", "utm_campaign", "utm campaign", "кампания", "kampaniya"),
+    "adset": ("adset", "utm_term", "utm term"),
+    "ad": ("ad", "utm_content", "utm content"),
+    "form": ("form", "form_name", "форма", "название формы", "forma"),
+    "event_time": ("event_time", "updated_at", "дата изменения", "дата редактирования", "дата последнего изменения", "closed_at", "дата закрытия",
+                   "created_at", "дата создания", "sana"),
+    "meta_lead_id": ("meta_lead_id", "leadgen_id", "facebook lead id"),
+}
+
+
+def _column(name: str) -> str:
+    """"Бюджет, сум" / "Рабочий телефон (контакт)" -> "бюджет" / "рабочий телефон"."""
+    return re.sub(r"\s+", " ", re.split(r"[,(\[]", name, maxsplit=1)[0]).strip(" .:₽$")
+
+
 def parse_csv(path: Path) -> list[dict]:
+    rows = [{**{_column(k): v for k, v in reversed(r.items()) if v}, **{k: v for k, v in r.items() if v}} for r in tcore.read_csv_dicts(path)]
+    seen = {k for r in rows for k in r}
+    if rows and not seen & set(CSV_COLUMNS["stage"]):
+        raise ValueError(f"CSV'da bosqich ustuni topilmadi (kerak: stage / Этап сделки / Стадия / Статус / bosqich). Fayldagi ustunlar: {', '.join(sorted(seen))[:300]}")
     out = []
-    for r in tcore.read_csv_dicts(path):
-        value, bad = _amount(r.get("value"))
-        out.append({
-            "lead_id": r.get("lead_id", ""), "stage": r.get("stage", ""), "value": value, "value_unreadable": bad,
-            "phone": r.get("phone", ""), "email": r.get("email", ""), "first_name": r.get("first_name", ""),
-            "city": r.get("city", ""), "consent": r.get("consent", ""), "campaign": r.get("campaign", ""),
-            "adset": r.get("adset", ""), "ad": r.get("ad", ""), "form": r.get("form", ""),
-            "event_time": tcore.parse_epoch(r.get("event_time")), "meta_lead_id": r.get("meta_lead_id", ""),
-        })
+    for r in rows:
+        lead = {field: next((r[n] for n in names if r.get(n)), "") for field, names in CSV_COLUMNS.items()}
+        value, bad = _amount(lead["value"])
+        out.append({**lead, "value": value, "value_unreadable": bad, "event_time": tcore.parse_epoch(lead["event_time"])})
     return out
 
 
@@ -144,10 +170,13 @@ def load_leads(path: Path, fmt: str) -> list[dict]:
 def apply_stage_map(leads: list[dict], stage_map: dict) -> list[dict]:
     """CRM bosqichini kanonik bosqichga (STAGES) o'giradi; xaritada yo'qlari 'unmapped' bo'ladi."""
     out = []
+    known = {str(k).strip().lower(): v for k, v in stage_map.items()}
     for l in leads:
-        s = stage_map.get(l["stage"], stage_map.get(str(l["stage"]).lower()))
+        s = known.get(str(l["stage"]).strip().lower())
+        s = s if isinstance(s, str) else None
         l = dict(l)
         l["canon"] = s if s in STAGES else None
+        l["stage_known"] = s in STAGES or s == "ignore"
         out.append(l)
     return out
 
@@ -167,6 +196,9 @@ def build_payload(leads: list[dict], currency: str = "UZS") -> dict:
             continue
         if not l.get("event_time"):
             skipped["no_event_time"] += 1  # vaqtsiz bitta hodisa Meta'da butun paketni rad ettiradi
+            continue
+        if not re.search(r"[A-Za-z0-9]", str(l["lead_id"])):
+            skipped["no_lead_id"] += 1  # ID'siz hodisalar bitta event_id ga tushib, bir-birini "takror" deb o'chirardi
             continue
         name = EVENT_NAMES[l["canon"]]
         eid = f"crm_{re.sub(r'[^A-Za-z0-9]+', '', l['lead_id'])}_{name}"
@@ -230,6 +262,10 @@ def report(leads: list[dict]) -> dict:
     out["totals"] = {"leads": n, "qualified": q, "lead_to_qualified": round(q / n, 4) if n else None,
                      "unmapped": sum(1 for l in leads if not l.get("canon")),
                      "unreadable_values": sum(1 for l in leads if l.get("value_unreadable"))}
+    missing = Counter(str(l.get("stage") or "(bo'sh)") for l in leads if not l.get("stage_known", True))
+    if missing:
+        out["unmapped_stages"] = dict(missing.most_common(20))
+        out["note"] = "unmapped_stages dagi bosqichlar --stage-map da yo'q: qo'shing (kerak emasini \"ignore\" qiling), aks holda bu lidlar hisobga kirmaydi."
     return out
 
 

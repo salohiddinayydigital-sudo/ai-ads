@@ -46,6 +46,34 @@ class CrmExcelTests(unittest.TestCase):
         self.assertEqual(out["skipped"], {"unreadable_value": 1, "no_event_time": 1})
         self.assertEqual(crm.report(leads)["totals"]["unreadable_values"], 1)
 
+    def test_russian_and_uzbek_column_names(self) -> None:
+        files = {"ru": "ID;Название сделки;Бюджет, сум;Этап сделки;Рабочий телефон (контакт);Согласие;utm_campaign;Дата создания\n1;Али;450 000;WON ;+998901234567;да;C1;01.12.2026 10:00\n",
+                 "uz": "id,summa,bosqich,telefon,rozilik,kampaniya,sana\n1,\"450,000.00\",Won,901234567,ha,C1,01.12.2026 10:00\n"}
+        for lang, text in files.items():
+            with tempfile.TemporaryDirectory() as td:
+                p = Path(td) / "crm.csv"
+                p.write_text(text, encoding="utf-8")
+                leads = crm.apply_stage_map(crm.parse_csv(p), STAGES)
+            ev = crm.build_payload(leads)["data"]
+            self.assertEqual(len(ev), 1, lang)
+            self.assertEqual((ev[0]["event_time"], ev[0]["custom_data"]["value"], ev[0]["user_data"]["ph"]),
+                             (1796101200, 450000.0, [crm.sha256_norm("998901234567")]), lang)
+            self.assertEqual(crm.report(leads)["by_campaign"][0]["campaign"], "C1", lang)
+
+    def test_missing_stage_column_and_unknown_stages_are_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "crm.csv"
+            p.write_text("a,b\n1,2\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "bosqich ustuni"):
+                crm.parse_csv(p)
+        rep = crm.report(self._leads(["1;yangi;0;901112233;ha;C;01.12.2026", "2;won;5;901112234;ha;C;01.12.2026"]))
+        self.assertEqual(rep["unmapped_stages"], {"yangi": 1})
+        self.assertNotIn("unmapped_stages", crm.report(self._leads(["2;won;5;901112234;ha;C;01.12.2026"])))
+
+    def test_leads_without_id_or_with_excel_mangled_phone(self) -> None:
+        out = crm.build_payload(self._leads([";won;5;901112233;ha;C;01.12.2026", "2;won;5;9,98901E+11;ha;C;01.12.2026"]))
+        self.assertEqual((out["data"], out["skipped"]), ([], {"no_lead_id": 1, "no_identifiers": 1}))
+
     def test_bitrix_standard_date_fields_are_used(self) -> None:
         lead = crm.parse_bitrix24({"result": [{"ID": "7", "STAGE_ID": "won", "OPPORTUNITY": "2500000.00", "DATE_MODIFY": "2026-12-01T10:00:00+05:00"}]})[0]
         self.assertEqual((lead["value"], lead["event_time"]), (2500000.0, 1796101200))
