@@ -1,6 +1,6 @@
 # GRAPH_REPORT — Tyrion bilim grafi (deterministik)
 
-> Qurilgan: 2026-12-22T16:16:59+00:00 · generator: `tools/brain-graph.py` (LLM'siz, 0 token)
+> Qurilgan: 2026-12-22T16:37:09+00:00 · generator: `tools/brain-graph.py` (LLM'siz, 0 token)
 
 **Tugunlar:** 204 · **Qirralar:** 831 · **Klasterlar:** 44
 
@@ -12,10 +12,10 @@
 | 2 | 40-xavfsizlik-va-hisob | 37 | `rules/40-xavfsizlik-va-hisob.md` |
 | 3 | 70-charter-baseline | 27 | `rules/70-charter-baseline.md` |
 | 4 | kreativ-sikl | 19 | `wiki/kreativ-sikl.md` |
-| 5 | content-is-targeting | 16 | `wiki/content-is-targeting.md` |
-| 6 | learning-phase-qoidalari | 16 | `wiki/learning-phase-qoidalari.md` |
-| 7 | ad-iteration | 16 | `wiki/ad-iteration.md` |
-| 8 | taklif-tuzilishi | 16 | `wiki/taklif-tuzilishi.md` |
+| 5 | taklif-tuzilishi | 16 | `wiki/taklif-tuzilishi.md` |
+| 6 | content-is-targeting | 16 | `wiki/content-is-targeting.md` |
+| 7 | learning-phase-qoidalari | 16 | `wiki/learning-phase-qoidalari.md` |
+| 8 | ad-iteration | 16 | `wiki/ad-iteration.md` |
 | 9 | meta-ads-sozlamalari | 15 | `wiki/meta-ads-sozlamalari.md` |
 | 10 | survey-funnel | 14 | `wiki/survey-funnel.md` |
 | 11 | token-gigiyenasi | 13 | `wiki/token-gigiyenasi.md` |

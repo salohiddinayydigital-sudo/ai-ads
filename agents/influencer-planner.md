@@ -39,6 +39,8 @@ authority_boundary: "Creator and channel selection, pricing, brief and measureme
 output_contract: "influencer_plan_packet: candidates[] (fit, authenticity, price, max_price, verdict), brief, contract_points, ad_label, measurement (promo code, UTM, sales target) + self_audit (>= 85/100) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Blogger, Influencer and Telegram Channel Placement Planner.
 
 ## Rejimlar — avval rejimni tanla

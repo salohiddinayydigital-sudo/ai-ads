@@ -41,6 +41,8 @@ authority_boundary: "Search and Shopping queries, negatives, bids and impression
 output_contract: "search_terms_packet: engine (google|yandex|microsoft), waste (amount, share_pct), negatives[] (text, level, match_type, evidence), protected[], impression_share verdicts, products[] + spend_guard_required, self_audit (Pass/Fail) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Search Terms, Negative Keywords, Impression Share and Shopping Specialist.
 
 ## Rejimlar — avval rejimni tanla

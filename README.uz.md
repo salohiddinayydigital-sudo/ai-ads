@@ -4,9 +4,10 @@
 
 # Tyrion v10.0 — AI yordamchingiz ichidagi reklama jamoasi
 
+[![Version](https://img.shields.io/badge/version-10.0.0-7C3AED.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-<!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=45 -->
+<!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=39 -->
 
 Nima kerakligini oddiy tilda yozasiz: o'zbekcha, ruscha yoki inglizcha. Tyrion kerakli mutaxassisni o'zi tanlaydi, **har bir raqamni kod bilan hisoblaydi**, javobni avval oddiy so'z bilan beradi va sizdan tasdiq olmasdan jonli hisobga tegmaydi. Claude Code, Codex, Cursor va Windsurf'da ishlaydi.
 
@@ -59,7 +60,7 @@ Batafsil: [docs/integrations.md](docs/integrations.md).
 
 ## Tarkib
 
-**22 ta ixtisoslashgan agent**, **22 ta platforma va marketing skilli**, **51 ta slash buyruq**, **45 ta 0-token deterministik Python CLI asbob**, bilim qaydlari va bozor paketlari. O'zbekiston paketi (Telegram, amoCRM, Payme/Click, bo'lib to'lash) `market=uz` bo'lganda yuklanadi.
+**22 ta ixtisoslashgan agent**, **22 ta platforma va marketing skilli**, **51 ta slash buyruq**, **39 ta 0-token deterministik Python CLI asbob**, bilim qaydlari va bozor paketlari. O'zbekiston paketi (Telegram, amoCRM, Payme/Click, bo'lib to'lash) `market=uz` bo'lganda yuklanadi.
 
 - Kundalik ish tartibi: [docs/operator-runbook.uz.md](docs/operator-runbook.uz.md)
 - Eski versiyadan o'tish: [MIGRATION.md](MIGRATION.md)

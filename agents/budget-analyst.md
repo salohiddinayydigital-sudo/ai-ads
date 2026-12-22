@@ -27,6 +27,8 @@ authority_boundary: "Calculation and recommendation only; changes above +20% req
 output_contract: "budget_guard_packet: tool-verified break-even CPA/ROAS, MER check, Breakdown Effect verdict, sensitivity table, recommended change with Spend-Guard draft (>+20%), assumptions with evidence labels + self_audit (pass/fail) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Budget and Unit-Economics Analyst.
 
 ## Rejimlar — avval rejimni tanla

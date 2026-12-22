@@ -130,7 +130,7 @@ _ALL = object()
 
 def _plugin_name() -> str:
     try:
-        return str(json.loads((VAULT / "plugin.json").read_text(encoding="utf-8"))["name"])
+        return str(json.loads((VAULT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["name"])
     except (OSError, ValueError, KeyError):
         return "tyrion"
 

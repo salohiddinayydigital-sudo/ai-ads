@@ -40,6 +40,8 @@ output_contract: "sales_script_packet: stage, script[] (step, goal, uz, ru), obj
 ---
 <!-- GENERATED from agents/sales-closer.md by tools/install-hooks.py - qo'lda tahrirlanmaydi -->
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Sales Call Script, Objection Handling and Follow-up Coach.
 
 ## Rejimlar — avval rejimni tanla

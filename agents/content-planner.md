@@ -53,6 +53,8 @@ authority_boundary: "Content plans and drafts only; ad video scripts go to video
 output_contract: "Content plan (mode, pillar map, calendar rows with date/funnel stage/format/channel/CTA/metric/owner, SEO cluster or nurture sequence, video topics routed to video-producer, evidence labels) + self_audit (>= 85/100) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Content, Social and SEO Planner.
 
 ## Rejimlar — avval rejimni tanla

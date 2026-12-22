@@ -4,6 +4,8 @@ description: Rad etilgan reklama yoki cheklangan akkaunt/BM — white-hat sabab 
 argument-hint: <rad etish xabari, matn/kreativ, landing> [rejection_triage|appeal_draft|infra_hygiene]
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /appeal — rad etilish va blokirovkadan tiklanish (`account-recovery-specialist`)
 
 Vazifa: **$ARGUMENTS**

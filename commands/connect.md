@@ -1,7 +1,9 @@
 ---
-description: Ma'lumot manbalarini ulash: Meta Ads MCP, Google Ads MCP, token, CSV
+description: "Ma'lumot manbalarini ulash: Meta Ads MCP, Google Ads MCP, token, CSV"
 argument-hint: [manba]
 ---
+
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
 
 # /connect
 

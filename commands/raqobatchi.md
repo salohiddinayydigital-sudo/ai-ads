@@ -4,6 +4,8 @@ name: raqobatchi
 description: "Raqobatchilarning Meta Ads Library, Telegram va Google reklamalari, offerlari va voronkasini chuqur tahlil qilish (Teardown)"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # `/raqobatchi` — Raqobatchi va Meta Ads Library Tahlili
 
 Foydalanuvchi `/raqobatchi [brend yoki nisha]` deb chaqirganda:

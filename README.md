@@ -1,6 +1,6 @@
 # Tyrion v10.0 — a paid-ads team inside your AI assistant
 
-<!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=45 -->
+<!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=39 -->
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10–3.13](https://img.shields.io/badge/Python-3.10%E2%80%933.13-3776AB.svg)](https://www.python.org/)
@@ -66,7 +66,7 @@ Details: [docs/integrations.md](docs/integrations.md).
 - **22 specialist agents** — strategy, audits, creative, video, audiences, budget, tracking, data, content, compliance, research and release checks, plus the daily team: `client-onboarder`, `ad-spy-analyst`, `campaign-launcher`, `daily-optimizer`, `search-query-analyst`, `funnel-cro-doctor`, `influencer-planner`, `sales-closer`, `client-comms-lead`, `account-recovery-specialist` (white-hat only).
 - **22 platform & marketing skills** — loaded only when a task needs them.
 - **51 slash commands** — 12 are visible to the model; the rest are shortcuts for you in Uzbek and English.
-- **45 deterministic 0-token Python CLI tools** — export analysis, search terms, landing check, budget math, experiments, reports, Spend-Guard and more ([tools/README.md](tools/README.md)).
+- **39 deterministic 0-token Python CLI tools** — export analysis, search terms, landing check, budget math, experiments, reports, Spend-Guard and more ([tools/README.md](tools/README.md)).
 - **Market packs** — `global us eu uk mena latam sea in uz`; the Uzbekistan pack (Telegram, amoCRM, Payme/Click, instalments) loads only when `market=uz`.
 
 ```text

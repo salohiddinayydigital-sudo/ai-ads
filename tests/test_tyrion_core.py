@@ -67,14 +67,15 @@ class ProductionHardeningTests(unittest.TestCase):
         resp = self.mcp.handle_request({"jsonrpc": "2.0", "id": 99, "method": "unknown/method"})
         self.assertEqual(resp["error"]["code"], -32601)
 
-    def test_mcp_server_returns_32602_on_negative_budget(self) -> None:
+    def test_mcp_server_returns_tool_error_on_negative_budget(self) -> None:
         resp = self.mcp.handle_request({
             "jsonrpc": "2.0",
             "id": 100,
             "method": "tools/call",
             "params": {"name": "tyrion_meta_audience", "arguments": {"niche": "ecom", "daily_budget": -50}},
         })
-        self.assertEqual(resp["error"]["code"], -32602)
+        from tests._helpers import assert_tool_error
+        assert_tool_error(self, resp)  # asbob validatsiya xatosi: result.isError (audit 2026-12 #11)
 
 
 if __name__ == "__main__":

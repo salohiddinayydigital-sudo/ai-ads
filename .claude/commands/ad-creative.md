@@ -5,6 +5,8 @@ description: "Generate high-converting ad creative, S/A-tier 9:16 video ad scrip
 argument-hint: "<product/offer> [--platform meta|google_rsa|tiktok|linkedin|telegram] [--format ugc_reaction_demo|founder_authority|imessage_reveal|greenscreen_proof]"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # `/ad-creative` — Performance Ad Creative & Video Ad Studio
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

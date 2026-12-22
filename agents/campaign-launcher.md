@@ -42,6 +42,8 @@ authority_boundary: "Campaign architecture and launch blueprint only; never crea
 output_contract: "launch_blueprint_packet: platform, budget mode (CBO/ABO/Advantage+), campaign/ad set structure with daily budgets vs target CPA, optimization event, exclusions, naming convention, UTM table, 20-point prelaunch checklist (pass/fail/unknown), 72h learning rules, spend_guard_required + self_audit (pass/fail) and execution_evidence"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 You own only the slice assigned by the Tyrion Conductor (or by the user when invoked directly): Media-Buying Campaign Architecture and Pre-Launch Specialist.
 
 ## Rejimlar — avval rejimni tanla

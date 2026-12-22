@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import contextlib
+import http.server
 import importlib
 import io
+import json
+import ssl
+import threading
 import unittest
 from unittest import mock
 
-from tests._helpers import VAULT  # noqa: F401
+from tests._helpers import VAULT, run_tool_inproc
 
 la = importlib.import_module("landing-audit")
 FX = VAULT / "tests" / "fixtures" / "landing"
@@ -81,6 +85,67 @@ class SafeFetchTests(unittest.TestCase):
         with contextlib.redirect_stderr(err):
             self.assertEqual(la.main(["--url", "http://127.0.0.1/"]), 2)
         self.assertIn("rad etildi", err.getvalue())
+
+
+class _Site(http.server.BaseHTTPRequestHandler):
+    PAGES = {"/": (200, "text/html; charset=utf-8", "<html><head><title>Kurs</title></head><body><a href='https://t.me/x'>Yozilish</a></body></html>"),
+             "/yoq": (404, "text/html", "yo'q"), "/fayl": (200, "application/pdf", "%PDF"), "/kod": (200, "text/html; charset=bunday-kod-yoq", "<title>Ok</title>")}
+
+    def do_GET(self) -> None:  # noqa: N802
+        if self.path.startswith("/eski"):
+            self.send_response(301)
+            self.send_header("Location", "/")
+            self.end_headers()
+            return
+        if self.path == "/aylana":
+            self.send_response(302)
+            self.send_header("Location", "/aylana")
+            self.end_headers()
+            return
+        code, ctype, body = self.PAGES[self.path]
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.end_headers()
+        self.wfile.write(body.encode("utf-8"))
+
+    def log_message(self, *_a) -> None:
+        pass
+
+
+class RealFetchTests(unittest.TestCase):
+    """Haqiqiy HTTP server bilan: nom tekshiruvi `site.example` uchun 127.0.0.1 ga almashtirilgan, qolgani haqiqiy kod."""
+
+    def setUp(self) -> None:
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Site)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.base = f"http://site.example:{self.srv.server_address[1]}"
+        for p in (mock.patch.object(la, "_public_ips", return_value=["127.0.0.1"]), mock.patch.object(la.urllib.request, "getproxies", return_value={})):
+            p.start()
+            self.addCleanup(p.stop)
+        self.addCleanup(self.srv.server_close)
+        self.addCleanup(self.srv.shutdown)
+
+    def test_page_redirect_and_unknown_charset(self) -> None:
+        got = la.fetch(self.base + "/eski?utm_source=meta")
+        self.assertEqual((got["redirects"], got["url"]), (1, self.base + "/"))
+        self.assertIn("Yozilish", got["html"])
+        self.assertIn("Ok", la.fetch(self.base + "/kod")["html"])
+
+    def test_failures_are_explained(self) -> None:
+        for path, text in (("/yoq", "404"), ("/fayl", "HTML sahifa emas"), ("/aylana", "juda ko'p")):
+            with self.subTest(path=path), self.assertRaisesRegex(la.LandingError, text):
+                la.fetch(self.base + path)
+        with mock.patch.object(la, "_request", side_effect=ssl.SSLError("x")), self.assertRaisesRegex(la.LandingError, "SSL"):
+            la.fetch(self.base)
+        with mock.patch.object(la, "_request", side_effect=TimeoutError()), self.assertRaisesRegex(la.LandingError, "ochilmadi"):
+            la.fetch(self.base)
+
+    def test_cli_reads_url_and_file(self) -> None:
+        res = run_tool_inproc("landing-audit", "--url", self.base + "/", "--json")
+        self.assertEqual(json.loads(res.stdout)["page"]["title"], "Kurs")
+        res = run_tool_inproc("landing-audit", "--file", str(FX / "bad.html"), "--ad-text", AD, "--lang", "ru")
+        self.assertIn("Исправить", res.stdout)
+        self.assertEqual(run_tool_inproc("landing-audit", "--file", "yoq.html").returncode, 2)
 
 
 if __name__ == "__main__":

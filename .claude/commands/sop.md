@@ -4,6 +4,8 @@ description: Vazifa uchun to'g'ri SOP (ish protokolini) topib yuklaydi — ish b
 argument-hint: <vazifa tavsifi>
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /sop — ish protokoli router
 
 Foydalanuvchi vazifasi: **$ARGUMENTS**

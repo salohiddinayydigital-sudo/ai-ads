@@ -245,7 +245,8 @@ class UniversalAutoRouterTests(unittest.TestCase):
         self.assertEqual(cli_plan["primary_agent"], mcp_plan["primary_agent"])
         self.assertEqual(cli_plan["required_skills"], mcp_plan["required_skills"])
         self.assertEqual(cli_plan["supporting_skills"], mcp_plan["supporting_skills"])
-        self.assertEqual(cli_plan["rules_to_load"], mcp_plan["rules_to_load"])
+        # MCP chegarasi yo'llarni plagin ildiziga nisbatan absolyut qaytaradi (audit 2026-12 #2)
+        self.assertEqual(self.ss.absolutize_paths(cli_plan)["rules_to_load"], mcp_plan["rules_to_load"])
 
     def test_17_router_never_claims_unloaded_skill_was_loaded_or_applied(self) -> None:
         plan_no_load = self.ss.route_task("CAPI ishlashini tekshir, xatolarni top.", load=False)

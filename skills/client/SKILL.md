@@ -36,6 +36,8 @@ risk_level: medium
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # client
 
 Client workspace and state: onboarding, brief, unit economics, tracking and mutation guardrails, decisions. Use for 'mijoz', 'yangi mijoz', 'onboarding', 'brief', 'client state', новый клиент.

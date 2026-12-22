@@ -4,6 +4,8 @@ name: eksport
 description: "Meta Ads, Google Ads yoki Telegram Ads CSV/JSON eksport fayllarini 0 tokenda tahlil qilish, Kill/Keep/Scale va Meta 'Breakdown Effect' tuzog'ini aniqlash"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # `/eksport` — Ad Manager CSV/JSON Eksport va Breakdown Effect Tahlilchisi
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

@@ -74,7 +74,6 @@ triggers:
 - "matn tahrirlash"
 - "copy editing"
 - "matnni kuchaytirish"
-- "proofreading"
 - "slang tozalash"
 - "редактирование текста"
 - "вычитка текста"
@@ -88,12 +87,10 @@ triggers:
 - "brand dna"
 - "brend ovozi"
 - "brand voice"
-- "icp"
 - "ideal mijoz"
 - "brand positioning"
 - "бренд днк"
 - "голос бренда"
-- "брендинг"
 aliases:
 - "ad-cratinv"
 - "creative-generator"
@@ -168,6 +165,8 @@ references:
 risk_level: low
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
+
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
 
 # creative
 

@@ -10,9 +10,9 @@ updated: 2026-12-22
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
 
-> **Bir qator:** Tyrion v10.0 — pullik reklama va targetologiya uchun yopiq siklli tizim: 22 agent (12 core + 10 targetolog assistant), 22 skill, 100+ wiki qayd, 9 playbook, 6 kontekst, 42 slash buyruq (12 tasi model ko'radi) va 45 ta 0-token deterministik Python asbobi. Raqamlar `manifests/catalog.json` dan.
+> **Bir qator:** Tyrion v10.0 — pullik reklama va targetologiya uchun yopiq siklli tizim: 22 agent (12 core + 10 targetolog assistant), 22 skill, 100+ wiki qayd, 9 playbook, 6 kontekst, 42 slash buyruq (12 tasi model ko'radi) va 39 ta 0-token deterministik Python asbobi. Raqamlar `manifests/catalog.json` dan.
 
-<!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=45 -->
+<!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=39 -->
 
 ## 1. Boot Tartibi (Token Tejamkor)
 
@@ -33,7 +33,7 @@ updated: 2026-12-22
 | **Playbooklar** | `playbooks/` (9) | 8 ta to'liq nisha va platforma playbooki + `README.md` | kanonik |
 | **Bilim (Wiki)** | `wiki/` (101) | 101 ta atomik, wikilink bilan bog'langan bilim qaydi va 16 ta SOP | kanonik |
 | **Qoidalar** | `rules/` (9) | 8 ta buzilmas qoida (`00-manba` .. `70-charter-baseline`) + `README.md` | kanonik |
-| **Asboblar** | `tools/` (45) | `tyrion.py`, `quick-audit.py`, `search-ads.py`, `landing-audit.py`, `meta-targeting-engine.py`, `meta-audience.py`, `meta-insights-sync.py`, `ad-export-analyzer.py`, `capi-utm-builder.py`, `creative-matrix.py`, `client-workspace.py`, `calculator.py`, `spend-guard.py`, `doctor.py`, `tyrion-shield.py`, `instincts.py` | faol |
+| **Asboblar** | `tools/` (39) | `tyrion.py`, `quick-audit.py`, `search-ads.py`, `landing-audit.py`, `meta-targeting-engine.py`, `meta-audience.py`, `meta-insights-sync.py`, `ad-export-analyzer.py`, `capi-utm-builder.py`, `creative-matrix.py`, `client-workspace.py`, `calculator.py`, `spend-guard.py`, `doctor.py`, `tyrion-shield.py`, `instincts.py` | faol |
 | **Xotira** | `MEMORY.md` · `manifests/instincts.json` | Operator xotirasi (`<=90` qator) va `/learn` instinktlar reestri | faol |
 | **Katalog & Graf** | `manifests/catalog.json` · `graphify-out/` | Mashina o'qiydigan yagona reestr va 0-token wikilink grafi (generatsiya) | generatsiya |
 

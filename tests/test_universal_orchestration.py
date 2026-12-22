@@ -400,7 +400,7 @@ class HarnessExportEntryTests(unittest.TestCase):
                 )
 
     def test_plugin_manifests_do_not_use_invalid_agents_string(self) -> None:
-        for p in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
+        for p in (".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
             data = json.loads((VAULT / p).read_text(encoding="utf-8"))
             agents = data.get("agents")
             self.assertTrue(agents is None or (isinstance(agents, list) and all(str(a).endswith(".md") for a in agents)), p)

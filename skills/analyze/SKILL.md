@@ -48,6 +48,8 @@ risk_level: high
 output_contract: "Structured deliverable with evidence labels, assumptions, tools actually run and an honest execution report"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # analyze
 
 Analyze exports and account data via code: wasted spend, Breakdown Effect, CPA diagnosis, optimization drafts, monitoring. Use for 'eksport', 'csv tahlil', 'nega qimmat', 'optimizatsiya', анализ выгрузки.

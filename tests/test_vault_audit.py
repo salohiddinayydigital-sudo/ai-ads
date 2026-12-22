@@ -110,7 +110,7 @@ class AiAdsSyncAndVaultAuditCITests(unittest.TestCase):
             self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout)
 
     def test_ci_03_ai_ads_repo_urls_and_no_force_push_in_scripts(self) -> None:
-        for rel in ("package.json", "plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
+        for rel in ("package.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
             content = (VAULT / rel).read_text(encoding="utf-8")
             self.assertIn("salohiddinayydigital-sudo/ai-ads", content, f"{rel} missing ai-ads URL")
 

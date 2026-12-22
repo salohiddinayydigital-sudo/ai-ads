@@ -115,6 +115,7 @@ def cmd_brief(_args: argparse.Namespace) -> int:
     except Exception:
         pass
 
+    bits.append(f"plagin ildizi: {VAULT.as_posix()} (nisbiy `rules/…`, `skills/…`, `tools/…` yo'llar shu ildizga nisbatan)")
     bits.append("Marketing vazifa -> `tyrion` skili (route -> o'qi -> bajar -> tekshir); agent/skill tanlash shart emas")
     print(" | ".join(bits))
     return 0

@@ -78,11 +78,11 @@ class VersionDriftDetectionTests(unittest.TestCase):
 
     def test_json_manifest_drift_detected_and_fixed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            root = _tmp_repo(tmp, {"plugin.json": json.dumps({"version": "6.0.0", "description": "36 agents, 99 skills"})})
+            root = _tmp_repo(tmp, {".claude-plugin/plugin.json": json.dumps({"version": "6.0.0", "description": "36 agents, 99 skills"})})
             found = catalog.version_scan(root)
-            self.assertTrue(any(f["file"] == "plugin.json" for f in found))
+            self.assertTrue(any(f["file"] == ".claude-plugin/plugin.json" for f in found))
             catalog.version_sync(root)
-            self.assertEqual(json.loads((root / "plugin.json").read_text())["version"], "7.0.0")
+            self.assertEqual(json.loads((root / ".claude-plugin/plugin.json").read_text())["version"], "7.0.0")
 
     def test_pyproject_version_drift_detected_and_fixed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

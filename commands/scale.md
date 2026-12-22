@@ -4,6 +4,8 @@ name: scale
 description: "Meta, Google va Telegram kampaniyalarida Kill / Keep / Scale qarorini qabul qilish, Learning Phase himoyasi va 20% byudjet scaling"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # `/scale` — Kill / Keep / Scale va Yuqori Byudjet Boshqaruvi
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

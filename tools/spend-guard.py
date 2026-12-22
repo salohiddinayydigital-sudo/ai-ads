@@ -47,22 +47,39 @@ for _stream in (sys.stdout, sys.stderr):
 def check_budget_change(
     current_daily: float,
     proposed_daily: float,
-    max_daily_cap: float = 500.0,
+    max_daily_cap: float | None = None,
     target_cpa: float | None = None,
+    currency: str | None = None,
 ) -> dict:
-    """Byudjet o'zgarishini 40-qoida va platforma qonunlari bo'yicha tekshiradi."""
+    """Byudjet o'zgarishini 40-qoida va platforma qonunlari bo'yicha tekshiradi.
+
+    `max_daily_cap` majburiy: jimgina 500 ga tushmaydi (UZS da 500 hamma narsani bloklardi, USD da
+    esa behuda keng bo'lardi). Valyuta natijada ko'rsatiladi (`currency`).
+    """
     errors: list[str] = []
     warnings: list[str] = []
+    cur_code = str(currency).strip().upper() if currency not in (None, "") else None
+    if cur_code is not None and not re.fullmatch(r"[A-Z]{3}", cur_code):
+        msg = f"valyuta kodi noto'g'ri: {currency!r} (ISO 4217, masalan UZS, USD, EUR)"
+        return {"passed": False, "error": msg, "errors": [msg], "warnings": warnings, "currency": None}
 
     # Barcha pul argumentlari yagona validatordan o'tadi (nan/inf/manfiy -> BLOCKED, exit 2)
     try:
         current_daily = tcore.require_number(current_daily, "joriy kunlik byudjet (--current)", positive=True)
         proposed_daily = tcore.require_number(proposed_daily, "taklif qilingan byudjet (--proposed)", positive=True)
-        max_daily_cap = tcore.require_number(max_daily_cap, "maksimal limit (--max-cap)", positive=True)
+        if max_daily_cap is not None:
+            max_daily_cap = tcore.require_number(max_daily_cap, "maksimal limit (--max-cap)", positive=True)
         if target_cpa is not None:
             target_cpa = tcore.require_number(target_cpa, "maqsadli CPA (--target-cpa)", positive=True)
     except tcore.NumberValidationError as exc:
-        return {"passed": False, "error": str(exc), "errors": [str(exc)], "warnings": warnings}
+        return {"passed": False, "error": str(exc), "errors": [str(exc)], "warnings": warnings, "currency": cur_code}
+
+    if max_daily_cap is None:
+        msg = ("Kunlik maksimal limit (--max-cap / max_daily_cap) majburiy: standart qiymat yo'q, chunki "
+               "limit valyutaga bog'liq (UZS va USD uchun bir xil son mantiqsiz). Mijoz valyutasida limitni kiriting"
+               + (f" ({cur_code})." if cur_code else " va --currency ni ham ko'rsating."))
+        return {"passed": False, "error": msg, "errors": [msg], "warnings": warnings, "currency": cur_code,
+                "max_daily_cap": None}
 
     ratio = proposed_daily / current_daily
     percent_change = (ratio - 1.0) * 100.0
@@ -105,6 +122,7 @@ def check_budget_change(
         "proposed_daily": proposed_daily,
         "percent_change": round(percent_change, 2),
         "max_daily_cap": max_daily_cap,
+        "currency": cur_code,
         "errors": errors,
         "warnings": warnings,
     }
@@ -449,7 +467,8 @@ def main() -> int:
     p_budget = subparsers.add_parser("budget", help="Byudjet o'zgarishini tekshirish")
     p_budget.add_argument("--current", type=str, required=True, help="Joriy kunlik byudjet")
     p_budget.add_argument("--proposed", type=str, required=True, help="Taklif qilingan kunlik byudjet")
-    p_budget.add_argument("--max-cap", type=str, default=500.0, help="Maksimal ruxsat etilgan kunlik byudjet (default: 500)")
+    p_budget.add_argument("--max-cap", type=str, default=None, help="Maksimal ruxsat etilgan kunlik byudjet (MAJBURIY, mijoz valyutasida; standart yo'q)")
+    p_budget.add_argument("--currency", type=str, default=None, help="Valyuta kodi (UZS, USD, EUR...) — natijada ko'rsatiladi")
     p_budget.add_argument("--target-cpa", type=str, default=None, help="Maqsadli CPA (ixtiyoriy)")
     p_budget.add_argument("--json", action="store_true", help="JSON formatida chiqarish")
 
@@ -502,7 +521,7 @@ def main() -> int:
 
     res: dict = {}
     if args.command == "budget":
-        res = check_budget_change(args.current, args.proposed, args.max_cap, args.target_cpa)
+        res = check_budget_change(args.current, args.proposed, args.max_cap, args.target_cpa, currency=args.currency)
     elif args.command == "packet":
         if not args.file.is_file():
             print(f"Xato: fayl topilmadi: {args.file}", file=sys.stderr)
@@ -530,7 +549,8 @@ def main() -> int:
     print(f"\n[Spend-Guard] {status_icon} — {args.command.upper()}")
 
     if "percent_change" in res:
-        print(f"  O'zgarish: {res['percent_change']:+g}% ({res['current_daily']} -> {res['proposed_daily']})")
+        cur_txt = f" {res['currency']}" if res.get("currency") else " (valyuta ko'rsatilmagan)"
+        print(f"  O'zgarish: {res['percent_change']:+g}% ({res['current_daily']} -> {res['proposed_daily']}{cur_txt}; limit {res['max_daily_cap']})")
 
     if res.get("error"):
         print(f"  VALIDATSIYA XATOSI: {res['error']}")

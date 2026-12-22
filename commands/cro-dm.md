@@ -4,6 +4,8 @@ description: Klikdan keyingi konversiya — Instagram Direct / Telegram DM skrip
 argument-hint: <offer, narx, reklama hook'i, muammo> [direct_dm_script|lead_form_optimizer|landing_cro_audit|sales_leak_diagnosis]
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # /cro-dm — Direct, Lead Form va landing (`funnel-cro-doctor`)
 
 Vazifa: **$ARGUMENTS**

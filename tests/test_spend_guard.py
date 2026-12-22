@@ -47,8 +47,8 @@ class SpendGuardNumericValidationTests(unittest.TestCase):
         self.assertFalse(sg.check_budget_change(100.0, 110.0, max_daily_cap=float("nan"))["passed"])
 
     def test_exit_code_policy(self) -> None:
-        self.assertEqual(self._run("budget", "--current", "100", "--proposed", "115").returncode, 0)
-        self.assertEqual(self._run("budget", "--current", "100", "--proposed", "150").returncode, 1)  # darvoza bloklandi
+        self.assertEqual(self._run("budget", "--current", "100", "--proposed", "115", "--max-cap", "500").returncode, 0)
+        self.assertEqual(self._run("budget", "--current", "100", "--proposed", "150", "--max-cap", "500").returncode, 1)  # darvoza bloklandi
         self.assertEqual(self._run("budget", "--current", "100", "--proposed", "nan").returncode, 2)  # validatsiya
         self.assertEqual(self._run("packet", "/nonexistent/packet.md").returncode, 2)
 
@@ -69,16 +69,16 @@ class SpendGuardDirectGateTests(unittest.TestCase):
     """Darvozalarning to'g'ridan-to'g'ri testlari (CLI'siz)."""
 
     def test_budget_exactly_20_pct_passes_and_21_fails(self) -> None:
-        self.assertTrue(sg.check_budget_change(100.0, 120.0)["passed"])
-        self.assertFalse(sg.check_budget_change(100.0, 121.0)["passed"])
+        self.assertTrue(sg.check_budget_change(100.0, 120.0, 500.0)["passed"])
+        self.assertFalse(sg.check_budget_change(100.0, 121.0, 500.0)["passed"])
 
     def test_sharp_decrease_warns_but_passes(self) -> None:
-        res = sg.check_budget_change(100.0, 40.0)
+        res = sg.check_budget_change(100.0, 40.0, 500.0)
         self.assertTrue(res["passed"])
         self.assertTrue(res["warnings"])
 
     def test_low_budget_vs_target_cpa_warns(self) -> None:
-        res = sg.check_budget_change(10.0, 11.0, target_cpa=20.0)
+        res = sg.check_budget_change(10.0, 11.0, 500.0, target_cpa=20.0)
         self.assertTrue(any("50 ta konversiya" in w for w in res["warnings"]))
 
     def test_meta_copy_banned_phrase_blocks(self) -> None:

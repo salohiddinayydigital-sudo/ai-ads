@@ -4,6 +4,8 @@ name: voronka
 description: "Meta/Telegram/Google Ads dan Telegram Bot, ManyChat va AmoCRM gacha to'liq sotuv voronkasini va Offer'ni loyihalash"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # `/voronka` — Sotuv Voronkasi va Offer Arxitektori
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

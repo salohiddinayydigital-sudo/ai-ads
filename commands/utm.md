@@ -4,6 +4,8 @@ name: utm
 description: "Meta/Google dinamik UTM shablonlari, Telegram Bot <=64 belgi deep-link (?start=) va Meta CAPI v26.0 SHA-256 payload + EMQ ballini generatsiya qilish"
 ---
 
+> **Plugin root:** relative paths in this file (`rules/…`, `skills/…`, `tools/…`, `wiki/…`, `markets/…`, `schemas/…`) mean `${CLAUDE_PLUGIN_ROOT}/<path>` — `Read` and run them from there, not from the user's project folder.
+
 # `/utm` — Meta CAPI v22 Payload, EMQ va Telegram Bot UTM Generator
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).

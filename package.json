@@ -1,8 +1,8 @@
 {
   "name": "tyrion-ai",
   "version": "10.0.0",
-  "description": "Tyrion v10.0 — The calibrated advertising & marketing operating system for AI coding agents (22 agents, 22 skills, 101 wiki notes, 51 commands, 45 tools)",
-  "main": "plugin.json",
+  "description": "Tyrion v10.0 — The calibrated advertising & marketing operating system for AI coding agents (22 agents, 22 skills, 101 wiki notes, 51 commands, 39 tools)",
+  "main": ".claude-plugin/plugin.json",
   "engines": {
     "node": ">=18.0.0"
   },

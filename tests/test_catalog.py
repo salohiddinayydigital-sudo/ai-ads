@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests._helpers import VAULT  # noqa: F401 (tools/ ni sys.path ga qo'shadi; fayl yakka ham ishlasin)
+
 import catalog  # noqa: E402
 
 

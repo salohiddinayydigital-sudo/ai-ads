@@ -12,6 +12,7 @@ Maqsad: Tyrion bilan ishlash oson bo'lsin. Fayl tashlaysiz, oddiy tilda yozasiz,
 - **Shoshqaloq hukm.** Maqsadli CPA berilmasa asbob uni o'ylab topmaydi. Har "o'chirish" hukmi yonida tasodif bo'lish ehtimoli ko'rsatiladi; ma'lumot kam bo'lsa "kuting" deydi va qancha pulgacha kutishni aytadi.
 - **Router.** So'zlashuv tilidagi savollar ("kecha 40 dollar yedi 1 ta lid berdi nma qilay") boshqa mutaxassisga ketardi. Hech qachon sozlashda ishlatilmagan 50 savolda birinchi tanlov aniqligi 24% → 52%. Qolganida router endi yolg'on ishonch ko'rsatmaydi: `agent_choice.trust: low` va jamoa ro'yxatini beradi, mutaxassisni model tanlaydi. "Ishonchli" deganlarining 18/21 tasi to'g'ri. O'lchov: `python3 tools/skill-eval.py golden`.
 - `/audit` mavjud bo'lmagan `audit-<platforma>` agentlarini, router esa mavjud bo'lmagan `ads` konduktorini ko'rsatardi.
+- 2026-12 auditidagi 18 ta tuzatish (PR #20) shu versiyaga kiradi: AI o'z o'zgarishini o'zi tasdiqlay olmaydi, `max_daily_cap` majburiy, plagin yo'llari, MCP xatolari va h.k. "CLI asbob" soni endi faqat ishga tushiriladigan skriptlarni sanaydi (39).
 - `marketplace.json` dagi eskirgan sonlar ("63 skill", "29 tools"); README'dagi ikki til aralashmasi.
 
 ### Qo'shildi
