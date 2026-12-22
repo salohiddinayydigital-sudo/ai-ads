@@ -198,7 +198,6 @@ def write_report(data: dict) -> None:
         lines.append(f"| {name} | {c} |")
     lines += ["", "## Manba", "",
               "- Wikilinklardan deterministik qurilgan: `tools/brain-graph.py build`",
-              "- Chuqur semantik graf (LLM): `tools\\gy.cmd refresh` (kalit yoki kuchli model bilan)",
               ""]
     REPORT.write_text("\n".join(lines), encoding="utf-8")
 

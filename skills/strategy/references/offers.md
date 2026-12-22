@@ -60,7 +60,7 @@ You move the four levers like this:
 
 **Implication for offer construction**: most "lower the price" requests are actually "raise the numerator or lower the denominator" requests. Price is the comparison, not the value.
 
-**For the full framework, examples, and how to diagnose which lever is broken:** see [references/value-equation.md](references/value-equation.md)
+**For the full framework, examples, and how to diagnose which lever is broken:** see [references/value-equation.md](offers/references/value-equation.md)
 
 ---
 
@@ -79,7 +79,7 @@ A complete offer has six components. Skip any one and conversion suffers.
 
 Most weak offers fail on bonuses (none), guarantees (none or wrong type), or scarcity (none, or fake). Most aggressive-to-the-point-of-cringe offers fail on guarantee (over-promising) or scarcity (fake countdown timers).
 
-**For the full anatomy with worked examples:** see [references/offer-anatomy.md](references/offer-anatomy.md)
+**For the full anatomy with worked examples:** see [references/offer-anatomy.md](offers/references/offer-anatomy.md)
 
 ---
 
@@ -87,14 +87,14 @@ Most weak offers fail on bonuses (none), guarantees (none or wrong type), or sca
 
 | Reference | When to read |
 |-----------|--------------|
-| [value-equation.md](references/value-equation.md) | Diagnosing which lever is broken on a stuck offer |
-| [offer-anatomy.md](references/offer-anatomy.md) | Building a complete offer from scratch |
-| [guarantee-design.md](references/guarantee-design.md) | Picking the right type of guarantee for your business model |
-| [bonus-stacking.md](references/bonus-stacking.md) | Adding bonuses that raise perceived value without devaluing the core |
-| [scarcity-urgency.md](references/scarcity-urgency.md) | Creating *real* scarcity (and avoiding the fake patterns that destroy trust) |
-| [offer-formats.md](references/offer-formats.md) | Format playbooks by business type — service, course, coaching, info product, SaaS lead magnet, agency retainer, high-ticket B2B |
-| [saas-offers.md](references/saas-offers.md) | SaaS specifically — the discount trap (why discounting to acquire backfires) + four SaaS worked offers (AudienceTap, SaberSim, Teachable, Kit) |
-| [examples.md](references/examples.md) | Anonymized worked examples — before/after for each business type |
+| [value-equation.md](offers/references/value-equation.md) | Diagnosing which lever is broken on a stuck offer |
+| [offer-anatomy.md](offers/references/offer-anatomy.md) | Building a complete offer from scratch |
+| [guarantee-design.md](offers/references/guarantee-design.md) | Picking the right type of guarantee for your business model |
+| [bonus-stacking.md](offers/references/bonus-stacking.md) | Adding bonuses that raise perceived value without devaluing the core |
+| [scarcity-urgency.md](offers/references/scarcity-urgency.md) | Creating *real* scarcity (and avoiding the fake patterns that destroy trust) |
+| [offer-formats.md](offers/references/offer-formats.md) | Format playbooks by business type — service, course, coaching, info product, SaaS lead magnet, agency retainer, high-ticket B2B |
+| [saas-offers.md](offers/references/saas-offers.md) | SaaS specifically — the discount trap (why discounting to acquire backfires) + four SaaS worked offers (AudienceTap, SaberSim, Teachable, Kit) |
+| [examples.md](offers/references/examples.md) | Anonymized worked examples — before/after for each business type |
 
 ---
 
@@ -120,7 +120,7 @@ Some offer patterns work but cost more than they're worth:
 - **Over-promising guarantees** — "double your revenue or refund + $1,000." Refund risk eats margin; the few cases that fail nuke your reputation publicly.
 - **Bonus inflation** — stacking $50K of "bonuses" on a $497 product so it "feels like a steal." Sophisticated buyers see this. Treat bonuses as additive, not exaggerated.
 - **Course-bro aesthetic on a serious product** — Gold logos, "secret method," fake urgency. Pattern-matches to scam. Wrong room.
-- **Discounting to acquire** — discount-*askers* churn at ~2× the rate of full-price customers, and a coupon anchors the product as cheap. Discount only for upgrades/cross-sells (rewarding existing customers) or real seasonal windows — never to win a new one. Raise value with an offer instead. See [saas-offers.md](references/saas-offers.md).
+- **Discounting to acquire** — discount-*askers* churn at ~2× the rate of full-price customers, and a coupon anchors the product as cheap. Discount only for upgrades/cross-sells (rewarding existing customers) or real seasonal windows — never to win a new one. Raise value with an offer instead. See [saas-offers.md](offers/references/saas-offers.md).
 
 The repo voice: opinionated, but honest. Building offers well doesn't mean building offers loud.
 
@@ -161,24 +161,24 @@ Use specific numbers, named customers, concrete outcomes, real timelines. Specif
 - "offer kuchaytir" · "paket/bonus tuz" · "garantiya qo'sh" · "nima taklif qilamiz" · "sotilmayapti, offerda muammo"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. Lokal risk-reversal birinchi daraja: "avval natija, keyin to'lov", qisman oldindan to'lov, naqd variant — xizmat sektorida kuchli (manba: `local\ozbekiston-konteksti.md` §4)
+1. Lokal risk-reversal birinchi daraja: "avval natija, keyin to'lov", qisman oldindan to'lov, naqd variant — xizmat sektorida kuchli (manba: `wiki/ozbekiston-konteksti.md` §4)
 2. Pay-per-result modeli sinovdan o'tgan lokal andoza: shown uchrashuv $147 (mijoz byudjetni o'zi to'lasa) / $297 (agentlik qoplasa); natija uchun to'lov, yo'l uchun emas (manba: `wiki/shown-appointments.md`)
 3. 1-1-1 qoidasi: boshlang'ich bosqichda 1 nisha + 1 aniq taklif + 1 voronka — murakkablik minimal (manba: `wiki/shown-appointments.md`)
-4. To'lov tuzilmasi mahalliy: Payme/Click/Uzum Bank/Humo/UzCard asosida; "onlayn to'lov" va'dasi berilsa xalqaro karta mavjudligi tekshiriladi (manba: `local\ozbekiston-konteksti.md` §5)
-5. Oferta kuchsizligining belgisi: Telegram DM'ga o'tish past bo'lsa — lead magnit/offerta + ishonch signallari kuchaytiriladi, auditoriya toraytirilmaydi (manba: `local\meta-playbook-uz.md` §4)
+4. To'lov tuzilmasi mahalliy: Payme/Click/Uzum Bank/Humo/UzCard asosida; "onlayn to'lov" va'dasi berilsa xalqaro karta mavjudligi tekshiriladi (manba: `wiki/ozbekiston-konteksti.md` §5)
+5. Oferta kuchsizligining belgisi: Telegram DM'ga o'tish past bo'lsa — lead magnit/offerta + ishonch signallari kuchaytiriladi, auditoriya toraytirilmaydi (manba: `wiki/meta-playbook-uz.md` §4)
 6. More/Better/New: natija talab darajasida emas bo'lsa — **taklif buzilmaydi**, avval kreativ/hook/sahifa konversiyasi yaxshilanadi; yangi offer "New" bosqichi ishi (manba: `wiki/more-better-new.md`)
-7. Nishalarda ishlaydigan kirish offerlari: bepul diagnostika (avtoservis MOF), bepul audit (B2B xizmat), free trial/diagnostika/scholarship (xususiy maktab, 6 parallel kanal) (manba: `local\wiki\nisha-playbooklar.md` §3,5; `local\wiki\b2b-xizmatlar-strategiyasi.md`)
-8. Narx sezgirligi yuqori — qiymatni ko'rsatish narxdan kuchli; kafolat va'dasida tekshirilmagan raqam bo'lmaydi (manba: `local\ozbekiston-konteksti.md` §7.7; `memory.md` §2 qoida 1)
+7. Nishalarda ishlaydigan kirish offerlari: bepul diagnostika (avtoservis MOF), bepul audit (B2B xizmat), free trial/diagnostika/scholarship (xususiy maktab, 6 parallel kanal) (manba: `wiki/nisha-playbooklar.md` §3,5; `wiki/b2b-xizmatlar-strategiyasi.md`)
+8. Narx sezgirligi yuqori — qiymatni ko'rsatish narxdan kuchli; kafolat va'dasida tekshirilmagan raqam bo'lmaydi (manba: `wiki/ozbekiston-konteksti.md` §7.7; `memory.md` §2 qoida 1)
 
 ### Meta policy eslatmasi
 - Chegirma/garantiya/natija va'dalari reklama matniga o'tsa — Meta policy tekshiruvidan o'tmaguncha berilmaydi; soxta chegirma va muddat da'volari taqiqlanadi (manba: `memory.md` §2 qoida 5)
 
 ### Bog'liq lokal fayllar
-- `local\ozbekiston-konteksti.md` — ishonch, to'lov tizimlari, narx sezgirligi (repo ildizi)
-- `local\meta-playbook-uz.md` — oferta kuchsizligi belgilari
+- `wiki/ozbekiston-konteksti.md` — ishonch, to'lov tizimlari, narx sezgirligi (repo ildizi)
+- `wiki/meta-playbook-uz.md` — oferta kuchsizligi belgilari
 - `wiki/shown-appointments.md` va `wiki/more-better-new.md` — vault (`wiki`): pay-per-result modeli, offerni buzmaslik
-- `local\wiki\nisha-playbooklar.md` — nishalar bo'yicha ishlagan offer turlari (repo ildizi)
-- `local\wiki\b2b-xizmatlar-strategiyasi.md` — bepul audit lead magnet
+- `wiki/nisha-playbooklar.md` — nishalar bo'yicha ishlagan offer turlari (repo ildizi)
+- `wiki/b2b-xizmatlar-strategiyasi.md` — bepul audit lead magnet
 - `memory.md` — policy qoidasi (repo ildizi)
 
 - **Audience, Competitor & Segment-Matched Offer Engine (`0 Token`):** `tyrion_run tyrion intel --product "<Offer>" --niche <niche> --price <AOV>`

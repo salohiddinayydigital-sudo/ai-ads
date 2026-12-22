@@ -28,6 +28,7 @@ import csv
 import importlib
 import io
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -269,12 +270,14 @@ def analyze_terms(rows: list[dict[str, Any]], target_cpa: float | None = None, b
             s["terms"].add(idx)
             s["campaigns"].add(r["campaign"])
 
+    # Bir klikda bir nechta konversiya sanalsa (Google "Every"), CVR 100% dan oshadi: 1 - cvr manfiy bo'lib ketardi
+    miss = 1.0 if cvr <= 0 else 1 - cvr if cvr < 1 else math.exp(-cvr)
     block, intent, watch, conflicts = [], [], [], []
     for g, s in stats.items():
         if s["conv"] > 0 or s["cost"] <= 0:
             continue
         kind = next((_INTENT_INDEX[w] for w in g if w in _INTENT_INDEX), None) if len(g) == 1 else None
-        p0 = (1 - cvr) ** s["clicks"] if cvr else 1.0
+        p0 = miss ** s["clicks"]
         cost_x = s["cost"] / target if target else 0.0
         # Yuzlab ibora birdan sinaladi, shuning uchun faqat ehtimol yetmaydi: pul ham maqsadli CPA dan oshgan bo'lishi kerak.
         proven = conv > 0 and s["clicks"] >= min_clicks and ((p0 <= P0_BLOCK and cost_x >= 1.0) or (cost_x >= BLOCK_COST_X and p0 <= P0_WATCH))
@@ -373,7 +376,7 @@ def analyze_share(rows: list[dict[str, Any]], target_cpa: float | None = None) -
             verdict = "NO_DATA"
         elif (lb or 0) >= LOST_IS_MIN and (lb or 0) >= (lr or 0):
             if cpa is None or r["conv"] < 5:
-                verdict = "BUDGET_UNPROVEN" if not (target and r["cost"] >= 2 * target and not r["conv"]) else "FIX_FIRST"
+                verdict = "BUDGET_UNPROVEN" if not (target and r["cost"] >= 2 * target and r["conv"] <= 0) else "FIX_FIRST"
             else:
                 verdict = "BUDGET" if target and cpa <= target else "FIX_FIRST"
         elif (lr or 0) >= LOST_IS_MIN:
@@ -430,7 +433,7 @@ def analyze_shopping(rows: list[dict[str, Any]], breakeven_roas: float | None = 
     out = []
     for a in agg.values():
         roas = a["value"] / a["cost"] if a["cost"] else None
-        zero_burn = a["conv"] == 0 and target and a["cost"] >= BLOCK_COST_X * target
+        zero_burn = a["conv"] <= 0 and target and a["cost"] >= BLOCK_COST_X * target
         below = a["conv"] >= 3 and breakeven_roas and roas is not None and roas < breakeven_roas
         verdict = "BLEEDER" if (zero_burn or below) else ("ZOMBIE" if a["impressions"] == 0 or (a["clicks"] == 0 and a["impressions"] < 100)
                                                           else ("HERO" if a["item"] in heroes else "OK"))

@@ -15,8 +15,7 @@ updated: 2026-09-21
 
 ## Muammo
 
-Skill papkalari 4 xil joyda yotadi (`skills/`, `.agents/skills/`,
-`.claude/skills/`, `.hermes/skills/`) va **qaysi skill qaysi agentga ulanganligi hech qayerda
+Skill papkalari 4 xil joyda yotar edi (hozir yagona joy — `skills/`) va **qaysi skill qaysi agentga ulanganligi hech qayerda
 yozilmagan** edi. Natijada agent ishni "eslab qolgan" uslubda boshlardi: mos skill bor bo'lsa ham
 yuklanmasdi, ikki agent bir xil ishni har xil tartibda qilardi.
 
@@ -27,7 +26,7 @@ yuklanmasdi, ikki agent bir xil ishni har xil tartibda qilardi.
 attached_agents: [video-producer]
 triggers: [montaj, edit qil, kesib ber, ...]     # qidiruv kuchaytirgichi
 
-# agent: agents/video-editor.md
+# agent: agents/video-producer.md
 skills: [video-editing, video-motion-graphics]
 ```
 
@@ -92,7 +91,7 @@ faqat bittasiga xos so'z ("animatsion", "kinetik") ko'proq vazn beradi. Sabab: r
 
 - Kanonik agent shartnomasi: [[AGENTS.md]] §2 (Skill router qatori), §6 (ish tartibi), §7 (tekshiruv)
 - Operator xotirasi: `MEMORY.md` §2 qoida 10, §4 avto-skill xaritasi
-- Misol: `agents/video-editor.md` → `.agents/skills/video/references/video-editing/`, `.agents/skills/video/references/video-motion-graphics/`
+- Misol: `agents/video-producer.md` → `skills/video/references/video-editing.md`, `skills/video/references/video-motion-graphics.md`
 
 
 ## Universal Auto-Router v10.0 (To'liq Kontekst Yuklash va Amaliy Ijro)

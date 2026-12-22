@@ -835,6 +835,7 @@ def load_metrics_file(path: str | Path) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- CLI
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Manbalarni metrics.v1 ga normallashtirish")
     ap.add_argument("adapter", help="|".join(ADAPTERS) + "|validate|list")

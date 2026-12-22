@@ -51,7 +51,7 @@ only aggregate a newly comparable dataset.
 
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/conversion-tracking.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)

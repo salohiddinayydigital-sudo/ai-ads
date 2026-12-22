@@ -18,7 +18,6 @@ tasdiqlanmadi (developers.facebook.com ochilmaydi); ishlatishdan oldin hujjat bi
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import importlib.util
 import json
@@ -29,6 +28,11 @@ import urllib.error
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
+
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import tyrion_core as tcore  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
 if str(TOOLS) not in sys.path:
@@ -73,18 +77,27 @@ def _custom(fields: list, *keys: str) -> str:
     return ""
 
 
+def _amount(raw) -> tuple[float, bool]:
+    """(summa, o'qilmadimi). "450 000", "1 500 000,00" kabi yozuvlar ham o'qiladi; bo'sh = 0; o'qib bo'lmasa jim 0 emas, belgi qo'yiladi."""
+    if raw is None or str(raw).strip() == "":
+        return 0.0, False
+    val = tcore.parse_localized_number(raw)
+    return (0.0, True) if val is None else (val, False)
+
+
 def parse_amocrm(data: dict) -> list[dict]:
     leads = (data.get("_embedded") or {}).get("leads") or data.get("leads") or []
     out = []
     for l in leads:
         cf = l.get("custom_fields_values") or []
+        value, bad = _amount(l.get("price"))
         out.append({
             "lead_id": str(l.get("id", "")), "stage": str(l.get("status_id", l.get("status", ""))),
-            "value": float(l.get("price") or 0), "phone": _custom(cf, "phone"), "email": _custom(cf, "email"),
+            "value": value, "value_unreadable": bad, "phone": _custom(cf, "phone"), "email": _custom(cf, "email"),
             "first_name": str(l.get("name", "")).split(" ")[0], "city": _custom(cf, "city"),
             "consent": _custom(cf, "consent"), "campaign": _custom(cf, "utm_campaign"),
             "adset": _custom(cf, "utm_term"), "ad": _custom(cf, "utm_content"), "form": _custom(cf, "form"),
-            "event_time": int(l.get("updated_at") or l.get("created_at") or 0),
+            "event_time": tcore.parse_epoch(l.get("updated_at") or l.get("created_at")),
             "meta_lead_id": _custom(cf, "meta_lead_id"),
         })
     return out
@@ -95,33 +108,29 @@ def parse_bitrix24(data: dict) -> list[dict]:
     first = lambda arr: str((arr or [{}])[0].get("VALUE", ""))  # noqa: E731
     out = []
     for r in rows:
+        value, bad = _amount(r.get("OPPORTUNITY"))
         out.append({
             "lead_id": str(r.get("ID", "")), "stage": str(r.get("STAGE_ID") or r.get("STATUS_ID") or ""),
-            "value": float(r.get("OPPORTUNITY") or 0), "phone": first(r.get("PHONE")), "email": first(r.get("EMAIL")),
+            "value": value, "value_unreadable": bad, "phone": first(r.get("PHONE")), "email": first(r.get("EMAIL")),
             "first_name": str(r.get("NAME", "")), "city": str(r.get("CITY", "")),
             "consent": str(r.get("UF_CRM_CONSENT", "")), "campaign": str(r.get("UTM_CAMPAIGN", "")),
             "adset": str(r.get("UTM_TERM", "")), "ad": str(r.get("UTM_CONTENT", "")), "form": str(r.get("UF_CRM_FORM", "")),
-            "event_time": int(r.get("UF_CRM_EVENT_TS") or 0), "meta_lead_id": str(r.get("UF_CRM_META_LEAD_ID", "")),
+            "event_time": tcore.parse_epoch(r.get("UF_CRM_EVENT_TS") or r.get("DATE_MODIFY") or r.get("DATE_CREATE")), "meta_lead_id": str(r.get("UF_CRM_META_LEAD_ID", "")),
         })
     return out
 
 
 def parse_csv(path: Path) -> list[dict]:
     out = []
-    with path.open(encoding="utf-8-sig", newline="") as fh:
-        for r in csv.DictReader(fh):
-            r = {str(k).strip().lower(): (v or "").strip() for k, v in r.items() if k}
-            try:
-                value = float(r.get("value") or 0)
-            except ValueError:
-                value = 0.0
-            out.append({
-                "lead_id": r.get("lead_id", ""), "stage": r.get("stage", ""), "value": value,
-                "phone": r.get("phone", ""), "email": r.get("email", ""), "first_name": r.get("first_name", ""),
-                "city": r.get("city", ""), "consent": r.get("consent", ""), "campaign": r.get("campaign", ""),
-                "adset": r.get("adset", ""), "ad": r.get("ad", ""), "form": r.get("form", ""),
-                "event_time": int(float(r.get("event_time") or 0)), "meta_lead_id": r.get("meta_lead_id", ""),
-            })
+    for r in tcore.read_csv_dicts(path):
+        value, bad = _amount(r.get("value"))
+        out.append({
+            "lead_id": r.get("lead_id", ""), "stage": r.get("stage", ""), "value": value, "value_unreadable": bad,
+            "phone": r.get("phone", ""), "email": r.get("email", ""), "first_name": r.get("first_name", ""),
+            "city": r.get("city", ""), "consent": r.get("consent", ""), "campaign": r.get("campaign", ""),
+            "adset": r.get("adset", ""), "ad": r.get("ad", ""), "form": r.get("form", ""),
+            "event_time": tcore.parse_epoch(r.get("event_time")), "meta_lead_id": r.get("meta_lead_id", ""),
+        })
     return out
 
 
@@ -152,6 +161,12 @@ def build_payload(leads: list[dict], currency: str = "UZS") -> dict:
             continue
         if str(l.get("consent", "")).strip().lower() not in TRUE:
             skipped["no_consent"] += 1
+            continue
+        if l.get("value_unreadable"):
+            skipped["unreadable_value"] += 1  # noto'g'ri summa yuborilgandan ko'ra umuman yuborilmagani yaxshi
+            continue
+        if not l.get("event_time"):
+            skipped["no_event_time"] += 1  # vaqtsiz bitta hodisa Meta'da butun paketni rad ettiradi
             continue
         name = EVENT_NAMES[l["canon"]]
         eid = f"crm_{re.sub(r'[^A-Za-z0-9]+', '', l['lead_id'])}_{name}"
@@ -213,7 +228,8 @@ def report(leads: list[dict]) -> dict:
     n = sum(1 for l in leads if l.get("canon"))
     q = sum(1 for l in leads if l.get("canon") in qual_set)
     out["totals"] = {"leads": n, "qualified": q, "lead_to_qualified": round(q / n, 4) if n else None,
-                     "unmapped": sum(1 for l in leads if not l.get("canon"))}
+                     "unmapped": sum(1 for l in leads if not l.get("canon")),
+                     "unreadable_values": sum(1 for l in leads if l.get("value_unreadable"))}
     return out
 
 
@@ -233,6 +249,7 @@ def send(payload: dict, dataset_id: str, version: str = "v26.0") -> dict:
         return {"error": f"tarmoq: {type(e.reason).__name__}"}
 
 
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="CRM → Meta CAPI lid sifati ko'prigi")
     ap.add_argument("cmd", choices=["report", "payload", "send"])

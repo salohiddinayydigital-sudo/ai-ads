@@ -43,7 +43,7 @@ performance threshold. Preserve human review for emotional and cultural judgment
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/creative-source-registry.md`
 - `ads/references/voice-to-style.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 - `memory.md`
 
 

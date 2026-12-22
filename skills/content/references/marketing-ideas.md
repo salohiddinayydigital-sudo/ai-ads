@@ -33,16 +33,16 @@ When asked for marketing ideas:
 | Launches | 77-86 | Product Hunt, Lifetime deals, Giveaways |
 | Product-Led | 87-96 | Viral loops, Powered-by marketing, Free migrations |
 | Content Formats | 97-109 | Podcasts, Courses, Annual reports, Year wraps |
-| Unconventional | 110-122 | Awards, Challenges, [Guerrilla marketing](references/guerrilla-marketing.md) |
+| Unconventional | 110-122 | Awards, Challenges, [Guerrilla marketing](marketing-ideas/references/guerrilla-marketing.md) |
 | Platforms | 123-130 | App marketplaces, Review sites, YouTube |
 | International | 131-132 | Expansion, Price localization |
 | Developer | 133-136 | DevRel, Certifications |
 | Audience-Specific | 137-139 | Referrals, Podcast tours, Customer language |
 
-**For the complete list with descriptions**: See [references/ideas-by-category.md](references/ideas-by-category.md)
+**For the complete list with descriptions**: See [references/ideas-by-category.md](marketing-ideas/references/ideas-by-category.md)
 
 **Deep dives** (full framework + case library for a single idea):
-- **Guerrilla marketing (#121)**: [references/guerrilla-marketing.md](references/guerrilla-marketing.md) — the direct-mail 3-rule framework (relevance / relationship-building / precision targeting), ROI discipline, "think in stories, not campaigns," "test small before going big," and a named case library (WePay, Xero, Red Bull, Antimetal, Arrows, ProfitWell, Buzzsprout, Wistia).
+- **Guerrilla marketing (#121)**: [references/guerrilla-marketing.md](marketing-ideas/references/guerrilla-marketing.md) — the direct-mail 3-rule framework (relevance / relationship-building / precision targeting), ROI discipline, "think in stories, not campaigns," "test small before going big," and a named case library (WePay, Xero, Red Bull, Antimetal, Arrows, ProfitWell, Buzzsprout, Wistia).
 
 ---
 
@@ -186,7 +186,7 @@ When recommending ideas, provide for each:
 - Moda/e-commerce kreativ g'oyalari: to'g'ridan-to'g'ri "sotuvchi" video emas — qiziqarli podxod bilan ko'rsatish + oxirida narx/lead (nisha-playbooklar)
 
 ### Bog'liq lokal fayllar
-- `local/ozbekiston-konteksti.md`
-- `local/wiki/nisha-playbooklar.md`
-- `local/wiki/kontent-formulalari.md`
+- `wiki/ozbekiston-konteksti.md`
+- `wiki/nisha-playbooklar.md`
+- `wiki/kontent-formulalari.md`
 - `wiki/more-better-new.md`

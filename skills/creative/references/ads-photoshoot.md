@@ -39,7 +39,7 @@ endorsements without authorization, or regulated claims from visual implication.
 
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/image-providers.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)

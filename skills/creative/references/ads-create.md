@@ -49,7 +49,7 @@ claims. Human review remains required before production or launch.
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/meta-creative-specs.md`
 - `ads/references/platform-specs.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 - `memory.md`
 
 

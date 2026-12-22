@@ -250,11 +250,11 @@ Then update the CTA to mention that specific thing naturally. The CTA should sti
 - "transkriptdan hikoya posti yoz" · "storytelling post" · "direct response post" · "FB/IG uchun uzun post" · "o'z hikoyamdan post yoz"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. CTA natijasi Telegram'da yopiladi: o'zbek bozorida lead → Telegram DM → bot oqimi email'dan ustun; post CTA'si DM suhbatga olib borsa — keyingi qadam Telegram'da davom etadi (manba: `local\ozbekiston-konteksti.md` §1–2)
-2. Post tili auditoriya segmentiga ko'ra alohida yoziladi: o'zbekcha-lotin (B2C ommaviy), kirill alohida, ruscha Toshkent B2B uchun — tarjima emas, qayta yozish (manba: `local\ozbekiston-konteksti.md` §3)
-3. Hook xalq tilida va nishaga mos o'z so'zlar bilan: 6 hook oilasi ("99% bilmaydi…", xato, tezkor natija, afsus, ijtimoiy isbot, raqam+kuchli so'z); qolip nusxa ko'chirilmaydi (manba: `local\wiki\kontent-formulalari.md` §1; `local\ozbekiston-konteksti.md` §3)
-4. Faqat sotuvchi kontent auditoriyani qochiradi: storytelling ishonch (case/do-posle) va ilhom rubrikalari bilan aralashib yuritiladi (manba: `local\wiki\kontent-formulalari.md` §3)
-5. Instagram CTA'sida "izohda kalit so'z" sxemasi ishlaydi: kalit so'z → DM'da obuna/tekshiruv → material; ManyChat/Chatplace avtomatlashadi (manba: `local\wiki\kontent-formulalari.md` §4)
+1. CTA natijasi Telegram'da yopiladi: o'zbek bozorida lead → Telegram DM → bot oqimi email'dan ustun; post CTA'si DM suhbatga olib borsa — keyingi qadam Telegram'da davom etadi (manba: `wiki/ozbekiston-konteksti.md` §1–2)
+2. Post tili auditoriya segmentiga ko'ra alohida yoziladi: o'zbekcha-lotin (B2C ommaviy), kirill alohida, ruscha Toshkent B2B uchun — tarjima emas, qayta yozish (manba: `wiki/ozbekiston-konteksti.md` §3)
+3. Hook xalq tilida va nishaga mos o'z so'zlar bilan: 6 hook oilasi ("99% bilmaydi…", xato, tezkor natija, afsus, ijtimoiy isbot, raqam+kuchli so'z); qolip nusxa ko'chirilmaydi (manba: `wiki/kontent-formulalari.md` §1; `wiki/ozbekiston-konteksti.md` §3)
+4. Faqat sotuvchi kontent auditoriyani qochiradi: storytelling ishonch (case/do-posle) va ilhom rubrikalari bilan aralashib yuritiladi (manba: `wiki/kontent-formulalari.md` §3)
+5. Instagram CTA'sida "izohda kalit so'z" sxemasi ishlaydi: kalit so'z → DM'da obuna/tekshiruv → material; ManyChat/Chatplace avtomatlashadi (manba: `wiki/kontent-formulalari.md` §4)
 6. Post keltirgan javoblarga tez ishlov: lidga 5 daqiqa ichida javob (kechiksa konversiya ~80% gacha qulaydi), mijozga o'rtacha 8 marta aloqa — post CTA'si va'dasiga javob tezligi shart (manba: `wiki/sotuv-va-retention.md`; `wiki/survey-funnel.md`)
 7. Yozilgan post Meta'da boost/reklama qilinsa — CTA va natija da'volari reklama qoidalariga mos kelishi kerak (manba: `memory.md` §2 qoida 5)
 
@@ -262,7 +262,7 @@ Then update the CTA to mention that specific thing naturally. The CTA should sti
 - Post organik chiqsa ham, keyin boost/ads'ga aylansa — "book a call", natija va'dasi va CTA matnlari Meta policy tekshiruvidan o'tmagan holatda tasdiqlanmaydi (manba: `memory.md` §2 qoida 5)
 
 ### Bog'liq lokal fayllar
-- `local\wiki\kontent-formulalari.md` — hook oilalari, rubrika balansi, lead-magnit sxemasi (repo ildizi)
-- `local\ozbekiston-konteksti.md` — til segmentlari, Telegram voronka ustunligi
+- `wiki/kontent-formulalari.md` — hook oilalari, rubrika balansi, lead-magnit sxemasi (repo ildizi)
+- `wiki/ozbekiston-konteksti.md` — til segmentlari, Telegram voronka ustunligi
 - `wiki/sotuv-va-retention.md` va `wiki/survey-funnel.md` — vault (`wiki`): speed-to-lead, DM ishlovi
 - `memory.md` — Meta policy qoidasi (repo ildizi)

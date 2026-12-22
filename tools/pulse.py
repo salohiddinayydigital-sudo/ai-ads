@@ -454,6 +454,7 @@ def render_markdown(rep: dict) -> str:
 
 
 # ───────────────────────────── CLI ─────────────────────────────
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Tyrion Pulse — kundalik kuzatuv (read-only)")
     sub = ap.add_subparsers(dest="cmd", required=True)

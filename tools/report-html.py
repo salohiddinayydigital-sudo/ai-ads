@@ -24,6 +24,11 @@ import tempfile
 from datetime import date
 from pathlib import Path
 
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import tyrion_core as tcore  # noqa: E402
+
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 LOCALES = ROOT / "locales"
@@ -313,11 +318,11 @@ def render_md(m: dict) -> str:
     return "\n".join(o)
 
 
+@tcore.clean_input_errors
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Mijoz hisoboti (HTML + Markdown)")
     ap.add_argument("--client")
     sys.path.insert(0, str(TOOLS))
-    import tyrion_core as tcore  # workspace-aware default (never the plugin install folder)
     ap.add_argument("--root", default=str(tcore.clients_root()))
     ap.add_argument("--state"); ap.add_argument("--metrics"); ap.add_argument("--ledger"); ap.add_argument("--pulse")
     ap.add_argument("--lang", choices=["uz", "ru", "en"], default=None)

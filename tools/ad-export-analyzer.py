@@ -165,12 +165,7 @@ def map_headers(headers: list[str]) -> tuple[dict[str, str], dict[str, str | Non
 
 
 def _decode_bytes(raw: bytes) -> str:
-    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
-        return raw.decode("utf-16")
-    try:
-        return raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        return raw.decode("cp1251", errors="replace")
+    return tcore.decode_text(raw)
 
 
 def detect_delimiter(header_line: str) -> str:
@@ -545,8 +540,12 @@ def metrics_to_raw_rows(rows: list[dict]) -> list[dict]:
 
 def poisson_cdf(k: int, lam: float) -> float:
     """P(X <= k), X ~ Poisson(lam). Katta lam uchun ham barqaror (log-fazo)."""
-    if lam <= 0:
-        return 1.0
+    if lam <= 0 or k < 0:
+        return 1.0 if lam <= 0 else 0.0
+    if k > 2000 or lam > 2000:  # katta sonlarda yig'indi soatlab aylanardi: Wilson–Hilferty yaqinlashuvi (xato < 0.001)
+        c = 1.0 / (9.0 * (k + 1))
+        z = ((lam / (k + 1)) ** (1.0 / 3.0) - (1.0 - c)) / math.sqrt(c)
+        return 0.5 * math.erfc(z / math.sqrt(2.0))
     total = sum(math.exp(-lam + i * math.log(lam) - math.lgamma(i + 1)) for i in range(int(k) + 1))
     return min(1.0, total)
 
@@ -676,7 +675,7 @@ def _decide(x: dict, target: float | None, breakeven_roas: float, relative: bool
         return "NOT_JUDGED_UPPER_FUNNEL"
     if not target:
         return "NOT_JUDGED_NO_TARGET"
-    if conv == 0:
+    if conv <= 0:  # Google konversiyani qaytarib olganda (retraction) son manfiy ham bo'ladi
         if spend >= target * (KILL_ZERO_X_RELATIVE if relative else KILL_ZERO_X):
             return "KILL_ZERO_CONV"
         return "WATCH_ZERO_CONV" if spend >= target * WATCH_ZERO_X else "KEEP_AND_MONITOR"
@@ -835,10 +834,10 @@ def analyze_export(
         kill_x = KILL_ZERO_X_RELATIVE if relative else KILL_ZERO_X
         kill_at = None
         if target:
-            kill_at = target * (kill_x if conv == 0 else 5.0)
+            kill_at = target * (kill_x if conv <= 0 else 5.0)
         reason, action = (t.format(
             spend=fmt_money(spend, ccy_code), cpa=fmt_money(x["cpa"], ccy_code), target=fmt_money(target, ccy_code), conv=conv,
-            x=(f"{(spend / target if conv == 0 else x['cpa'] / target):.1f}" if target else "—"),
+            x=(f"{(spend / target if conv <= 0 else x['cpa'] / target):.1f}" if target else "—"),
             p=_chance((x.get("evidence") or {}).get("chance_pct")), kill_at=fmt_money(kill_at, ccy_code), need=5,
             tn=names[0], tg=names[1],
             freq=x["frequency"] if x["frequency"] is not None else "—", action=x["conversion_action_type"]) for t in txt[verdict])

@@ -29,7 +29,7 @@ updated: 2026-09-03
 
 ## 2. Kampaniya qurish (agent: `/ads` routing)
 
-- `memory.md` §2 qoida 6: audit → plan → create → launch; `local/meta-playbook-uz.md`
+- `memory.md` §2 qoida 6: audit → plan → create → launch; `wiki/meta-playbook-uz.md`
 - **Parametrlar** → [[meta-ads-sozlamalari]]: Leads · Lead|Schedule · broad 29–64 + radius 25–35 mi · FB+IG Feed · $30–50/adset · oshirish ≤20–30%/kun (learning phase!)
 - **Kreativ** → [[kreativ-sikl]]: statik + narx langari ("Deck replacement starting at…")
 - **Kreativ manbasi** → [[meta-ads-library-tadqiqot]] (raqobatchi research) + [[ad-iteration]] (g'olibdan 2–3 variatsiya)
@@ -43,7 +43,7 @@ updated: 2026-09-03
 
 - Natija → `outputs/YYYY-MM-DD-mavzu.md` (repo qoidasi: chatda qolgan natija = yo'qolgan)
 - Jurnalga statistika + kill/keep/scale qarorlar sababi bilan
-- Vault LOG: `LOG.md` (mybrain) · `local/wiki/log.md` (repo)
+- Mijoz jurnali: `clients/<slug>/journal/`
 - 4 xato rejimi nazorati: [[kontekst-xatolari]] · Hafta oxiri: [[haftalik-audit]]
 
 ---

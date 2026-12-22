@@ -43,7 +43,6 @@ updated: 2026-12-22
 | **video-run** | `python3 tools/video-run.py new --client <m> --topic "<mavzu>" --format 9x16` | Video ishi uchun **ish maydoni** (scaffold): `assets/ renders/ build.py props.json MANIFEST.md qa.md` — standart tuzilma, mavjudini ustiga yozmaydi |
 | | `python3 tools/video-run.py list` · `status <run_id>` · `new --force` | Run'lar ro'yxati · nima bor/nima yetishmayapti · skeletlarni yangilash (eskisi `_archive/`) |
 | **brain-graph** | `python3 tools/brain-graph.py build` | Grafni wikilinklardan quradi (**0 token, lahzali**) — graf eskirmaydi |
-| **gy.cmd** | `tools\gy.cmd query "savol" --budget 1200` | Bilim grafidan javob (munosabat kerak bo'lganda) |
 
 ## Tekshiruv
 

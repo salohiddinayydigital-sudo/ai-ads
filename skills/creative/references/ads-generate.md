@@ -42,7 +42,7 @@ Generated assets require human rights, brand, quality, and policy review.
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/mcp-integration.md`
 - `ads/references/prompt-patterns.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)

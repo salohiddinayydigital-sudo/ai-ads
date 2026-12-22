@@ -5,13 +5,19 @@ Path Traversal Guards, Secret Redaction, and Exponential Backoff HTTP Client (0 
 
 from __future__ import annotations
 
+import csv
+import datetime as dt
+import functools
+import io
 import json
 import math
 import os
 import random
 import re
+import sys
 import tempfile
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,6 +32,25 @@ SECRET_REDACT_RE = re.compile(
 )
 SAFE_SLUG_RE = re.compile(r"[^a-z0-9]+")
 CONTROL_AND_TAG_RE = re.compile(r"[\x00-\x1f\x7f<>\"'`\\]")
+
+
+def clean_input_errors(main):
+    """CLI `main()` o'rami: noto'g'ri tuzilgan JSON/CSV kirishida Python traceback o'rniga bitta tushunarli xato, exit 2.
+
+    `TYRION_DEBUG=1` bo'lsa to'liq traceback chiqadi (asbobning o'z xatosini izlash uchun)."""
+    @functools.wraps(main)
+    def run(argv: list[str] | None = None) -> int:
+        try:
+            return main(argv)
+        except (AttributeError, IndexError, KeyError, OverflowError, TypeError, ValueError) as exc:
+            if os.environ.get("TYRION_DEBUG"):
+                raise
+            at = traceback.extract_tb(exc.__traceback__)[-1]
+            print(redact_secrets(f"✗ Kirish fayli kutilgan tuzilmada emas: {type(exc).__name__}: {exc} ({Path(at.filename).name}:{at.lineno}). "
+                                 "Fayl maydonlarini asbobning `--help` va skill hujjatidagi namuna bilan solishtiring; to'liq xato: TYRION_DEBUG=1."),
+                  file=sys.stderr)
+            return EXIT_VALIDATION
+    return run
 
 
 def redact_secrets(text: str) -> str:
@@ -48,9 +73,10 @@ def safe_float(
     elif isinstance(value, (int, float)):
         res = float(value)
     else:
-        cleaned = str(value).replace("$", "").replace(",", "").replace("%", "").replace(" ", "").strip()
+        cleaned = str(value).replace("$", "").replace("%", "").replace(" ", "").strip()
+        parsed = parse_localized_number(cleaned) if re.fullmatch(r"-?[\d.,]+", cleaned) else None  # "12,5" = 12.5, 125 emas
         try:
-            res = float(cleaned) if cleaned else default
+            res = parsed if parsed is not None else float(cleaned) if cleaned else default
         except ValueError:
             res = default
 
@@ -193,6 +219,51 @@ def parse_localized_number(raw: Any) -> float | None:
     if not math.isfinite(val):
         return None
     return -val if negative else val
+
+
+def decode_text(raw: bytes) -> str:
+    """Excel va CRM eksportlari: UTF-16 (BOM), UTF-8 (BOM bilan ham), aks holda cp1251."""
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16", errors="replace")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1251", errors="replace")
+
+
+def read_csv_dicts(path: Path) -> list[dict[str, str]]:
+    """CSV -> qatorlar: kodlash va ajratuvchi (`,` `;` tab `|`) avtomatik; ustun nomlari kichik harfda, qiymatlar tozalangan."""
+    text = decode_text(Path(path).read_bytes()).lstrip("\r\n")
+    header = text.split("\n", 1)[0]
+    delim = max(",;\t|", key=header.count)
+    return [{str(k).strip().lower(): (v or "").strip() for k, v in r.items() if k and not isinstance(v, list)}
+            for r in csv.DictReader(io.StringIO(text, newline=""), delimiter=delim)]
+
+
+def parse_epoch(value: Any, utc_offset_hours: float = 5.0) -> int:
+    """Vaqt -> Unix soniya: epoch (s yoki ms), ISO 8601 yoki `KK.OO.YYYY [SS:DD[:SS]]`. O'qib bo'lmasa 0.
+
+    Mintaqasiz sana `utc_offset_hours` bo'yicha olinadi (standart: Toshkent, UTC+5)."""
+    s = str(value if value is not None else "").strip()
+    if re.fullmatch(r"\d{9,}(?:\.\d+)?", s):
+        n = float(s)
+        n = n / 1000 if n >= 1e11 else n
+        return int(n) if n < 1e11 else 0
+    parsed = None
+    try:
+        parsed = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    except ValueError:
+        for fmt in ("%d.%m.%Y %H:%M:%S", "%d.%m.%Y %H:%M", "%d.%m.%Y"):
+            try:
+                parsed = dt.datetime.strptime(s, fmt)
+                break
+            except ValueError:
+                continue
+    if parsed is None or not 1990 <= parsed.year <= 2100:
+        return 0
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone(dt.timedelta(hours=utc_offset_hours)))
+    return int(parsed.timestamp())
 
 
 def safe_slug(value: str, fallback: str = "unnamed-project", max_len: int = 48) -> str:

@@ -49,7 +49,7 @@ mutation gates.
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/budget-allocation.md`
 - `ads/references/benchmarks.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)

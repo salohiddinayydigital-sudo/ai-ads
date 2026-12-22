@@ -309,18 +309,18 @@ Don't ask all five at once — lead with #1 and #2, then follow up as needed.
 - "mijozlar bilan suhbat qil" · "ICP/persona kerak" · "mijozlar nima deyishadi" · "so'rovnoma tuz" · "auditoriya tadqiqoti"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. CustDev intervyu me'yori: 15–30 daqiqa, ochiq savollar, "nega" bilan boshlanuvchi savol 5 tadan oshmaydi; 10+ respondent, hammaga **bir xil** savol, insaytlar darhol jadvalga tushadi (manba: `local\wiki\custdev-shablonlar.md` §1)
-2. Kelajak haqida so'ralmaydi — odam reallikda nima qilgani so'raladi; intervyuchi bahslashmaydi/baholamaydi ("Rahmat ayt / Bo'lma / Bahslashma / Baholama") (manba: `local\wiki\custdev-shablonlar.md` §1)
-3. Savolnomada qo'rquv bloki majburiy: tovar mos kelmasligi, kechikish, **firibgarlik** (xizmatda: sifat, qaytarish/da'vo) — onlayn oldindan to'lovga ishonchsizlik bozorning eng katta to'sig'i ekani uchun (manba: `local\wiki\custdev-shablonlar.md` §2; `local\ozbekiston-konteksti.md` §4)
-4. Intervyu/survey tili segmentga mos alohida olib boriladi: Toshkent B2B — ruscha, mintaqa/B2C — o'zbekcha (lotin); tarjima orqali emas (manba: `local\ozbekiston-konteksti.md` §3)
+1. CustDev intervyu me'yori: 15–30 daqiqa, ochiq savollar, "nega" bilan boshlanuvchi savol 5 tadan oshmaydi; 10+ respondent, hammaga **bir xil** savol, insaytlar darhol jadvalga tushadi (manba: `wiki/custdev-shablonlar.md` §1)
+2. Kelajak haqida so'ralmaydi — odam reallikda nima qilgani so'raladi; intervyuchi bahslashmaydi/baholamaydi ("Rahmat ayt / Bo'lma / Bahslashma / Baholama") (manba: `wiki/custdev-shablonlar.md` §1)
+3. Savolnomada qo'rquv bloki majburiy: tovar mos kelmasligi, kechikish, **firibgarlik** (xizmatda: sifat, qaytarish/da'vo) — onlayn oldindan to'lovga ishonchsizlik bozorning eng katta to'sig'i ekani uchun (manba: `wiki/custdev-shablonlar.md` §2; `wiki/ozbekiston-konteksti.md` §4)
+4. Intervyu/survey tili segmentga mos alohida olib boriladi: Toshkent B2B — ruscha, mintaqa/B2C — o'zbekcha (lotin); tarjima orqali emas (manba: `wiki/ozbekiston-konteksti.md` §3)
 5. Kichik namuna statistikasi aldamchi: dastlabki 30 ta uchrashuvgacha o'z konversiya foizini hisoblab bo'lmaydi — tadqiqot xulosalari ham shu chegarada beriladi (manba: `wiki/sotuv-va-retention.md`)
 6. Tadqiqot chiqishi bevosita voronkaga ulanadi: topilmalar asosida 3–4 saralash savoli quriladi (survey funnel) — "Uy egasimisiz?" tipidagi saralash (manba: `wiki/survey-funnel.md`)
-7. Mijozlardan video-sharh so'rash — matnli sharhdan kuchli ishonch dalili; tadqiqot mahsulotlaridan biri sifatida yig'iladi (manba: `local\ozbekiston-konteksti.md` §4)
+7. Mijozlardan video-sharh so'rash — matnli sharhdan kuchli ishonch dalili; tadqiqot mahsulotlaridan biri sifatida yig'iladi (manba: `wiki/ozbekiston-konteksti.md` §4)
 8. Tadqiqot natijasi chatda qolmaydi: xulosa `outputs\` ga fayl bo'lib yoziladi (manba: `memory.md` §2 qoida 2)
 
 ### Bog'liq lokal fayllar
-- `local\wiki\custdev-shablonlar.md` — intervyu checklist, savolnoma tuzilishi (repo ildizi)
-- `local\wiki\brend-pozitsiyalash.md` — topilmalarni pozitsiyalashga ulash
-- `local\ozbekiston-konteksti.md` — til segmentlari va ishonch muammosi
+- `wiki/custdev-shablonlar.md` — intervyu checklist, savolnoma tuzilishi (repo ildizi)
+- `wiki/brend-pozitsiyalash.md` — topilmalarni pozitsiyalashga ulash
+- `wiki/ozbekiston-konteksti.md` — til segmentlari va ishonch muammosi
 - `wiki/survey-funnel.md` va `wiki/sotuv-va-retention.md` — vault (`wiki`): funnel savollari, 30 uchrashuv qoidasi
 - `memory.md` — natija fayli qoidasi (repo ildizi)

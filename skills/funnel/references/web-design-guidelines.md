@@ -68,15 +68,15 @@ If no files specified, ask the user which files to review.
 - "landing UI kodini tekshir" · "sayt/landing audit qil" · "mobil ko'rinishda muammo" · "accessibility tekshir" · "forma/pixel ishlashini tekshir"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. Audit mobil birinchi boshlanadi: trafikning 90%+ telefondan — viewport, forma o'lchami, CTA bosilishi va vertikal kreativ tekshiriladi (manba: `local\ozbekiston-konteksti.md` §7.5)
-2. Ishonch signallari birinchi ekranda: jonli telefon/manzil, real jamoa suratlari, video-sharhlar hero'da 2–3 soniyada ko'rinishi shart (manba: `local\ozbekiston-konteksti.md` §4, §7.4)
-3. Asosiy CTA — Telegramga: "Telegramda yozish" konversiyasi email'dan yuqori; tugma/bot havolasi qulay joyda va ishlaydigan bo'lishi tekshiriladi (manba: `local\ozbekiston-konteksti.md` §1–2; `local\meta-playbook-uz.md` §7)
-4. To'lov bloki tekshiruvi: Payme/Click/Uzum ko'rsatilsa — havolalar haqiqiy; xalqaro karta hamma joyda ishlamaydi, "onlayn to'lov" va'dasi asossiz bo'lmasin (manba: `local\ozbekiston-konteksti.md` §5)
+1. Audit mobil birinchi boshlanadi: trafikning 90%+ telefondan — viewport, forma o'lchami, CTA bosilishi va vertikal kreativ tekshiriladi (manba: `wiki/ozbekiston-konteksti.md` §7.5)
+2. Ishonch signallari birinchi ekranda: jonli telefon/manzil, real jamoa suratlari, video-sharhlar hero'da 2–3 soniyada ko'rinishi shart (manba: `wiki/ozbekiston-konteksti.md` §4, §7.4)
+3. Asosiy CTA — Telegramga: "Telegramda yozish" konversiyasi email'dan yuqori; tugma/bot havolasi qulay joyda va ishlaydigan bo'lishi tekshiriladi (manba: `wiki/ozbekiston-konteksti.md` §1–2; `wiki/meta-playbook-uz.md` §7)
+4. To'lov bloki tekshiruvi: Payme/Click/Uzum ko'rsatilsa — havolalar haqiqiy; xalqaro karta hamma joyda ishlamaydi, "onlayn to'lov" va'dasi asossiz bo'lmasin (manba: `wiki/ozbekiston-konteksti.md` §5)
 5. Forma + tracking: Pixel/CAPI'da Lead va Schedule hodisalari test lead bilan o'lchanganmi; landing jonli va forma yuboryaptimi — preflight ro'yxatidan (manba: `wiki/mijoz-ishga-tushirish.md` §0; `wiki/meta-ads-sozlamalari.md`)
-6. Til gigiyenasi: bitta sahifada o'zbek-lotin/kirill/rus aralashmaydi; matn segmentga mos toza tilda (manba: `local\ozbekiston-konteksti.md` §3)
+6. Til gigiyenasi: bitta sahifada o'zbek-lotin/kirill/rus aralashmaydi; matn segmentga mos toza tilda (manba: `wiki/ozbekiston-konteksti.md` §3)
 
 ### Bog'liq lokal fayllar
-- `local\ozbekiston-konteksti.md` — mobil ulush, ishonch, to'lov (repo ildizi)
-- `local\meta-playbook-uz.md` — metrikalar zanjiri (sahifa muammosini topish)
+- `wiki/ozbekiston-konteksti.md` — mobil ulush, ishonch, to'lov (repo ildizi)
+- `wiki/meta-playbook-uz.md` — metrikalar zanjiri (sahifa muammosini topish)
 - `wiki/meta-ads-sozlamalari.md` va `wiki/mijoz-ishga-tushirish.md` — vault (`wiki`): Pixel hodisalari, preflight checklist
 - `ads\references\meta-audit.md` — landing/reklama audit mezonlari

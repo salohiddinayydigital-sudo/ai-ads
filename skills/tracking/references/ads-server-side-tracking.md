@@ -42,7 +42,7 @@ data. Never retain raw identifiers or credentials in artifacts.
 ### Asosiy manbalar (yuklash tartibida)
 - `ads/references/conversion-tracking.md`
 - `ads/references/compliance.md`
-- `local/ozbekiston-konteksti.md`
+- `wiki/ozbekiston-konteksti.md`
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)

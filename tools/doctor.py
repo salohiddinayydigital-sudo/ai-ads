@@ -62,10 +62,6 @@ SECRET_PATTERNS = [
 
 SECRET_NAME_RE = re.compile(r"(^|/)(\.env|.*\.pem|.*\.key|.*credential.*|.*secret.*)$", re.I)
 
-# `graphify extract` semantik qatlam uchun LLM kalitini talab qiladi (2026-09-16 da aniqlandi)
-LLM_KEY_ENV = ("DEEPSEEK_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY",
-               "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "MOONSHOT_API_KEY")
-
 # Supported runtimes (keep in sync with pyproject.toml and package.json "engines")
 PY_MIN, PY_MAX_EXCL = (3, 10), (3, 14)
 NODE_MIN_MAJOR = 18
@@ -79,11 +75,6 @@ def _parse_node_version(text: str) -> tuple[int, ...] | None:
 
 # operator xotirasi fayli o'zining ixchamlik shartini buzmasin (memory.md: "90 qatordan oshmasin")
 MEMORY_LIMIT = 90
-
-
-def llm_key_present() -> bool:
-    import os
-    return any(os.environ.get(name) for name in LLM_KEY_ENV)
 
 
 class Report:
@@ -434,9 +425,8 @@ def check_graph(report: Report, data: dict) -> None:
     newest = max((p.stat().st_mtime for p in notes if p.is_file()), default=0)
     if newest > graph_time:
         days = (newest - graph_time) / 86400
-        hint = "" if llm_key_present() else " — LLM kaliti yo'q; lokal Ollama bilan: tools\\gy.cmd refresh"
         report.add("Bilim grafi", WARN,
-                   f"eskirgan - qaydlar grafdan {days:.1f} kun yangi (gy.cmd refresh){hint}")
+                   f"eskirgan - qaydlar grafdan {days:.1f} kun yangi (python3 tools/brain-graph.py build)")
     else:
         size_kb = graph.stat().st_size / 1024
         report.add("Bilim grafi", OK, f"yangilangan ({size_kb:.0f} KB)")

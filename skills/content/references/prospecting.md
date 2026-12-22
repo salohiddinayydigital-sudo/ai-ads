@@ -23,10 +23,10 @@ Prospecting motions differ enough that the workflow forks at intake. Pick **one*
 If the user describes a hybrid motion (e.g., "SMBs that are also SaaS"), pick the dominant branch and pull in qualification signals from the other. If the user is early-stage and needs their *first* customers or design partners — evidence of demand over list coverage — use the **Demand-signal** branch.
 
 For the branch-specific deep dives:
-- **SaaS** → see [references/saas-prospecting.md](references/saas-prospecting.md)
-- **B2B** → see [references/b2b-prospecting.md](references/b2b-prospecting.md)
-- **Local SMB** → see [references/local-prospecting.md](references/local-prospecting.md)
-- **Demand-signal** (find your first customers) → see [references/demand-signals.md](references/demand-signals.md)
+- **SaaS** → see [references/saas-prospecting.md](prospecting/references/saas-prospecting.md)
+- **B2B** → see [references/b2b-prospecting.md](prospecting/references/b2b-prospecting.md)
+- **Local SMB** → see [references/local-prospecting.md](prospecting/references/local-prospecting.md)
+- **Demand-signal** (find your first customers) → see [references/demand-signals.md](prospecting/references/demand-signals.md)
 
 ---
 
@@ -64,11 +64,11 @@ Score every candidate against the ICP checklist. Add **evidence** (a source URL 
 - **Medium**: one credible source plus consistent search evidence
 - **Low**: incomplete or ambiguous evidence — flag what remains uncertain
 
-For email contacts (B2B / SaaS branches), **always verify deliverability before adding to the final list** — see Truelist integration in [references/data-sources.md](references/data-sources.md). Don't ship leads with invalid or risky emails.
+For email contacts (B2B / SaaS branches), **always verify deliverability before adding to the final list** — see Truelist integration in [references/data-sources.md](prospecting/references/data-sources.md). Don't ship leads with invalid or risky emails.
 
 ### Phase 4 — Score and prioritize
 
-Apply this rubric for the **SaaS, B2B, and Local SMB** branches. The **Demand-signal** branch scores differently — 0–100 demand-fit, not Hot/Warm/Cold — see [references/demand-signals.md](references/demand-signals.md).
+Apply this rubric for the **SaaS, B2B, and Local SMB** branches. The **Demand-signal** branch scores differently — 0–100 demand-fit, not Hot/Warm/Cold — see [references/demand-signals.md](prospecting/references/demand-signals.md).
 
 | Score | Definition |
 |-------|------------|
@@ -81,7 +81,7 @@ Branch-specific signals refine the scoring — see each reference file. Default 
 
 ### Phase 5 — Output the lead sheet
 
-(SaaS / B2B / Local SMB. The **Demand-signal** branch ships an evidence report instead — see [references/demand-signals.md](references/demand-signals.md).)
+(SaaS / B2B / Local SMB. The **Demand-signal** branch ships an evidence report instead — see [references/demand-signals.md](prospecting/references/demand-signals.md).)
 
 Default to a markdown table in chat. Switch to CSV when the list is >25 rows or the user explicitly asks for a file.
 
@@ -105,7 +105,7 @@ These apply to every branch. **Read first, every engagement.**
 7. **No breached, leaked, or unprovenanced data.** Don't source prospects from breached datasets, scraped-contact marketplaces, or list brokers with no source lineage. Licensed B2B data providers (Apollo, ZoomInfo, Clearbit, Clay) are fine when used within their ToS and with a lawful basis — the ban is on illicit/unprovenanced data, not on legitimate enrichment vendors.
 8. **Never target or infer sensitive traits.** Don't qualify, segment, or personalize on health, financial hardship, political belief, sexuality, religion, or other protected/sensitive attributes — even when a public post reveals them.
 
-For the full compliance reference (GDPR, CAN-SPAM, CASL, LinkedIn ToS, Google Maps ToS, Clay/Apollo/ZoomInfo use restrictions): see [references/compliance.md](references/compliance.md).
+For the full compliance reference (GDPR, CAN-SPAM, CASL, LinkedIn ToS, Google Maps ToS, Clay/Apollo/ZoomInfo use restrictions): see [references/compliance.md](prospecting/references/compliance.md).
 
 ---
 
@@ -125,7 +125,7 @@ If missing, ask once, then infer reasonable defaults and continue:
 
 ## Tool Selection Quick Picks
 
-Full breakdown in [references/data-sources.md](references/data-sources.md). Quick picks:
+Full breakdown in [references/data-sources.md](prospecting/references/data-sources.md). Quick picks:
 
 | If the user has access to... | Use it for |
 |------------------------------|------------|
@@ -227,22 +227,22 @@ score,business,category,area,distance_km,website_status,website_url,social_urls,
 
 ## Tool Integrations
 
-For implementation, see the [tools registry](../../tools/REGISTRY.md). Key prospecting tools:
+Key prospecting tools:
 
 | Tool | Best For | MCP | Guide |
 |------|----------|:---:|-------|
-| **Apollo** | B2B / SaaS firmographic + contact discovery | - | [apollo.md](../../tools/integrations/apollo.md) |
-| **Clay** | Multi-source enrichment + waterfall | ✓ | [clay.md](../../tools/integrations/clay.md) |
-| **Clearbit** | Email-to-company enrichment | - | [clearbit.md](../../tools/integrations/clearbit.md) |
-| **ZoomInfo** | Enterprise B2B contact + intent | ✓ | [zoominfo.md](../../tools/integrations/zoominfo.md) |
-| **Hunter** | Email pattern + verification | - | [hunter.md](../../tools/integrations/hunter.md) |
-| **Snov** | Email finder + verifier | - | [snov.md](../../tools/integrations/snov.md) |
-| **Truelist** | Email deliverability validation | - | [truelist.md](../../tools/integrations/truelist.md) |
-| **Outreach** | Sales engagement (post-list) | ✓ | [outreach.md](../../tools/integrations/outreach.md) |
-| **RB2B** | Visitor identification (warm intent) | - | [rb2b.md](../../tools/integrations/rb2b.md) |
-| **GitHub** | Stargazers/forks/watchers as developer-intent signal | - | [github.md](../../tools/integrations/github.md) |
-| **Firecrawl** | Single-target site extraction (prospect's own website) | ✓ | [firecrawl.md](../../tools/integrations/firecrawl.md) |
-| **Browserbase** | Real-browser site research when rendering or interaction needed | ✓ | [browserbase.md](../../tools/integrations/browserbase.md) |
+| **Apollo** | B2B / SaaS firmographic + contact discovery | - | — |
+| **Clay** | Multi-source enrichment + waterfall | ✓ | — |
+| **Clearbit** | Email-to-company enrichment | - | — |
+| **ZoomInfo** | Enterprise B2B contact + intent | ✓ | — |
+| **Hunter** | Email pattern + verification | - | — |
+| **Snov** | Email finder + verifier | - | — |
+| **Truelist** | Email deliverability validation | - | — |
+| **Outreach** | Sales engagement (post-list) | ✓ | — |
+| **RB2B** | Visitor identification (warm intent) | - | — |
+| **GitHub** | Stargazers/forks/watchers as developer-intent signal | - | — |
+| **Firecrawl** | Single-target site extraction (prospect's own website) | ✓ | — |
+| **Browserbase** | Real-browser site research when rendering or interaction needed | ✓ | — |
 
 ---
 
@@ -266,19 +266,19 @@ For implementation, see the [tools registry](../../tools/REGISTRY.md). Key prosp
 - "mijoz top" · "prospekt ro'yxat qur" · "kimga yozamiz" · "ICP bo'yicha ro'yxat" · "lokal bizneslarni top"
 
 ### UZ amaliyot qoidalari (manbalardan)
-1. Kanal tanlash: LinkedIn juda tor — faqat xalqaro/IT B2B uchun; mahalliy biznesda Telegram birlamchi kommunikatsiya kanali (manba: `local\ozbekiston-konteksti.md` §1)
-2. Aloqa tili segmentga qarab alohida: Toshkent B2B/korporativ — ruscha; mintaqa/B2C — o'zbekcha (lotin); kirill auditoriya alohida yuritiladi (manba: `local\ozbekiston-konteksti.md` §3)
-3. B2B xizmat (agentlik/konsalting/IT/marketing): sovuq ro'yxatdan oldin kontent orqali ishlash; eng kuchli vosita — real mijoz, real natija, raqamli case study (manba: `local\wiki\b2b-xizmatlar-strategiyasi.md`)
-4. Lokal nishalarda ishlaydigan kirish offerlari: bepul diagnostika (avtoservis MOF), bepul audit (lead magnet), free trial/diagnostika/scholarship (xususiy maktab — 6 parallel kanal) — ro'yxat va taklif shu naqshda quriladi (manba: `local\wiki\nisha-playbooklar.md` §3,5; `local\wiki\b2b-xizmatlar-strategiyasi.md`)
-5. Outreach vaqtini bozor mavsumlariga moslash: dekabr — eng katta savdo oyi, 1-sentabr — ta'lim/kiyim, Navro'z (21-mart) — kuchli oyna; kampaniya/outreach shu oynalardan oldin tayyorlanadi (manba: `local\ozbekiston-konteksti.md` §6)
+1. Kanal tanlash: LinkedIn juda tor — faqat xalqaro/IT B2B uchun; mahalliy biznesda Telegram birlamchi kommunikatsiya kanali (manba: `wiki/ozbekiston-konteksti.md` §1)
+2. Aloqa tili segmentga qarab alohida: Toshkent B2B/korporativ — ruscha; mintaqa/B2C — o'zbekcha (lotin); kirill auditoriya alohida yuritiladi (manba: `wiki/ozbekiston-konteksti.md` §3)
+3. B2B xizmat (agentlik/konsalting/IT/marketing): sovuq ro'yxatdan oldin kontent orqali ishlash; eng kuchli vosita — real mijoz, real natija, raqamli case study (manba: `wiki/b2b-xizmatlar-strategiyasi.md`)
+4. Lokal nishalarda ishlaydigan kirish offerlari: bepul diagnostika (avtoservis MOF), bepul audit (lead magnet), free trial/diagnostika/scholarship (xususiy maktab — 6 parallel kanal) — ro'yxat va taklif shu naqshda quriladi (manba: `wiki/nisha-playbooklar.md` §3,5; `wiki/b2b-xizmatlar-strategiyasi.md`)
+5. Outreach vaqtini bozor mavsumlariga moslash: dekabr — eng katta savdo oyi, 1-sentabr — ta'lim/kiyim, Navro'z (21-mart) — kuchli oyna; kampaniya/outreach shu oynalardan oldin tayyorlanadi (manba: `wiki/ozbekiston-konteksti.md` §6)
 6. Ro'yxat tuzilgach taslim bo'lmaslik: lid→mijoz o'rtacha **8 marta aloqa** talab qiladi — bitta urinish bilan to'xtamaslik; har urinishga tez javob (5 daqiqa qoidasi) (manba: `wiki/sotuv-va-retention.md`)
 7. O'z statistikasini muddatidan oldin baholamaslik: dastlabki 30 ta uchrashuvdan oldin konversiya me'yori hisoblanmaydi (manba: `wiki/sotuv-va-retention.md`)
-8. ICP mezonlari custdev asosida tasdiqlanadi: 10+ respondent, bir xil savol, "nega" savollari ≤5; qo'rquv bloki (firibgarlik, sifat, qaytarish) so'raladi (manba: `local\wiki\custdev-shablonlar.md` §1–2)
+8. ICP mezonlari custdev asosida tasdiqlanadi: 10+ respondent, bir xil savol, "nega" savollari ≤5; qo'rquv bloki (firibgarlik, sifat, qaytarish) so'raladi (manba: `wiki/custdev-shablonlar.md` §1–2)
 
 ### Bog'liq lokal fayllar
-- `local\ozbekiston-konteksti.md` — kanal ustuvorligi, til segmentlari, mavsumiylik (repo ildizi)
-- `local\wiki\b2b-xizmatlar-strategiyasi.md` — case study + bepul audit strategiyasi (repo ildizi)
-- `local\wiki\nisha-playbooklar.md` — nisha bo'yicha ishlagan voronkalar
-- `local\wiki\custdev-shablonlar.md` — ICP tasdiqlash intervyulari
+- `wiki/ozbekiston-konteksti.md` — kanal ustuvorligi, til segmentlari, mavsumiylik (repo ildizi)
+- `wiki/b2b-xizmatlar-strategiyasi.md` — case study + bepul audit strategiyasi (repo ildizi)
+- `wiki/nisha-playbooklar.md` — nisha bo'yicha ishlagan voronkalar
+- `wiki/custdev-shablonlar.md` — ICP tasdiqlash intervyulari
 - `wiki/sotuv-va-retention.md` — 8 aloqa, 30 uchrashuv qoidasi (vault: `wiki`)
 - `memory.md` — operator profili va bozor eslatmasi (repo ildizi)

@@ -9,7 +9,7 @@ updated: 2026-09-03
 
 # 🏷 BREND VA POZITSIYALASH
 
-> 📖 **O'qish:** mijozning brend/pozitsiyalash ishi, brand awareness kampaniyasi, offerdan oldin "kim u?" savolida. Xom matn: `local/raw/kanal-bilim/06`, `07`.
+> 📖 **O'qish:** mijozning brend/pozitsiyalash ishi, brand awareness kampaniyasi, offerdan oldin "kim u?" savolida. Manba: `local/raw/kanal-bilim/06`, `07` (xom matn repoga kiritilmagan).
 
 ## 1. BREND vs MARKETING
 

@@ -6,7 +6,7 @@ source: mybrain spec (2026-09-03)
 updated: 2026-09-16
 ---
 
-# 🗂 MYBRAIN — MUNDARIJA (MOC)
+# 🗂 TYRION — MUNDARIJA (MOC)
 
 > **O'qish:** bilim izlashda yoki yangi qayd yozishdan oldin (takror bormi?). Boot'da to'liq wiki o'qilmaydi — [[CLAUDE.md|router]] + [[AGENTS.md|shartnoma]] + shu fayl kifoya.
 > **Qoida:** yangi wiki qayd → shu jadvalga havola qo'shish **majburiy**. Havolasiz fayl = yo'qolgan fayl.
@@ -16,22 +16,18 @@ updated: 2026-09-16
 | Joy | Nima | Holat |
 |-----|------|-------|
 | `wiki/` | Atomik, wikilink bog'langan bilim qaydlari (101) | faol |
-| `raw/` | Xom manbalar (verbatim arxiv) | faqat o'qish |
-| `vedio bilimlar/` | Video transkriptlar — xom manba: `vedio bilimlar/youtubedagilar/` (16 fayl, ingest manbasi) | faqat o'qish |
 | `AGENTS.md` | **Kanonik agent shartnomasi** — qatlamlar, agentlar, ish tartibi | boot |
 | `CLAUDE.md` | Router — yo'l xaritasi (avtomatik yuklanadi) | <=300 qator |
 | `README.md` | Tyrion nima, tez boshlash, papkalar xaritasi | kirish |
-| `rules/` | Doim amal qiladigan qoidalar (7 qoida + indeks) | kanonik |
-| `commands/` | Tez buyruqlar (`/savol`, `/audit`, `/kreativ`, `/hisobot`, `/bot`, `/doctor`) | kanonik |
+| `rules/` | Doim amal qiladigan qoidalar (8 qoida + indeks) | kanonik |
+| `commands/` | Tez buyruqlar (`/savol`, `/audit`, `/kreativ`, `/hisobot`, `/tekshir`, `/doctor`) | kanonik |
 | `hooks/` | Deterministik nazorat (brief · ingest · DoD) | faol |
 | `manifests/` | `catalog.json` — hamma narsaning reestri | **generatsiya** |
 | `tests/` | Asboblar testlari (stdlib `unittest`) | faol |
 | `LOG.md` | Har bir o'zgarish tarixi | tepaga qo'shiladi |
 | `templates/` | Fayl andozalari (`wiki-qayd.md`) | yangi qayd yozishda |
 | `audits/` | Haftalik audit hisobotlari (`report-YYYY-MM-DD.md`) | hafta oxirida |
-| `archive/` | Arxivlangan material — hech narsa o'chirilmaydi | kerak bo'lganda |
-| `graphify-out/` | Bilim grafi (`graph.json`, `GRAPH_REPORT.md`) — generatsiya | `tools/gy.cmd` orqali |
-| `claude-ads-main/` | Ijro dvigateli: 35 charter, 33 + 21 skill (`.agents/skills/` — `video`, `video`), playbooklar, `local/` (UZ), `outputs/` | alohida yuritiladi |
+| `graphify-out/` | Bilim grafi (`graph.json`, `GRAPH_REPORT.md`) — generatsiya | `tools/brain-graph.py build` orqali |
 
 ### ⭐ Asosiy yo'nalishlar (2026-09-20 — ustuvor uch)
 | Qayd | Nima haqida |
@@ -177,9 +173,9 @@ updated: 2026-09-16
 | 30 | O'zbekiston konteksti | [[30-ozbekiston-konteksti]] |
 | 40 | Xavfsizlik va hisob (read-only, draft+tasdiq) | [[40-xavfsizlik-va-hisob]] |
 | 50 | Topshirish darvozasi (DoD) | [[50-topshirish-dod]] |
-| **Buyruqlar** | `/savol` `/audit` `/kreativ` `/hisobot` `/bot` `/doctor` | `commands/` |
+| **Buyruqlar** | `/savol` `/audit` `/kreativ` `/hisobot` `/tekshir` `/doctor` | `commands/` |
 | **Hook'lar** | Sessiya holati · ingest nazorati · topshirish darvozasi | [[hooks/README]] |
-| **Asboblar** | doctor · catalog · skill-search · gy.cmd · vault-audit · tyrion-mcp-server | [[tools/README]] |
+| **Asboblar** | doctor · catalog · skill-search · brain-graph · vault-audit · tyrion-mcp-server | [[tools/README]] |
 | **Skill router** | Agent ishni boshlashdan oldin skill talash so'rovi; skill ↔ agent ikki tomonlama ulanish | [[skill-router]] |
 
 ## Vault tizimi (arxitektura + AIOS audit)
@@ -193,20 +189,20 @@ updated: 2026-09-16
 
 ## Xom manbalar arxivi (raw/)
 
+> Quyidagi va qaydlardagi `raw/…`, `vedio bilimlar/…`, `local/raw/…` — **manba nomi**: xom matnlar muallif arxivida, repoga kiritilmagan. Ochishga urinmang, qaydning o'zi yetarli.
+
 - `raw/2026-09-03-token-gigiyena-va-meta-mashinasi.md` — token gigiyena + sub-agentlar + Meta mashinasi + DoD (verbatim)
 - `raw/2026-09-03-mybrain-vault-spec.md` — vault qayta tuzish speki (verbatim)
 - `raw/2026-09-03-aios-xatoliklar-va-audit.md` — 4 xato sababi + kontekst ajratish + haftalik audit (verbatim)
 - `raw/2026-09-03-meta-qoidalar-va-protokol.md` — Media buying, Sales & Retention, caching, Karpathy, MCP, protokol (verbatim)
 - `raw/2026-09-03-meta-ads-library-workflow.md` — Meta Ads Library workflow (Sam Piliero brief'i + tahlil)
 - `raw/2026-09-16-ecc-naqshlar-tahlili.md` — ECC (affaan-m/ECC v2.2.1) → Tyrion: ko'chiriladigan naqshlar tahlili, 396 qator ([[agent-os-qatlami]] manbasi)
-- Qoidalar: `raw/README.md`
 
 ## Hujjatlar
 
 - [[AGENTS.md|Agent shartnomasi]] — kanonik: qatlamlar, agentlar, ish tartibi · [[README.md|Kirish]] — Tyrion nima, tez boshlash
 - [[CLAUDE.md|Router]] — bosh yo'naltiruvchi · [[LOG.md|Harakatlar tarixi]] — nima qilindi, qachon
-- Arxiv: [[archive/README|archive/]] — code skill'lar va eski charter nusxalari (hech narsa o'chirilmaydi)
-- Qo'shni tizim: `claude-ads-main/local/wiki/index` (repo ichki wiki) · `claude-ads-main/local/meta-playbook-uz` (Meta $1k playbook)
+- Meta $1k playbook: [[meta-playbook-uz]]
 
 ## Bilim qo'shish qoidasi (ingest protokoli)
 

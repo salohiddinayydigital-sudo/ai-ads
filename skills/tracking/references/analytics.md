@@ -59,7 +59,7 @@ Event Name | Category | Properties | Trigger | Notes
 | System Events | Signup completed, purchase, subscription changed |
 | Custom Conversions | Goal completions, funnel stages |
 
-**For comprehensive event lists**: See [references/event-library.md](references/event-library.md)
+**For comprehensive event lists**: See [references/event-library.md](analytics/references/event-library.md)
 
 ---
 
@@ -104,7 +104,7 @@ checkout_payment_completed
 | purchase_completed | plan, value |
 | subscription_cancelled | reason |
 
-**For full event library by business type**: See [references/event-library.md](references/event-library.md)
+**For full event library by business type**: See [references/event-library.md](analytics/references/event-library.md)
 
 ---
 
@@ -146,7 +146,7 @@ gtag('event', 'signup_completed', {
 });
 ```
 
-**For detailed GA4 implementation**: See [references/ga4-implementation.md](references/ga4-implementation.md)
+**For detailed GA4 implementation**: See [references/ga4-implementation.md](analytics/references/ga4-implementation.md)
 
 ---
 
@@ -170,7 +170,7 @@ dataLayer.push({
 });
 ```
 
-**For detailed GTM implementation**: See [references/gtm-implementation.md](references/gtm-implementation.md)
+**For detailed GTM implementation**: See [references/gtm-implementation.md](analytics/references/gtm-implementation.md)
 
 ---
 
@@ -284,15 +284,15 @@ dataLayer.push({
 
 ## Tool Integrations
 
-For implementation, see the [tools registry](../../tools/REGISTRY.md). Key analytics tools:
+Key analytics tools:
 
 | Tool | Best For | MCP | Guide |
 |------|----------|:---:|-------|
-| **GA4** | Web analytics, Google ecosystem | ✓ | [ga4.md](../../tools/integrations/ga4.md) |
-| **Mixpanel** | Product analytics, event tracking | - | [mixpanel.md](../../tools/integrations/mixpanel.md) |
-| **Amplitude** | Product analytics, cohort analysis | - | [amplitude.md](../../tools/integrations/amplitude.md) |
-| **PostHog** | Open-source analytics, session replay | - | [posthog.md](../../tools/integrations/posthog.md) |
-| **Segment** | Customer data platform, routing | - | [segment.md](../../tools/integrations/segment.md) |
+| **GA4** | Web analytics, Google ecosystem | ✓ | — |
+| **Mixpanel** | Product analytics, event tracking | - | — |
+| **Amplitude** | Product analytics, cohort analysis | - | — |
+| **PostHog** | Open-source analytics, session replay | - | — |
+| **Segment** | Customer data platform, routing | - | — |
 
 ---
 
@@ -325,7 +325,7 @@ For implementation, see the [tools registry](../../tools/REGISTRY.md). Key analy
 - Lead sifati kuzatiladi: lid tushgach 5 daqiqa ichida aloqa (kechiksa konversiya ~80% qulaydi), to'liq mijozga o'rtacha 8 aloqa; 65–70% e'tiborsizlikdan ketadi (sotuv-va-retention)
 
 ### Bog'liq lokal fayllar
-- `local/ozbekiston-konteksti.md`
-- `local/meta-playbook-uz.md`
-- `local/wiki/metrikalar-formulalari.md`
+- `wiki/ozbekiston-konteksti.md`
+- `wiki/meta-playbook-uz.md`
+- `wiki/metrikalar-formulalari.md`
 - `wiki/sotuv-va-retention.md`
