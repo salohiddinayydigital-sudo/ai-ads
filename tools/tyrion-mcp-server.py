@@ -43,6 +43,9 @@ RUN_BLOCKED_SUBCOMMANDS = {"tyrion": frozenset({"export", "eval", "mcp"})}
 RUN_MAX_ARGS = 64
 RUN_MAX_ARG_CHARS = 4000
 RUN_MAX_OUTPUT_CHARS = 60_000
+# Claude Code bitta MCP javobiga ~25 000 token beradi; undan kattasi faylga tushib qoladi. Router javobi shu chegarada qoladi.
+ROUTER_MAX_CHARS = 60_000
+CONTEXT_LADDER = ("full", "progressive", "compact", "manifest")
 _ABS_PATH_RE = re.compile(r"^(?:[A-Za-z]:|[\\/])")
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
@@ -56,7 +59,7 @@ MCP_TOOLS = [
                 "query": {"type": "string"},
                 "agent_hint": {"type": "string", "default": ""},
                 "load": {"type": "boolean", "default": True},
-                "context_mode": {"type": "string", "default": "full"},
+                "context_mode": {"type": "string", "enum": ["manifest", "compact", "progressive", "full"], "default": "progressive", "description": "manifest: file paths only; progressive: core instructions; full: whole files. Steps down automatically when the reply would not fit in one tool result."},
                 "max_context_bytes": {"type": "integer", "default": 180000},
                 "execute": {"type": "boolean", "default": False},
                 "harness": {"type": "string", "default": ""},
@@ -321,7 +324,31 @@ def run_cli_tool(tool: str, args: Any, timeout_sec: Any = 120) -> dict[str, Any]
     return out
 
 
+def _fit_router_reply(build: Any, mode: str) -> dict[str, Any]:
+    """So'ralgan rejimdan boshlab, javob bitta natijaga sig'adigan birinchi rejimni qaytaradi va pasaytirilganini aytadi."""
+    reply: dict[str, Any] = {}
+    for step in CONTEXT_LADDER[CONTEXT_LADDER.index(mode):]:
+        reply = build(step)
+        if step != mode:
+            reply["reply_size_note"] = (f"'{mode}' rejimi bitta javobga sig'madi, '{step}' yuborildi. "
+                                        "To'liq matn kerak bo'lsa, ko'rsatilgan fayllarni Read bilan o'qing.")
+        if len(json.dumps(reply, ensure_ascii=False, indent=2)) <= ROUTER_MAX_CHARS:
+            break
+    return reply
+
+
 def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
+    try:
+        return _dispatch_tool(name, args)
+    except KeyError as exc:
+        schema = next((t["inputSchema"] for t in MCP_TOOLS if t["name"] == name), {})
+        missing = [k for k in schema.get("required", []) if k not in args]
+        if not missing:
+            raise
+        raise ValueError(f"{name}: majburiy maydon berilmadi: {', '.join(missing)}") from exc
+
+
+def _dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(args, dict):
         raise ValueError("Tool arguments must be a JSON object")
 
@@ -334,36 +361,26 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         if not q:
             raise ValueError("'query' bo'sh bo'lishi mumkin emas")
         max_b = tcore.safe_int(args.get("max_context_bytes", 180000), default=180000, min_val=1024, max_val=2_000_000, field_name="max_context_bytes")
+        cmode = str(args.get("context_mode") or "progressive").strip().lower()
+        if cmode not in CONTEXT_LADDER:
+            cmode = "progressive"
+        hint, reroute_q, load = str(args.get("agent_hint", "")), str(args.get("reroute_with", "")).strip(), bool(args.get("load", True))
+        # mutation_approved=False: MCP orqali tasdiq berilmaydi; haqiqiy darvoza — PreToolUse spend hook + change-packet
         if bool(args.get("execute", False)):
-            return ss.absolutize_paths(ss.execute_task(
-                query=q,
-                agent_hint=str(args.get("agent_hint", "")),
-                reroute_with=str(args.get("reroute_with", "")).strip(),
-                mutation_approved=False,  # MCP orqali tasdiq berilmaydi: haqiqiy darvoza — PreToolUse spend hook + change-packet
-                harness_override=str(args.get("harness", "")),
-                max_context_bytes=max_b,
-            ))
-        cmode = str(args.get("context_mode", "full")).strip().lower()
-        if cmode not in ("compact", "progressive", "full", "manifest"):
-            cmode = "full"
-        plan = ss.route_task(
-            query=q,
-            agent_hint=str(args.get("agent_hint", "")),
-            load=bool(args.get("load", True)) and (cmode != "manifest"),
-            context_mode=cmode,
-            max_context_bytes=max_b,
-            mutation_approved=False,  # MCP orqali tasdiq berilmaydi: haqiqiy darvoza — PreToolUse spend hook + change-packet
-            caller=("specialist" if str(args.get("caller", "")).strip().lower() == "specialist" else "user"),
-        )
-        reroute_q = str(args.get("reroute_with", "")).strip()
-        if reroute_q:
-            plan = ss.reroute_task(
-                current_plan=plan,
-                emergent_requirement=reroute_q,
-                load=bool(args.get("load", True)) and (cmode == "full"),
-                max_context_bytes=max_b,
-            )
-        return ss.absolutize_paths(plan)  # plagin rejimi: absolyut yo'llar
+            def build(mode: str) -> dict:
+                rep = ss.execute_task(query=q, agent_hint=hint, reroute_with=reroute_q, mutation_approved=False,
+                                      harness_override=str(args.get("harness", "")), max_context_bytes=max_b, context_mode=mode)
+                return {**rep, "route_plan": ss.slim_context(rep["route_plan"])}
+        else:
+            caller = "specialist" if str(args.get("caller", "")).strip().lower() == "specialist" else "user"
+
+            def build(mode: str) -> dict:
+                plan = ss.route_task(query=q, agent_hint=hint, load=load and mode != "manifest", context_mode=mode,
+                                     max_context_bytes=max_b, mutation_approved=False, caller=caller)
+                if reroute_q:
+                    plan = ss.reroute_task(current_plan=plan, emergent_requirement=reroute_q, load=load and mode != "manifest", max_context_bytes=max_b)
+                return ss.slim_context(plan)
+        return _fit_router_reply(lambda mode: ss.absolutize_paths(build(mode)), cmode)  # plagin rejimi: absolyut yo'llar
     if name == "tyrion_meta_detailed_targeting":
         mte = importlib.import_module("meta-targeting-engine")
         raw_queries = args.get("queries")
@@ -639,7 +656,7 @@ def process_raw_line(raw_line: str) -> dict[str, Any] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v10.1.0 Native STDIO MCP Server")
+    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v10.1.1 Native STDIO MCP Server")
     parser.add_argument("--list-tools", action="store_true", help="Mavjud MCP tool'lar ro'yxatini JSON formatda chiqarish")
     args = parser.parse_args(argv)
     if args.list_tools:

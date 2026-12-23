@@ -4,7 +4,7 @@
 
 # Tyrion v10.1 — AI yordamchingiz ichidagi reklama jamoasi
 
-[![Version](https://img.shields.io/badge/version-10.1.0-7C3AED.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-10.1.1-7C3AED.svg)](./CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
 <!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=39 -->

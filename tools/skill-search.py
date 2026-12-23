@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import copy
 import hashlib
 import importlib
 import io
@@ -70,6 +71,7 @@ NAIVE_FULL_VAULT_BYTES = 1_120_000
 
 ORCHESTRATOR_SKILLS = {"tyrion"}
 WORKFLOW_PROGRESSIVE_BUDGET = 36_000  # workflow rejasi: primary + 2 mutaxassis charteri va ularning skilllari
+PRIMARY_SKILL_BYTES = 10_500
 PROGRESSIVE_SINGLE_STEP_BUDGET = 15_000  # <= 15 KB budget for simple queries (Progressive Disclosure)
 
 
@@ -1513,7 +1515,8 @@ def route_task(
         selected_skill_objs = [skills_by_name[s] for s in (required_skills + supporting_skills) if s in skills_by_name]
         references_to_load = _select_relevant_references(selected_skill_objs, norm_q, concept_refs)
 
-        tools_to_use = list(concept_tools)
+        tools_to_use = [f"tools/{t}.py" for t in AGENT_TOOLS.get(primary_agent, ())]
+        tools_to_use += [t for t in concept_tools if t not in tools_to_use]
         all_sel_skills = set(required_skills + supporting_skills)
         if "audience" in all_sel_skills or primary_agent == "audience-architect":
             for t in ("tools/meta-targeting-engine.py", "tools/meta-audience.py"):
@@ -1742,7 +1745,10 @@ def route_task(
                 load_errors.append(err)
                 continue
             if rec:
-                s_text = _progressive_slice(rec["content"], 1300) if effective_mode == "compact" else (_progressive_slice(rec["content"], 3600) if effective_mode == "progressive" else rec["content"])
+                # Asosiy skill yarmida kesilmasin: qolganlari qisqartiriladi, u to'liq keladi
+                primary_skill = bool(required_skills) and sk_name == required_skills[0]
+                s_text = _progressive_slice(rec["content"], 1300) if effective_mode == "compact" else (
+                    _progressive_slice(rec["content"], PRIMARY_SKILL_BYTES if primary_skill else 3600) if effective_mode == "progressive" else rec["content"])
                 s_bytes = len(s_text.encode("utf-8"))
                 used_context_bytes += s_bytes
                 entry = {
@@ -1760,7 +1766,7 @@ def route_task(
                     "disclosure_mode": effective_mode,
                     "output_contract": sk_obj.get("output_contract", ""),
                     "content": s_text,
-                    "body_markdown": _progressive_slice(rec["body_markdown"], 1100) if effective_mode == "compact" else (_progressive_slice(rec["body_markdown"], 3200) if effective_mode == "progressive" else rec["body_markdown"]),
+                    "body_markdown": _progressive_slice(rec["body_markdown"], 1100) if effective_mode == "compact" else (_progressive_slice(rec["body_markdown"], PRIMARY_SKILL_BYTES if primary_skill else 3200) if effective_mode == "progressive" else rec["body_markdown"]),
                     "instructions_excerpt": rec["excerpt"],
                 }
                 loaded_skill_files.append(entry)
@@ -2134,108 +2140,70 @@ def reroute_task(
 # End-to-End Autonomous Execution Engine (`execute_task`)
 # --------------------------------------------------------------------------- #
 
-def _run_deterministic_tools_for_plan(plan: dict[str, Any]) -> list[dict[str, Any]]:
-    """Tanlangan deterministik Python dvigatellarini (read-only) amalda ishga tushirib, haqiqiy natijalarni yig'adi."""
-    outputs: list[dict[str, Any]] = []
-    niche = plan["intent_analysis"]["niche"]
-    if niche == "general":
-        niche = "ecom"
-    query = plan["query"]
+# Mutaxassisning asosiy ish asbobi (tools/<nom>.py). Kontseptsiya va skill bo'yicha topilganlari bunga qo'shiladi.
+AGENT_TOOLS = {
+    "ad-spy-analyst": ("adlib-mine",),
+    "audience-architect": ("meta-targeting-engine", "meta-audience"),
+    "budget-analyst": ("calculator", "spend-guard"),
+    "campaign-launcher": ("meta-audience", "calculator", "landing-audit"),
+    "client-comms-lead": ("report-html",),
+    "client-onboarder": ("client-workspace", "landing-audit"),
+    "content-planner": ("creative-matrix",),
+    "creative-strategist": ("creative-matrix", "creative-analytics"),
+    "daily-optimizer": ("ad-export-analyzer", "normalize", "pulse"),
+    "data-analyst": ("ad-export-analyzer", "normalize", "report-html"),
+    "funnel-cro-doctor": ("landing-audit",),
+    "influencer-planner": ("calculator",),
+    "platform-auditor": ("quick-audit", "ad-export-analyzer"),
+    "release-verifier": ("doctor", "tyrion-shield"),
+    "sales-closer": ("call-insights",),
+    "search-query-analyst": ("search-ads",),
+    "tracking-specialist": ("capi-utm-builder", "crm-bridge", "landing-audit"),
+    "video-producer": ("creative-matrix", "video-run"),
+}
 
+# Asbob ishlashi uchun foydalanuvchi berishi kerak bo'lgan ma'lumot. Berilmagan qiymat o'rniga namunaviy son bilan hisoblab bo'lmaydi.
+TOOL_NEEDS = {
+    "ad-export-analyzer": "reklama hisobi eksporti (CSV)",
+    "adlib-mine": "Ad Library'dan yig'ilgan reklamalar ro'yxati (JSON yoki CSV)",
+    "calculator": "narx va tannarx (yoki savolga mos boshqa sonlar)",
+    "call-insights": "qo'ng'iroqlar matni (transkript)",
+    "capi-utm-builder": "sayt havolasi yoki haqiqiy hodisa ma'lumoti",
+    "client-workspace": "mijoz nomi",
+    "creative-analytics": "kreativlar bo'yicha metrics.v1.json",
+    "creative-matrix": "mahsulot nomi",
+    "crm-bridge": "CRM eksporti va bosqichlar xaritasi",
+    "experiments": "ikki variantning kliklari va konversiyalari",
+    "landing-audit": "sahifa havolasi",
+    "meta-audience": "nisha va kunlik byudjet",
+    "meta-insights-sync": "Meta tokeni va hisob ID si",
+    "meta-targeting-engine": "mahsulot nomi va META_ACCESS_TOKEN",
+    "normalize": "reklama hisobi eksporti yoki MCP javobi",
+    "pulse": "mijozning kunlik ma'lumoti (`normalize` chiqargan metrics.v1.json)",
+    "quick-audit": "eksport fayllar yoki sayt havolasi",
+    "report-html": "mijozning metrics.v1.json fayli",
+    "search-ads": "qidiruv so'rovlari hisoboti (CSV)",
+    "spend-guard": "joriy va yangi byudjet, kunlik limit, valyuta",
+    "video-run": "video ishining nomi",
+}
+
+
+def _run_deterministic_tools_for_plan(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    """So'rovning o'zi yetadigan asbobni (bilim qidiruvi) ishga tushiradi; qolganlari uchun aynan nima kerakligini aytadi."""
+    outputs: list[dict[str, Any]] = []
+    query = plan["query"]
     for tool_rel in plan.get("tools_to_use", []):
-        try:
-            if tool_rel in ("tools/meta-audience.py", "tools/meta-audience.py market-intel"):
-                ma = importlib.import_module("meta-audience")
-                req_sk = set(plan.get("required_skills", []) + plan.get("supporting_skills", []))
-                if tool_rel == "tools/meta-audience.py market-intel" or bool(req_sk & {"competitors", "offers", "strategy"}):
-                    intel = ma.analyze_audience_competitors_and_offers(product=query[:60] or "Offer", niche=niche)
-                    outputs.append({
-                        "tool": "tools/meta-audience.py",
-                        "action": "analyze_audience_competitors_and_offers",
-                        "status": "executed",
-                        "summary": {
-                            "niche": intel.get("niche"),
-                            "segments_count": len(intel.get("1_audience_jtbd_and_4_segments", [])),
-                            "ad_spy_links": intel.get("2_competitor_teardown_and_gaps", {}).get("official_ad_spy_links", {}),
-                            "grand_slam_offer": intel.get("3_master_grand_slam_offer", {}).get("1_core_promise"),
-                        },
-                    })
-                else:
-                    arch = ma.build_architecture(niche=niche, daily_budget=100.0, geo="tashkent")
-                    outputs.append({
-                        "tool": tool_rel,
-                        "action": "build_architecture",
-                        "status": "executed",
-                        "summary": {
-                            "niche": arch.get("niche"),
-                            "layers_count": len(arch.get("audience_layers", [])),
-                            "exclusions": arch.get("mandatory_exclusions", []),
-                        },
-                    })
-            elif tool_rel == "tools/meta-targeting-engine.py":
-                mte = importlib.import_module("meta-targeting-engine")
-                targ = mte.search_and_validate_targeting(product=query[:80], niche=niche)
-                outputs.append({
-                    "tool": tool_rel,
-                    "action": "search_and_validate_targeting",
-                    "status": "executed",
-                    "summary": {
-                        "live_check_status": targ["live_check_status"]["status"],
-                        "verified_count": len(targ["verified_targeting_options"]),
-                        "related_unverified_count": len(targ["related_unverified_ideas"]),
-                    },
-                })
-            elif tool_rel == "tools/capi-utm-builder.py":
-                cu = importlib.import_module("capi-utm-builder")
-                capi_res = cu.build_capi_payload("Lead", phone="+998901234567", email="audit@brand.uz")
-                outputs.append({
-                    "tool": tool_rel,
-                    "action": "build_capi_payload_diagnostic",
-                    "status": "executed",
-                    "summary": {
-                        "graph_api_version": capi_res.get("graph_api_version"),
-                        "estimated_emq_score_10": capi_res.get("estimated_emq_score_10"),
-                        "deduplication_key": "event_id + event_name",
-                    },
-                })
-            elif tool_rel == "tools/creative-matrix.py":
-                cm = importlib.import_module("creative-matrix")
-                mat = cm.build_matrix(niche=niche, product=query[:60] or "Mahsulot", price=100.0)
-                outputs.append({
-                    "tool": tool_rel,
-                    "action": "build_matrix",
-                    "status": "executed",
-                    "summary": {
-                        "cells_count": len(mat.get("matrix", [])),
-                        "niche": mat.get("niche"),
-                    },
-                })
-            elif tool_rel == "tools/calculator.py":
-                calc = importlib.import_module("calculator")
-                be = calc.calc_breakeven(price=100.0, cogs=40.0, shipping=5.0)
-                outputs.append({
-                    "tool": tool_rel,
-                    "action": "calc_breakeven",
-                    "status": "executed",
-                    "summary": be,
-                })
-            elif tool_rel == "tools/brain-search.py":
-                bs = importlib.import_module("brain-search")
-                buf = io.StringIO()
-                with contextlib.redirect_stdout(buf):
-                    bs.main(["search", query[:60] or "marketing", "--top", "3"])
-                outputs.append({
-                    "tool": tool_rel,
-                    "action": "search_wiki",
-                    "status": "executed",
-                    "summary": buf.getvalue().strip()[:400],
-                })
-        except Exception as exc:
-            outputs.append({
-                "tool": tool_rel,
-                "status": "error",
-                "error": str(exc),
-            })
+        name = Path(tool_rel.split(" ")[0]).stem
+        if name in TOOL_NEEDS:
+            outputs.append({"tool": f"tools/{name}.py", "status": "needs_input", "needs": TOOL_NEEDS[name], "run_with": f"tyrion_run {name}"})
+    try:
+        bs = importlib.import_module("brain-search")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            bs.main(["search", query[:200] or "marketing", "--top", "3"])
+        outputs.append({"tool": "tools/brain-search.py", "action": "search_wiki", "status": "executed", "summary": buf.getvalue().strip()[:600]})
+    except Exception as exc:
+        outputs.append({"tool": "tools/brain-search.py", "status": "error", "error": str(exc)})
     return outputs
 
 
@@ -2248,6 +2216,7 @@ def execute_task(
     max_context_bytes: int = DEFAULT_MAX_CONTEXT_BYTES,
     session_cache: SessionContextCache | None = None,
     subagent_runner: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    context_mode: str = "full",
 ) -> dict[str, Any]:
     """Rejalashdan amaliy ijroga o'tish: to'liq ko'rsatmalarni yuklaydi, worker/conductor va CLI vositalarini bajaradi."""
     cache = session_cache if session_cache is not None else SESSION_CACHE
@@ -2255,7 +2224,7 @@ def execute_task(
         query=query,
         agent_hint=agent_hint,
         load=True,
-        context_mode="full",
+        context_mode=context_mode,
         max_context_bytes=max_context_bytes,
         mutation_approved=mutation_approved,
         session_cache=cache,
@@ -2352,7 +2321,7 @@ def execute_task(
                     "output": sub_res,
                 })
             except Exception as exc:
-                err_msg = f"Sub-agent `{wp['agent']}` xato qaytardi: {exc}. Conductor fallback ishga tushirildi."
+                err_msg = f"Sub-agent `{wp['agent']}` xato qaytardi: {exc}. Vazifa Conductor'ga qaytdi."
                 execution_errors.append({
                     "agent": wp["agent"],
                     "error_code": "SUBAGENT_EXECUTION_ERROR",
@@ -2365,9 +2334,9 @@ def execute_task(
                     "assigned_skills": wp["assigned_skills"],
                     "execution_type": "conductor_fallback_after_agent_error",
                     "subagent_spawned": False,
-                    "status": "recovered_via_conductor_fallback",
+                    "status": "handed_back_to_conductor",
                     "error": str(exc),
-                    "fallback_note": "Sub-agent xatosi sababli vazifa asosiy Conductor tomonidan yuklangan to'liq skill ko'rsatmalari asosida bajarildi.",
+                    "fallback_note": "Sub-agent xato qaytardi: bu qism hali bajarilmagan. Uni yuklangan ko'rsatmalar bo'yicha Conductor bajarishi kerak.",
                 })
     else:
         execution_mode = "single_conductor_fallback"
@@ -2383,19 +2352,20 @@ def execute_task(
                 "full_instructions_loaded": wp.get("full_instructions_attached", False),
                 "full_skill_chars_loaded": sum(len(v) for v in wp.get("full_skill_instructions", {}).values()),
                 "full_charter_chars_loaded": len(wp.get("full_charter_markdown") or ""),
-                "status": "executed_by_conductor" if wp.get("full_instructions_attached") else "degraded_missing_instructions",
+                "status": "ready_for_conductor" if wp.get("full_instructions_attached") else "degraded_missing_instructions",
                 "honesty_disclosure": (
                     f"Joriy muhitda (`{harness_info['active_harness']}`) tashqi sub-agent jarayoni "
-                    "alohida spawn qilinmadi (`subagent_spawned=False`); Conductor `"
+                    "alohida ochilmadi (`subagent_spawned=False`). `"
                     f"{wp['agent']}` charteri va `{', '.join(wp['assigned_skills'])}` skilllarining "
-                    "to'liq ko'rsatmalarini yuklab bevosita bajardi."
+                    "ko'rsatmalari yuklandi; ishning o'zi hali bajarilmagan, uni Conductor bajaradi."
                 ),
             })
 
     tool_outputs = _run_deterministic_tools_for_plan(plan)
 
     all_skills_fully_loaded = plan["loaded_context"]["full_instructions_loaded"]
-    exec_status = "completed" if all_skills_fully_loaded and not execution_errors else "completed_with_warnings"
+    done = "completed" if subagents_spawned else "ready_for_conductor"
+    exec_status = done if all_skills_fully_loaded and not execution_errors else f"{done}_with_warnings"
 
     conductor_synthesis = {
         "status": exec_status,
@@ -2505,6 +2475,41 @@ def _resolve_cli_cache(cache_file_arg: str, persist_flag: bool) -> SessionContex
     return SESSION_CACHE
 
 
+def _print_files_to_read(plan: dict[str, Any]) -> None:
+    """Bu qisqa ko'rinishda ko'rsatmalar matni chiqmaydi: o'qilmagan narsa "yuklandi" deb tushunilmasin."""
+    lc = plan["loaded_context"]
+    paths = [x["path"] for k in ("loaded_agent_charters", "loaded_skills", "loaded_references") for x in lc.get(k, []) if x.get("path")]
+    if paths:
+        print("  O'qib chiqing (matni bu yerda chiqarilmadi; `--json` hammasini beradi):")
+        for path in paths:
+            print(f"    • {path}")
+
+
+def slim_context(plan: dict[str, Any]) -> dict[str, Any]:
+    """Bitta matnni bir marta yuboradi. Charter, skill va reference matni bundle'da bor bo'lsa, boshqa maydonlardagi nusxasi olib tashlanadi."""
+    out = copy.deepcopy(plan)
+    lc = out.get("loaded_context") or {}
+    bundle = (lc.get("compiled_context_package") or {}).get("full_markdown_bundle") or ""
+    where = "loaded_context.compiled_context_package.full_markdown_bundle"
+
+    def in_bundle(text: Any) -> bool:
+        return isinstance(text, str) and bool(text.strip()) and text.strip() in bundle
+
+    for items in lc.values():
+        for item in items if isinstance(items, list) else ():
+            for key in ("content", "body_markdown"):
+                if isinstance(item, dict) and in_bundle(item.get(key)):
+                    item["content_in"] = where
+                    del item[key]
+    for wp in out.get("worker_packets", []):
+        if in_bundle(wp.get("full_charter_markdown")):
+            wp["full_charter_markdown"] = f"-> {where}"
+        for key in ("full_skill_instructions", "full_reference_contents"):
+            if isinstance(wp.get(key), dict):
+                wp[key] = {k: (f"-> {where}" if in_bundle(v) else v) for k, v in wp[key].items()}
+    return out
+
+
 def cmd_route(args: argparse.Namespace) -> int:
     cache = _resolve_cli_cache(getattr(args, "session_cache_file", ""), getattr(args, "persist_session_cache", False))
     if getattr(args, "execute", False):
@@ -2531,6 +2536,10 @@ def cmd_route(args: argparse.Namespace) -> int:
         print(f"  Asosiy Agent       : {plan['primary_agent']} | Yordamchi: {', '.join(plan['supporting_agents']) or '—'}")
         print(f"  To'liq Yuklangan   : {plan['loaded_context']['applied_skills_verified']} ({plan['loaded_context']['context_budget']['used_bytes']:,} bayt)")
         print(f"  Bajarilgan Asboblar: {', '.join(exec_rep['conductor_synthesis']['deterministic_tools_ran']) or '—'}")
+        for t in exec_rep["deterministic_tool_outputs"]:
+            if t["status"] == "needs_input":
+                print(f"  Kerak              : {t['run_with']} uchun {t['needs']}")
+        _print_files_to_read(plan)
         print("=" * 76)
         return 0
 
@@ -2585,6 +2594,7 @@ def cmd_route(args: argparse.Namespace) -> int:
     print(f"  CLI / MCP Asboblar: {', '.join(plan['tools_to_use'])}")
     print(f"  Ishonchlilik      : {plan['routing_confidence']['score']} ({plan['routing_confidence']['level']}) — {plan['routing_confidence']['explanation']}")
     print(f"  Kontekst Yuklandi : {plan['loaded_context']['actually_loaded']} (applied_skills_verified={plan['loaded_context']['applied_skills_verified']})")
+    _print_files_to_read(plan)
     if plan["mutation_gate"]["blocked"]:
         print(f"  🛑 MUTATION GATE  : {plan['mutation_gate']['reason']}")
     ep = plan.get("execution_plan")

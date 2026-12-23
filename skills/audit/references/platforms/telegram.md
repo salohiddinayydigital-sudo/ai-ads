@@ -52,7 +52,7 @@
 ## Deterministic CLI & Tooling Integration (`0 Token`)
 Before generating recommendations or mutating plans for `ads-telegram`, execute the relevant Tyrion v10.1 deterministic checks:
 - **Unit Economics & Break-Even:** `tyrion_run calculator breakeven --price <AOV> --cogs <COGS>`
-- **Meta Audience & Funnel Diagnostics:** `tyrion_run meta-audience architect --niche <niche> --budget <daily_usd>`
+- **Meta Audience & Funnel Diagnostics:** `tyrion_run meta-audience architect --niche <niche> --daily-budget <daily_usd>`
 - **CSV/JSON Export & Breakdown Effect:** `tyrion_run ad-export-analyzer analyze --file <export.csv>`
 - **CAPI v26.0 SHA-256 & Telegram Bot UTM:** `tyrion_run capi-utm-builder utm --url <url> --platform meta`
 - **Spend-Guard Gate:** `tyrion_run spend-guard budget --current <old> --proposed <new> --max-cap <cap>`

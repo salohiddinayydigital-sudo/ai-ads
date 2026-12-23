@@ -382,17 +382,15 @@ def mcp_handshake(
 
 
 def check_mcp(report: Report, cfg_path: Path | None = None, env: dict[str, str] | None = None, cwd: Path | None = None) -> None:
-    """MCP: .mcp.json buyrug'i plagin rejimida (CLAUDE_PLUGIN_ROOT berilgan, cwd boshqa papka) haqiqiy handshake qiladimi."""
-    cfg = cfg_path or (VAULT / ".mcp.json")
-    if not cfg.is_file():
-        report.add("MCP Server (.mcp.json)", FAIL, f"{cfg.name} yo'q")
-        return
-    plugin_env = env if env is not None else {"CLAUDE_PLUGIN_ROOT": str(VAULT), "CLAUDE_PROJECT_DIR": str(VAULT)}
-    res = mcp_handshake(cfg, "tyrion-core", env=plugin_env, cwd=cwd or VAULT)
-    if res["ok"]:
-        report.add("MCP Server (.mcp.json)", OK, f"tyrion-core handshake OK ({res['tool_count']} MCP tool, ${{CLAUDE_PLUGIN_ROOT}} orqali)")
+    """MCP server ikkala rejimda haqiqiy handshake qiladimi: o'rnatilgan plagin (plugin.json) va ombor loyiha sifatida ochilganda (.mcp.json)."""
+    if cfg_path:
+        modes = [("MCP Server", cfg_path, env or {}, cwd or VAULT)]
     else:
-        report.add("MCP Server (.mcp.json)", FAIL, res["detail"])
+        modes = [("MCP Server (plagin)", VAULT / ".claude-plugin" / "plugin.json", {"CLAUDE_PLUGIN_ROOT": str(VAULT)}, cwd or VAULT),
+                 ("MCP Server (ombor)", VAULT / ".mcp.json", {}, VAULT)]
+    for title, cfg, mode_env, where in modes:
+        res = mcp_handshake(cfg, "tyrion-core", env=mode_env, cwd=where) if cfg.is_file() else {"ok": False, "detail": f"{cfg.name} yo'q"}
+        report.add(title, OK if res["ok"] else FAIL, f"tyrion-core ulandi ({res['tool_count']} MCP tool)" if res["ok"] else res["detail"])
 
 
 def check_mcp_and_evals(report: Report) -> None:

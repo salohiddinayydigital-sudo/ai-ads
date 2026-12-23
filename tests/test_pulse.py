@@ -177,7 +177,8 @@ class PulseChecks(unittest.TestCase):
 
     def test_markdown_has_sections(self):
         md = pulse.render_markdown(run(make_rows(mod=lambda b, r: r.update(spend=160.0) if b < 7 else None)))
-        self.assertIn("## [CRITICAL] pacing", md)
+        self.assertIn("## Jiddiy: Sarf rejadan ko'p", md)
+        self.assertNotIn("deviation_pct", md)
         self.assertIn("Tasdiq kerak", md)
 
 

@@ -1,6 +1,6 @@
 # Integratsiyalar va ma'lumot manbalari (v8)
 
-`.mcp.json` sukut bo'yicha faqat `tyrion-core` ni yoqadi (`node "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cjs" --mcp`): sessiya tez ochiladi, OAuth/tarmoq kutilmaydi. Reklama platformalari MCP'lari **ixtiyoriy** va foydalanuvchi o'zi ulaydi (`.mcp.json` ga qo'shilsa, sozlanmagan server 30 soniyalik timeout berishi mumkin).
+Sukut bo'yicha faqat `tyrion-core` yoqiladi. O'rnatilgan plagin uni `.claude-plugin/plugin.json` dan oladi (faqat `${CLAUDE_PLUGIN_ROOT}` ichidagi kod); omborning o'zi ochilsa `.mcp.json` ishlaydi (Claude Code'ni ombor ildizida oching, server uchun bir marta ruxsat so'raydi). Sessiya tez ochiladi, OAuth/tarmoq kutilmaydi. Reklama platformalari MCP'lari **ixtiyoriy** va foydalanuvchi o'zi ulaydi (`.mcp.json` ga qo'shilsa, sozlanmagan server 30 soniyalik timeout berishi mumkin).
 
 ## 1. Manbalar ustuvorligi
 

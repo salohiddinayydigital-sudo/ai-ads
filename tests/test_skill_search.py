@@ -331,7 +331,7 @@ class AutoRouterExecutionGapTests(unittest.TestCase):
     def test_gap_03_execute_task_runs_tools_and_honestly_distinguishes_subagent_vs_single_conductor(self) -> None:
         # 1. Without native subagent_runner (CLI / single-conductor environment): must honestly report subagents_actually_spawned=False
         rep_single = self.ss.execute_task("Yangi mijoz uchun to'liq marketing strategiyasi tuz.")
-        self.assertEqual(rep_single["execution_status"], "completed")
+        self.assertEqual(rep_single["execution_status"], "ready_for_conductor")  # loaded, nothing done yet
         self.assertEqual(rep_single["execution_mode"], "single_conductor_fallback")
         self.assertFalse(rep_single["subagents_actually_spawned"])
         self.assertGreaterEqual(len(rep_single["worker_executions"]), 2)
@@ -396,8 +396,8 @@ class AutoRouterExecutionGapTests(unittest.TestCase):
             raise RuntimeError("Simulated sub-agent timeout")
 
         rep_err = self.ss.execute_task("CAPI ishlashini tekshir, xatolarni top.", subagent_runner=failing_subagent_runner)
-        self.assertEqual(rep_err["execution_status"], "completed_with_warnings")
-        self.assertEqual(rep_err["worker_executions"][0]["status"], "recovered_via_conductor_fallback")
+        self.assertEqual(rep_err["execution_status"], "ready_for_conductor_with_warnings")
+        self.assertEqual(rep_err["worker_executions"][0]["status"], "handed_back_to_conductor")
         self.assertEqual(rep_err["execution_errors"][0]["error_code"], "SUBAGENT_EXECUTION_ERROR")
 
     def test_gap_06_persistent_session_cache_and_sha256_invalidation_on_file_edit(self) -> None:
@@ -472,7 +472,7 @@ class AutoRouterExecutionGapTests(unittest.TestCase):
         })
         payload = json.loads(resp["result"]["content"][0]["text"])
         self.assertEqual(payload["schema"], "tyrion.auto_router_execution/v5")
-        self.assertEqual(payload["execution_status"], "completed")
+        self.assertEqual(payload["execution_status"], "ready_for_conductor")
         self.assertEqual(payload["harness"]["active_harness"], "cursor")
         self.assertFalse(payload["subagents_actually_spawned"])
         self.assertIn("content", payload["conductor_synthesis"]["applied_skills_verified"])

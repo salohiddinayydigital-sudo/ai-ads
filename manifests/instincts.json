@@ -3,10 +3,10 @@
   "updated": "2026-10-17",
   "instincts": [
     {
-      "id": "meta-asc-existing-cap-25",
+      "id": "meta-asc-existing-split",
       "domain": "meta",
       "trigger": "Advantage+ Shopping (ASC) kampaniyasi yoqilganda yoki audit qilinganda",
-      "action": "Existing Customer Budget Cap ko'rsatkichini 25-30% qilib cheklang, aks holda algoritm byudjetni issiq retargeting bazasiga sarflab yuboradi.",
+      "action": "Mavjud mijozlarni alohida ad setga ajrating (Custom Audience) va shu ad setga sarf chegarasi qo'ying, yangi mijoz ad setida ularni istisno qiling. Eski Existing Customer Budget Cap yangi kampaniyalarda yo'q (Meta olib tashlagan).",
       "evidence": "wiki/meta-kampaniya-tuzilmalari.md",
       "confidence": 5,
       "created": "2026-09-11"

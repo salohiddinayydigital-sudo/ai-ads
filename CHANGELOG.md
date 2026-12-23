@@ -3,6 +3,24 @@
 All notable changes to **Tyrion (`ai-ads`)** are documented in this file following [Semantic Versioning](https://semver.org/).
 
 
+## [10.1.1] — 2026-12-23
+
+Maqsad: ishlatganda qoqiladigan joylar qolmasin. Har bir asbob oddiy foydalanuvchi kabi ishlatib ko'rildi.
+
+### Tuzatildi
+- **`tyrion-core` serveri ombor ochilganda ulanmasdi.** Claude Code `.mcp.json` dagi `${CLAUDE_PLUGIN_ROOT}` ni faqat plagin rejimida ochadi, shuning uchun omborning o'zida mutaxassislar asbobsiz qolardi. Endi o'rnatilgan plagin serverni `plugin.json` dan (faqat plagin papkasidagi kod), ombor esa `.mcp.json` dan oladi. `doctor` ikkala rejimni ham ulab ko'radi.
+- **Router javobi juda katta edi.** Bitta savolga 165–443 ming belgi qaytarardi va Claude Code uni kesib tashlardi. Takror matn olib tashlandi: javob 60 mingdan oshmaydi, asosiy skill to'liq keladi.
+- **Qilinmagan ish "bajarildi" deyilardi.** `execute` namunaviy narx va telefon bilan hisob qilib, "completed" derdi. Endi `needs_input` va nima kerakligini, holatda esa `ready_for_conductor` ni yozadi.
+- **Valyuta.** "40 dollar" deb yozilsa ham o'zbekcha savolda so'm deb olinardi. "Kecha 40 dollar yedi" kabi qisqa shikoyat ham endi tushuniladi.
+- **Qisqa savollar rad etilardi.** "Мало заявок с сайта", "sotuv yo'q", "chastota baland" kabi 45 ta kundalik savoldan 14 tasi "mavzudan tashqari" deb qaytardi. Endi hammasi mutaxassisga boradi. "Не по**купа**ют" ichidan "окупа" (qoplash) so'zi topilib, byudjetga ketib qolishi ham tuzatildi.
+- **Mijoz hisoboti.** Ogohlantirishlarda ichki kod nomlari chiqardi, grafikda sana yo'q edi, telefonda sig'masdi. Endi oddiy gap, uz/ru/en tilida, sanali grafik, natijasiz kunlar ko'rinadi. Demo ma'lumot "o'lchangan" deb belgilanmaydi.
+- **Bosh buyruq.** `tyrion.py check eksport.csv` turgan papkangizdagi faylni topmasdi. Endi fayl va havolani bayroqsiz bersa bo'ladi, imlo xatosida yaqin buyruqni aytadi, argumentsiz chaqirilsa namuna ko'rsatadi.
+- **Bilim qidiruvi.** "lid" so'zi "va**lid**ate" ichidan topilardi, natijaga sinov savollari chiqardi. Endi so'z boshidan qidiradi, ruscha va inglizcha so'zni o'zbekcha tengdoshi bilan ham topadi: 30 ta sinov savolidan 29 tasida kerakli qayd birinchi uchtada (avval 26).
+- **Google hisobotidagi maslahat.** Qidiruv va PMax kampaniyasiga "Hook'ni yangilang" deyilardi, brend kampaniyasini ko'paytirish tavsiya qilinardi. Endi so'rovlar, kanal va tovarlarni tekshirish aytiladi, brend alohida tushuntiriladi.
+- **Hujjatdagi buyruqlar.** 27 faylda `meta-audience architect --budget` kabi yo'q bayroq yozilgan edi. `tests/test_documented_commands.py` endi hujjatdagi har bir buyruqni haqiqiy asbob bilan solishtiradi.
+- **Eskirgan Meta maslahati.** Tyrion Advantage+ savdo kampaniyasida "Existing Customer Budget Cap 25–30%" qo'yishni aytardi, Meta esa bu sozlamani olib tashlagan. Endi mavjud mijozlarni alohida, sarfi cheklangan ad setga ajratish tavsiya qilinadi (rasmiy hujjat havolasi bilan).
+- **`launch-pack` va `intel`** Python yozuvi o'rniga o'qiladigan ro'yxat chiqaradi. MCP asbobi yetishmagan maydonni nomi bilan aytadi.
+
 ## [10.1.0] — 2026-12-23 — "Halol raqam"
 
 Maqsad: siz aytmagan raqam yoki va'da hech qachon tayyor javob bo'lib chiqmasin.

@@ -20,10 +20,10 @@ Har bir instinkt 5 ta majburiy maydondan iborat ([[agent-os-qatlami]]):
 
 | Maydon | Tavsif | Misol |
 |--------|--------|-------|
-| `id` | Qisqa unikal identifikator (kebab-case) | `meta-asc-existing-cap-25` |
+| `id` | Qisqa unikal identifikator (kebab-case) | `meta-asc-existing-split` |
 | `domain` | Yo'nalish (`meta`, `google`, `telegram`, `kreativ`, `tracking`, `tizim`) | `meta` |
 | `trigger` | Qaysi holatda faollashadi (`When...`) | `Advantage+ Shopping (ASC) kampaniyasi yoqilganda` |
-| `action` | Qanday qoida qo'llanadi (`Do...`) | `Existing customer budget cap 25-30% qilib cheklansin` |
+| `action` | Qanday qoida qo'llanadi (`Do...`) | `Mavjud mijozlar alohida, sarfi cheklangan ad setga ajratilsin` |
 | `confidence` | Dalil kuchi (`1` = ilk kuzatuv ... `5` = ko'p marta tasdiqlangan qonuniyat) | `5` |
 
 ## Hayot Sikli (`/learn` → Instinkt → Wiki)

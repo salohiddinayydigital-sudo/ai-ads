@@ -10,7 +10,10 @@ Usage:
   python3 tools/tyrion.py audience <subcommand> [args...]
   python3 tools/tyrion.py targeting <subcommand> [args...]
   python3 tools/tyrion.py sync <subcommand> [args...]
-  python3 tools/tyrion.py analyze <subcommand> [args...]
+  python3 tools/tyrion.py check <eksport.csv ...> [sayt havolasi]
+  python3 tools/tyrion.py analyze <eksport.csv> [args...]
+  python3 tools/tyrion.py terms <qidiruv-sorovlari.csv>
+  python3 tools/tyrion.py landing <havola yoki sahifa.html>
   python3 tools/tyrion.py creative <subcommand> [args...]
   python3 tools/tyrion.py client <subcommand> [args...]
   python3 tools/tyrion.py calc <subcommand> [args...]
@@ -22,7 +25,9 @@ Usage:
 
 from __future__ import annotations
 
+import difflib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -51,7 +56,7 @@ ROUTES = {
     "audience": ("meta-audience.py", []),
     "targeting": ("meta-targeting-engine.py", []),
     "sync": ("meta-insights-sync.py", []),
-    "analyze": ("ad-export-analyzer.py", []),
+    "analyze": ("ad-export-analyzer.py", ["analyze"]),
     "creative": ("creative-matrix.py", []),
     "capi": ("capi-utm-builder.py", []),
     "client": ("client-workspace.py", []),
@@ -71,6 +76,48 @@ ROUTES = {
 }
 
 
+# Fayl yoki havola bayroqsiz berilsa ham tushuniladi: `tyrion.py check eksport.csv`
+INPUT_FLAG = {"check": "--files", "analyze": "--file", "terms": "--file", "landing": "--file"}
+# Standart ish o'rniga chaqirsa bo'ladigan boshqa ish
+OTHER_SUBCOMMANDS = {"analyze": {"breakdown-effect"}}
+# Bu buyruqlarga oddiy gap yoziladi: qo'shtirnoq qo'yilmasa ham bitta savol deb olinadi
+FREE_TEXT = {"route", "execute", "search"}
+# Argumentsiz chaqirilsa inglizcha xato o'rniga namuna ko'rsatiladi
+EXAMPLES = {
+    "route": 'route "kecha 40 dollar yedi, bitta lid berdi"',
+    "execute": 'execute "yangi mijoz uchun kampaniya rejasi"',
+    "search": 'search "lid sifati"',
+    "check": "check eksport.csv mysite.uz",
+    "analyze": "analyze eksport.csv",
+    "terms": "terms qidiruv-sorovlari.csv",
+    "landing": "landing https://mysite.uz",
+    "launch-pack": 'launch-pack --product "Atir" --niche ecom --daily-budget 20',
+    "intel": 'intel --product "Atir" --niche ecom',
+    "export": "export --target cursor",
+}
+# Shu buyruqlarning ichida bir nechta ish bor: argumentsiz chaqirilsa ro'yxati chiqadi
+SUBCOMMAND_TOOLS = {"audience", "targeting", "sync", "creative", "capi", "client", "calc", "guard", "skills", "instincts", "catalog", "graph"}
+
+
+FILE_SUFFIXES = {".csv", ".tsv", ".json", ".xlsx", ".xls", ".txt", ".html", ".htm"}
+
+
+def _is_url(value: str) -> bool:
+    if re.match(r"(?i)https?://|www\.", value):
+        return True
+    return bool(re.fullmatch(r"(?i)[\w-]+(\.[\w-]+)+(/\S*)?", value)) and Path(value).suffix.lower() not in FILE_SUFFIXES and not Path(value).exists()
+
+
+def _with_input_flag(cmd: str, rest: list[str]) -> list[str]:
+    n = next((i for i, x in enumerate(rest) if x.startswith("-")), len(rest))
+    given = rest[:n]
+    if cmd not in INPUT_FLAG or not given:
+        return rest
+    urls = [x for x in given if cmd in ("check", "landing") and _is_url(x)]
+    files = [x for x in given if x not in urls]
+    return [*([INPUT_FLAG[cmd], *files] if files else []), *(["--url", *urls] if urls else []), *rest[n:]]
+
+
 MENU = (
     ("demo", "reklama hisobisiz sinab ko'rish: namunaviy brend, ogohlantirishlar, HTML hisobot"),
     ("check", "eksport fayllar va sayt havolasidan pul bo'yicha tartiblangan ishlar ro'yxati (HTML/PDF)"),
@@ -80,7 +127,7 @@ MENU = (
     ("calc", "zararsiz CPA/ROAS, MER, bloger narxi, byudjet zinapoyasi"),
     ("creative", "burchak va formatlar jadvali, hook, video ssenariy, charchoq"),
     ("audience", "Meta auditoriya qatlamlari, ustma-ust tushish, to'yinish"),
-    ("client", "yangi mijoz papkasi va holati"),
+    ("client", "yangi mijoz papkasi, mijozlar ro'yxati, sozlama va qarorlar"),
     ("route", "topshiriq qaysi mutaxassisga tushishini ko'rish"),
     ("doctor", "tizim sog'lig'ini tekshirish"),
 )
@@ -148,16 +195,26 @@ def main(argv: list[str] | None = None) -> int:
         return show_status()
     cmd, rest = args[0], args[1:]
     if cmd not in ROUTES:
-        print(f"✗ Noma'lum buyruq: {cmd}. Mavjud: status, {', '.join(ROUTES)}", file=sys.stderr)
+        near = difflib.get_close_matches(cmd, [*ROUTES, "demo", "status"], n=1)
+        print(f"✗ Noma'lum buyruq: {cmd}." + (f" Balki `{near[0]}`?" if near else "") + f" Mavjud: status, demo, {', '.join(ROUTES)}", file=sys.stderr)
         return 2
     script, default_sub = ROUTES[cmd]
+    if not rest and cmd in EXAMPLES:
+        print(f"Nima bilan ishlash kerakligini yozing. Masalan:\n  python3 tools/tyrion.py {EXAMPLES[cmd]}", file=sys.stderr)
+        return 2
+    if cmd in FREE_TEXT and rest[0] != default_sub[0]:
+        n = next((i for i, x in enumerate(rest) if x.startswith("-")), len(rest))
+        rest = [*([" ".join(rest[:n])] if n else []), *rest[n:]]
     if not rest:
-        final_args = default_sub
-    elif default_sub and rest[0] != default_sub[0]:
-        final_args = [*default_sub, *rest]
+        final_args = ["--help"] if cmd in SUBCOMMAND_TOOLS else default_sub
+    elif default_sub and rest[0] not in (default_sub[0], *OTHER_SUBCOMMANDS.get(cmd, ())):
+        final_args = [*default_sub, *_with_input_flag(cmd, rest)]
+    elif default_sub and rest[0] == default_sub[0]:
+        final_args = [rest[0], *_with_input_flag(cmd, rest[1:])]
     else:
-        final_args = rest
-    proc = subprocess.run([sys.executable, str(TOOLS / script), *final_args], cwd=str(VAULT))
+        final_args = _with_input_flag(cmd, rest)
+    # Foydalanuvchi turgan papkada ishga tushadi: `eksport.csv` kabi nisbiy yo'llar uning papkasidan qidiriladi
+    proc = subprocess.run([sys.executable, str(TOOLS / script), *final_args])
     return proc.returncode
 
 

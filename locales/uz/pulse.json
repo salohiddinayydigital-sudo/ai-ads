@@ -1,0 +1,67 @@
+{
+ "severity": {"critical": "Jiddiy", "warning": "Diqqat", "info": "Ma'lumot"},
+ "chance": "Tasodif bo'lish ehtimoli {p}.",
+ "less_than": "{v} dan kam",
+ "checks": {
+  "pacing_over": {
+   "title": "Sarf rejadan ko'p",
+   "evidence": "Kuniga o'rtacha {actual_daily_avg} sarflanyapti, reja {planned_daily}: {deviation_pct}% ko'p.",
+   "step": "Kampaniya limitlarini va yangi yoqilgan reklamalarni tekshiring. Byudjetni kamaytirish faqat tasdiqdan keyin."
+  },
+  "pacing_under": {
+   "title": "Sarf rejadan kam",
+   "evidence": "Kuniga o'rtacha {actual_daily_avg} sarflanyapti, reja {planned_daily}: {deviation_pct}% kam.",
+   "step": "Rad etilgan yoki to'xtab qolgan reklama bormi va auditoriya juda torayib ketmaganmi, tekshiring. Byudjetni o'zgartirish faqat tasdiqdan keyin."
+  },
+  "cpa_drift": {
+   "title": "Natija narxi oshdi",
+   "evidence": "Bitta natija narxi {cpa_baseline} edi, endi {cpa_recent}: {change_pct}% qimmat. Oxirgi davrda {recent_conversions} ta natija, undan oldin {baseline_conversions} ta.",
+   "step": "Avval o'lchov (piksel) ishlayotganini, keyin kreativ charchamaganini tekshiring. Kreativ yoki byudjetni almashtirish faqat tasdiqdan keyin."
+  },
+  "cpa_drift_insufficient": {
+   "title": "Natija narxi: xulosa uchun ma'lumot kam",
+   "evidence": "Oxirgi davrda {recent_conversions} ta, undan oldin {baseline_conversions} ta natija bor. Har birida kamida {min_conversions} ta kerak.",
+   "step": "Hozircha xulosa chiqarmang, natijalar to'planguncha kuzating."
+  },
+  "roas_drift": {
+   "title": "Reklama qaytimi (ROAS) pasaydi",
+   "evidence": "ROAS {roas_baseline} edi, endi {roas_recent}: {change_pct}% past.",
+   "step": "O'rtacha chek, o'lchov va auditoriya to'yinishini tekshiring. O'zgartirish faqat tasdiqdan keyin."
+  },
+  "roas_drift_insufficient": {
+   "title": "ROAS: xulosa uchun ma'lumot kam",
+   "evidence": "Oxirgi davrda {recent_conversions} ta, undan oldin {baseline_conversions} ta natija bor. Har birida kamida {min_conversions} ta kerak.",
+   "step": "Hozircha ROAS bo'yicha xulosa chiqarmang."
+  },
+  "fatigue": {
+   "title": "Kreativ charchagan",
+   "evidence": "Bir odam reklamani o'rtacha {frequency_recent} marta ko'ryapti (oldin {frequency_baseline}), bosishlar ulushi (CTR) {ctr_baseline_pct}% edi, endi {ctr_recent_pct}%.",
+   "step": "Yangi burchak yoki formatda kreativ tayyorlang. Almashtirish faqat tasdiqdan keyin."
+  },
+  "tracking_break": {
+   "title": "Natijalar hisoblanmay qolgan bo'lishi mumkin",
+   "evidence": "Oxirgi {window_days} kunda kuniga {conv_per_day_recent} ta natija, undan oldin {conv_per_day_baseline} ta edi. Sarf esa oldingisining {spend_vs_baseline_pct}% i.",
+   "step": "Piksel, CAPI, sayt formasi va botni bugun tekshiring. Kampaniyani hali to'xtatmang: avval o'lchov ishlayotganini aniqlang."
+  },
+  "spend_spike": {
+   "title": "Bir kunda sarf keskin oshdi",
+   "evidence": "{last_day} kuni {last_day_spend} sarflandi, odatda kuniga {median_prior}: {factor} barobar ko'p.",
+   "step": "O'sha kuni yangi reklama yoqilganmi yoki limit o'zgarganmi, hisobning o'zgarishlar jurnalidan qarang."
+  },
+  "delivery_learning_limited": {
+   "title": "Reklama o'rganishdan chiqolmayapti",
+   "evidence": "«{entity_name}», {date}: haftalik natija soni yetarli emas (learning limited).",
+   "step": "Kichik guruhlarni birlashtirishni yoki yuqoriroq bosqichdagi hodisaga optimallashtirishni ko'rib chiqing. O'zgartirish faqat tasdiqdan keyin."
+  },
+  "delivery_rejected": {
+   "title": "Reklama rad etilgan",
+   "evidence": "«{entity_name}», {date}: platforma reklamani rad etgan.",
+   "step": "Rad etish sababini o'qing va tuzatilgan variantni tayyorlang. Yuborish faqat tasdiqdan keyin."
+  },
+  "platform_anomaly": {
+   "title": "Platforma g'ayrioddiy o'zgarishni ko'rsatdi",
+   "evidence": "",
+   "step": "O'z raqamlaringiz bilan solishtiring. Tasdiqlansa, tegishli tekshiruvga o'ting."
+  }
+ }
+}

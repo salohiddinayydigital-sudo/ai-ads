@@ -458,7 +458,7 @@ def build_architecture(
         {"stage": "Cold Prospecting (Broad / Interest / LAL)", "include": "Yangi auditoriya", "must_exclude": "Purchase_180d, CRM_Active_Clients, LeadForm_Submitted_90d"},
         {"stage": "Warm Engagement (MOF Retargeting)", "include": "IG_Engaged_30d, Video_50pct_14d, Web_30d", "must_exclude": "Purchase_180d, InitiateCheckout_7d, LeadForm_Submitted_30d"},
         {"stage": "Hot Conversion (BOF Retargeting)", "include": "AddToCart_14d, Checkout_7d, IG_DM_14d, CRM_Warm_Leads", "must_exclude": "Purchase_30d"},
-        {"stage": "Advantage+ Shopping (ASC)", "include": "Avtomatik (20-50 xil kreativ)", "must_exclude": "Existing Customer Budget Cap <= 25-30% qilib qulflansin"},
+        {"stage": "Advantage+ Shopping (ASC)", "include": "Avtomatik (20-50 xil kreativ)", "must_exclude": "Mavjud mijozlar (Purchase_180d) alohida, sarfi cheklangan ad setga; keng ad setda istisno. Existing Customer Budget Cap endi yo'q"},
     ]
 
     return mloc.currency_keys({
@@ -1317,6 +1317,38 @@ def build_launch_blueprint(
     }
 
 
+_TITLE_KEYS = ("layer", "stage", "name", "window", "tier", "concept_id", "cell_id", "hook_id", "timecode", "segment", "title", "query")
+
+
+def _plain(v: Any) -> str:
+    return {None: "berilmagan", True: "ha", False: "yo'q"}[v] if v is None or isinstance(v, bool) else (str(v) if v not in ({}, []) else "—")
+
+
+def _print_tree(node: Any, indent: int) -> None:
+    """Ichma-ich ro'yxat va lug'atni satrma-satr chiqaradi (Python yozuvi emas, o'qiladigan matn)."""
+    pad = " " * indent
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if isinstance(v, (dict, list)) and v:
+                if isinstance(v, list) and all(not isinstance(x, (dict, list)) for x in v) and len(", ".join(map(str, v))) <= 90:
+                    print(f"{pad}• {k}: {', '.join(map(str, v))}")
+                else:
+                    print(f"{pad}• {k}:")
+                    _print_tree(v, indent + 4)
+            else:
+                print(f"{pad}• {k}: {_plain(v)}")
+        return
+    for item in node:
+        if isinstance(item, dict):
+            title = next((k for k in _TITLE_KEYS if item.get(k)), None)
+            print(f"{pad}– {item[title] if title else ''}".rstrip())
+            _print_tree({k: v for k, v in item.items() if k != title}, indent + 4)
+        elif isinstance(item, list):
+            _print_tree(item, indent + 4)
+        else:
+            print(f"{pad}– {_plain(item)}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="meta-audience.py",
@@ -1326,7 +1358,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_arch = sub.add_parser("architect", help="4-qatlamli Meta Ads auditoriya arxitekturasi va Exclusion matritsasi")
     p_arch.add_argument("--niche", choices=list(NICHE_TAXONOMY.keys()), default="ecom")
-    p_arch.add_argument("--daily-budget", type=tcore.positive_float, required=True)
+    p_arch.add_argument("--daily-budget", "--budget", type=tcore.positive_float, required=True)
     p_arch.add_argument("--geo", default="global", help="Any ISO 3166 country/region/city (e.g. DE, US, GB, UZ, Berlin, Tashkent)")
     p_arch.add_argument("--currency", default="USD", help="ISO 4217 currency code (USD, EUR, GBP, JPY, UZS, etc.)")
     p_arch.add_argument("--market", default="", help="Market pack override")
@@ -1570,23 +1602,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  🎯 TYRION v10.1 META AUDIENCE ENGINE — {args.command.upper()}")
     print("=" * 66)
     for k, v in res.items():
-        if isinstance(v, list):
+        if isinstance(v, (dict, list)) and v:
             print(f"\n  [{k}]:")
-            for item in v:
-                if isinstance(item, dict):
-                    title = item.get("layer") or item.get("stage") or item.get("name") or item.get("window") or item.get("tier") or ""
-                    print(f"    • {title}")
-                    for sk, sv in item.items():
-                        if sk not in ("layer", "stage", "name", "window", "tier"):
-                            print(f"        {sk}: {sv}")
-                else:
-                    print(f"    • {item}")
-        elif isinstance(v, dict):
-            print(f"\n  [{k}]:")
-            for sk, sv in v.items():
-                print(f"    • {sk}: {sv}")
+            _print_tree(v, 4)
         else:
-            print(f"  {k:36}: {v}")
+            print(f"  {k:36}: {_plain(v)}")
     print("=" * 66)
     return 0
 

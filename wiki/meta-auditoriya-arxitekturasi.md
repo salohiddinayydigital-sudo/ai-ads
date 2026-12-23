@@ -4,7 +4,7 @@ description: "Meta Ads Andromeda 2 auditoriya arxitekturasi — 4 qatlamli voron
 tags: [meta-ads, auditoriya, retargeting, lookalike, exclusion, andromeda]
 source: "tools/meta-audience.py + wiki/meta-kampaniya-tuzilmalari.md + wiki/andromeda-scalability-signal.md (2026-10-18)"
 source_status: verified
-updated: 2026-10-18
+updated: 2026-12-23
 ---
 
 # 🎯 Meta Ads Auditoriya Arxitekturasi (Andromeda 2 + UZ Standarti)
@@ -37,7 +37,7 @@ updated: 2026-10-18
 ## Anti-Patterns (WRONG vs CORRECT)
 
 - **FAIL: WRONG** — Sovuq (Prospecting) kampaniyada `Purchase_180d` va `IG_Engaged_30d` ni Exclude qilmasdan yoqish (natijada sovuq kampaniya issiq bazaga reklama ko'rsatib, yolg'on ROAS beradi).
-- **PASS: CORRECT** — `meta-audience.py architect` orqali barcha TOF ad setlardan mavjud mijozlar va so'nggi 90 kunlik lidlarni qat'iy Exclude qilish; ASC kampaniyada esa `Existing Customer Budget Cap = 25%` o'rnatish ([[learning-phase-qoidalari]]).
+- **PASS: CORRECT** — `meta-audience.py architect` orqali barcha TOF ad setlardan mavjud mijozlar va so'nggi 90 kunlik lidlarni qat'iy Exclude qilish; Advantage+ savdo kampaniyasida esa mavjud mijozlarni alohida, sarfi cheklangan ad setga ajratish (eski Existing Customer Budget Cap olib tashlangan: [[meta-kampaniya-tuzilmalari]]) ([[learning-phase-qoidalari]]).
 
 ## Manba
 

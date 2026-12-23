@@ -134,6 +134,18 @@ def scan_hooks_and_mcp() -> tuple[str, str, list[str]]:
         except Exception as exc:
             errors.append(f".mcp.json buzilgan: {exc}")
 
+    # O'rnatilgan plagin begona loyihada ishlaydi: serverni faqat plagin papkasidan ochishi va loyiha yozuvini bosib o'tishi shart
+    try:
+        plugin = json.loads((VAULT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")).get("mcpServers", {})
+        project = json.loads(mcp_path.read_text(encoding="utf-8")).get("mcpServers", {}) if mcp_path.is_file() else {}
+        for name in sorted(set(project) - set(plugin)):
+            errors.append(f".mcp.json: `{name}` plugin.json da yo'q, begona loyihadagi kodni ishga tushirishi mumkin")
+        for name, entry in plugin.items():
+            if not str((entry.get("args") or [""])[0]).startswith("${CLAUDE_PLUGIN_ROOT}/"):
+                errors.append(f"plugin.json: `{name}` ${{CLAUDE_PLUGIN_ROOT}} dan ochilmaydi")
+    except Exception as exc:
+        errors.append(f"MCP sozlamasi o'qilmadi: {exc}")
+
     if errors:
         return "fail", f"{len(errors)} xato, {len(warnings)} ogohlantirish", errors + warnings
     if warnings:

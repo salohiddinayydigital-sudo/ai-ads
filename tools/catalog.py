@@ -469,12 +469,13 @@ def version_sync(root: Path | None = None, dry_run: bool = False) -> list[str]:
 CANONICAL_MANIFEST = VAULT / ".claude-plugin" / "plugin.json"
 CODEX_MANIFEST = VAULT / ".codex-plugin" / "plugin.json"
 CODEX_ONLY_KEYS = ("suggestedPrompts", "interface")
+CLAUDE_ONLY_KEYS = ("mcpServers",)  # ${CLAUDE_PLUGIN_ROOT} ni faqat Claude Code ochadi; Codex ombordagi .mcp.json dan oladi
 
 
 def expected_codex_manifest() -> dict | None:
     if not CANONICAL_MANIFEST.is_file():
         return None
-    base = {k: v for k, v in json.loads(CANONICAL_MANIFEST.read_text(encoding="utf-8")).items() if k not in CODEX_ONLY_KEYS}
+    base = {k: v for k, v in json.loads(CANONICAL_MANIFEST.read_text(encoding="utf-8")).items() if k not in (*CODEX_ONLY_KEYS, *CLAUDE_ONLY_KEYS)}
     if CODEX_MANIFEST.is_file():
         cur = json.loads(CODEX_MANIFEST.read_text(encoding="utf-8"))
         for k in CODEX_ONLY_KEYS:

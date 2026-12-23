@@ -28,7 +28,14 @@
  "no_data": "No data",
  "synthetic": "SYNTHETIC DEMO DATA",
  "evidence": "Evidence",
- "footer": "Figures computed in code from metrics.v1; label: MEASURED_ACCOUNT_DATA.",
+ "footer": "Figures computed in code from the ad account export (MEASURED_ACCOUNT_DATA).",
  "min_sample": "Small sample (<{n} conversions)",
- "verdict": "Verdict"
+ "verdict": "Verdict",
+ "footer_synthetic": "Figures computed from made-up demo data: not the result of a real account.",
+ "low": "lowest",
+ "high": "highest",
+ "no_result_days": "{n} days had no results and are not on the line",
+ "status": "Status",
+ "p_win": "Chance to win",
+ "all_results": "all results"
 }

@@ -10,7 +10,7 @@ updated: 2026-10-18
 # 🔌 MCP SERVER VA MULTI-HARNESS INTEGRATSIYASI
 
 ## 1. Ichki STDIO MCP Server (`tools/tyrion-mcp-server.py`)
-Tyrion v10.1 hech qanday tashqi kutubxonasiz (`stdlib` Python JSON-RPC 2.0) ishlaydigan shaxsiy **Model Context Protocol (MCP)** serveriga ega (`.mcp.json` ichida `tyrion-core` sifatida faol). U 7 ta asosiy dvigatelni AI agentlarga to'g'ridan-to'g'ri tool sifatida ochib beradi:
+Tyrion v10.1 hech qanday tashqi kutubxonasiz (`stdlib` Python JSON-RPC 2.0) ishlaydigan shaxsiy **Model Context Protocol (MCP)** serveriga ega (`.mcp.json` ichida `tyrion-core` sifatida faol). U dvigatellarni AI agentlarga to'g'ridan-to'g'ri asbob sifatida ochib beradi. Asosiylari:
 - `tyrion_meta_audience` — 4-qatlamli Meta Ads auditoriya va Exclusion matritsasi.
 - `tyrion_breakdown_effect` — Marginal vs Average CPA tuzog'i tekshiruvi.
 - `tyrion_creative_matrix` — 3x3 Andromeda kreativ matritsa va 3 tilli Hooklar.
@@ -20,8 +20,8 @@ Tyrion v10.1 hech qanday tashqi kutubxonasiz (`stdlib` Python JSON-RPC 2.0) ishl
 - `tyrion_brain_search` — 101 ta atomik qayd va 8 ta playbook bo'yicha 0-token qidiruv.
 
 ## 2. Tashqi Platforma MCP Serverlari (`.mcp.json`)
-- **Meta Ads MCP (`pipeboard-co/meta-ads-mcp`):** `META_ACCESS_TOKEN` o'rnatilgach, jonli kampaniya va ad set o'qish uchun yoqiladi.
-- **Google Ads MCP (`googleads/google-ads-mcp`):** Rasmiy Google Ads read-only GAQL serveri.
+- **Meta Ads MCP (rasmiy, `https://mcp.facebook.com/ads`):** OAuth bilan ulanadi, jonli kampaniya va statistikani o'qiydi; yozish asboblari Spend-Guard darvozasidan o'tadi. Ulash tartibi: `docs/integrations.md`.
+- **Google Ads MCP (`googleads/google-ads-mcp`):** Rasmiy Google Ads serveri (GAQL o'qish; `assets_*` va `labels_*` yozish asboblari ham bor, `tools_config.yaml` da o'chiriladi).
 
 ## 3. Multi-Harness Eksport (`tools/harness-export.py`)
 `affaan-m/ECC` singari, Tyrion qoidalarini dublikat saqlamasdan istalgan AI muhitiga moslashtiradi:
