@@ -1,7 +1,7 @@
 {
   "name": "tyrion",
   "displayName": "Tyrion",
-  "version": "10.1.0",
+  "version": "10.1.1",
   "description": "Tyrion v10.1 — The Calibrated Single-Root ECC Paid Media & Targetology Operating System. 22 specialist agents, 22 skills, 101 atomic knowledge notes, 9 playbooks, 6 context modes, 51 slash commands, 39 deterministic CLI tools, Universal Auto-Router, Native STDIO MCP Server (11 tools), Detailed Targeting Accuracy Engine (6-Status Verification), Live Meta Ads Graph API v26.0 Insights Sync, Breakdown Effect Studio, CAPI v26.0 Builder, Multi-Harness Exporter, and Visual Studio.",
   "author": {
     "name": "Salohiddin",
@@ -36,6 +36,15 @@
   "skills": "./skills/",
   "commands": "./commands/",
   "hooks": "./hooks/hooks.json",
+  "mcpServers": {
+    "tyrion-core": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cjs",
+        "--mcp"
+      ]
+    }
+  },
   "userConfig": {
     "hooks_enabled": {
       "type": "boolean",

@@ -182,6 +182,22 @@ def normalize_bcp47_language(lang: str) -> dict[str, Any]:
     }
 
 
+_NAMED_CURRENCY = (
+    ("USD", r"\$\s?\d|\d\s?\$|\bdol+ar|\busd\b|долл?ар|\bбакс"),
+    ("UZS", r"\bso['ʻʼ`’]?m(?:ga|da|dan|lik|ni|ning)?\b|(?:\d|ming|mln|million|mlrd|milliard)\s?sum\b|(?:\d|тыс\w*\.?|млн|миллион\w*)\s?сум(?:ов|а|ы)?\b|\bсўм|\buzs\b"),
+    ("EUR", r"€|\beuro?s?\b|\bевро\b|\byevro"),
+    ("RUB", r"₽|\brubl|\brub\b|\bрубл"),
+    ("KZT", r"₸|\btenge|\bтенге"),
+)
+
+
+def named_currency(text: str) -> str | None:
+    """So'rovda aynan bitta valyuta aytilgan bo'lsa, o'sha. Ikkitasi aralash kelsa hukm chiqarilmaydi."""
+    low = (text or "").lower()
+    found = [code for code, pat in _NAMED_CURRENCY if re.search(pat, low)]
+    return found[0] if len(found) == 1 else None
+
+
 def detect_market(
     text: str = "",
     explicit_market: str | None = None,
@@ -189,6 +205,9 @@ def detect_market(
     currency: str | None = None,
     detected_lang: str | None = None,
 ) -> dict[str, Any]:
+    # 0. Money named in the request itself ("kecha 40 dollar yedi") decides the currency, not the market
+    currency = currency or named_currency(text)
+
     # 1. Explicit argument or env override
     for candidate in (explicit_market, os.environ.get("TYRION_MARKET")):
         if candidate and candidate.strip().lower() in SUPPORTED_MARKETS:

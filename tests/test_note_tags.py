@@ -41,8 +41,10 @@ class NoteTagTests(unittest.TestCase):
         self.assertEqual(set(bs.TAG_ALIASES.values()) - used, set())
 
     def test_old_word_still_finds_the_note(self) -> None:
-        item = {"name": "x", "tags": "[voronka]", "description": "", "text": ""}
-        self.assertEqual(bs.score(item, ["funnel"]), bs.score(item, ["voronka"]))
+        item = {"name": "x", "path": "wiki/x.md", "layer": "wiki", "tags": "[voronka]", "description": "", "text": ""}
+        self.assertTrue(bs.rank([item], "voronka"))
+        self.assertTrue(bs.rank([item], "funnel"))
+        self.assertFalse(bs.rank([item], "bloger"))
 
 
 if __name__ == "__main__":

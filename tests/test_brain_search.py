@@ -19,6 +19,17 @@ class BrainSearchTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr[-300:])
         self.assertIn("meta-katta-byudjet-scaling", proc.stdout)
 
+    def test_everyday_questions_find_the_right_note(self) -> None:
+        # Uch tilda; "lid" so'zi "validate" ichidan topilmasligi, sinov savollari natijaga chiqmasligi kerak
+        for query, wanted in (("lid sifati", "lead-quality-loop"), ("лид сифати", "lead-quality-loop"), ("lead quality", "lead-quality-loop"),
+                              ("выгорание креатива", "creative-strategist"), ("avtoservis reklama", "nisha-b2b-avtoservis"),
+                              ("akkaunt bloklandi", "account-recovery-"), ("конкуренты реклама", "sop-raqobat-tahlili"),
+                              ("ko'chmas mulk", "nisha-kochmas-mulk"), ("break even roas", "skills/budget/SKILL.md")):
+            out = self._run("search", query, "--top", "5").stdout
+            self.assertIn(wanted, out, query)
+            self.assertNotIn("evals/", out, query)
+        self.assertNotIn("ads-validate", self._run("search", "lid sifati", "--top", "5").stdout)
+
     def test_stats_reports_no_orphans(self) -> None:
         proc = self._run("stats")
         self.assertEqual(proc.returncode, 0, proc.stderr[-300:])

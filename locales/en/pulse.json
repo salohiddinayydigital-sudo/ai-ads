@@ -1,0 +1,67 @@
+{
+ "severity": {"critical": "Urgent", "warning": "Attention", "info": "Info"},
+ "chance": "Chance this is random: {p}.",
+ "less_than": "under {v}",
+ "checks": {
+  "pacing_over": {
+   "title": "Spend is above plan",
+   "evidence": "Spending {actual_daily_avg} a day on average against a plan of {planned_daily}: {deviation_pct}% more.",
+   "step": "Check campaign limits and recently switched-on ads. Lower the budget only after approval."
+  },
+  "pacing_under": {
+   "title": "Spend is below plan",
+   "evidence": "Spending {actual_daily_avg} a day on average against a plan of {planned_daily}: {deviation_pct}% less.",
+   "step": "Check for rejected or stopped ads and an audience that is too narrow. Change the budget only after approval."
+  },
+  "cpa_drift": {
+   "title": "Cost per result went up",
+   "evidence": "One result cost {cpa_baseline} before and costs {cpa_recent} now: {change_pct}% more. Results in the latest period: {recent_conversions}, before that: {baseline_conversions}.",
+   "step": "First check that tracking (the pixel) works, then whether the creative is worn out. Change creative or budget only after approval."
+  },
+  "cpa_drift_insufficient": {
+   "title": "Cost per result: not enough data yet",
+   "evidence": "Results in the latest period: {recent_conversions}, before that: {baseline_conversions}. Each period needs at least {min_conversions}.",
+   "step": "Draw no conclusion yet; wait until more results come in."
+  },
+  "roas_drift": {
+   "title": "Return on ad spend (ROAS) went down",
+   "evidence": "ROAS was {roas_baseline} and is {roas_recent} now: {change_pct}% lower.",
+   "step": "Check average order value, tracking and audience saturation. Make changes only after approval."
+  },
+  "roas_drift_insufficient": {
+   "title": "ROAS: not enough data yet",
+   "evidence": "Results in the latest period: {recent_conversions}, before that: {baseline_conversions}. Each period needs at least {min_conversions}.",
+   "step": "Draw no conclusion about ROAS yet."
+  },
+  "fatigue": {
+   "title": "The creative is worn out",
+   "evidence": "Each person now sees the ad {frequency_recent} times on average (was {frequency_baseline}), and the click rate (CTR) went from {ctr_baseline_pct}% to {ctr_recent_pct}%.",
+   "step": "Prepare a creative with a new angle or format. Swap it in only after approval."
+  },
+  "tracking_break": {
+   "title": "Results may have stopped being counted",
+   "evidence": "Over the last {window_days} days there were {conv_per_day_recent} results a day, against {conv_per_day_baseline} before. Spend is still {spend_vs_baseline_pct}% of its earlier level.",
+   "step": "Check the pixel, CAPI, the site form and the bot today. Do not stop the campaign yet: first confirm that tracking works."
+  },
+  "spend_spike": {
+   "title": "Spend jumped in one day",
+   "evidence": "{last_day_spend} was spent on {last_day}; a usual day is {median_prior}, so {factor} times more.",
+   "step": "Look in the account's change log for a new ad or a changed limit on that day."
+  },
+  "delivery_learning_limited": {
+   "title": "The ad is stuck in learning",
+   "evidence": "“{entity_name}”, {date}: too few results a week (learning limited).",
+   "step": "Consider merging small ad sets or optimising for an earlier event. Make changes only after approval."
+  },
+  "delivery_rejected": {
+   "title": "Ad rejected",
+   "evidence": "“{entity_name}”, {date}: the platform rejected this ad.",
+   "step": "Read the rejection reason and prepare a corrected version. Submit it only after approval."
+  },
+  "platform_anomaly": {
+   "title": "The platform reported an unusual change",
+   "evidence": "",
+   "step": "Compare it with your own numbers. If it holds, move on to the matching check."
+  }
+ }
+}

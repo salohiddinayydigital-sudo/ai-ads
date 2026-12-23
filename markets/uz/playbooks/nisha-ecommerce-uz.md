@@ -19,7 +19,7 @@ To'g'ridan-to'g'ri "Sotib oling, narxi X so'm" degan katalog rasmlar past CTR va
 - **Yuqori chek ($50–$1,000, texnika/mebel):** Reels Demo → Landing yoki TG Bot → **Uzum Nasiya / Alif Nasiya (oyiga X so'mdan, boshlang'ich to'lovsiz)** taklifi → Call-center tasdiqlash.
 
 ## 3. Meta Ads Auditoriya Sozlamasi
-- `tyrion_run meta-audience architect --niche ecom --budget 100 --geo tashkent --has-pixel --has-crm`
+- `tyrion_run meta-audience architect --niche ecom --daily-budget 100 --geo tashkent --has-pixel --has-crm`
 - **BOF Dynamic Retargeting:** `AddToCart 14d` va `ViewContent 14d` (`Purchase 30d` exclude) uchun: *"Savatchangizda qolgan mahsulotga bugun bepul yetkazib berish!"*
 
 **Bog'liq:** [[nisha-playbooklar]] · [[optimitzaetsiya-va-case]] · [[metrikalar-formulalari]]

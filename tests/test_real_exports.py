@@ -21,6 +21,30 @@ def _csv(tmp: str, text: str, name: str = "x.csv") -> Path:
     return p
 
 
+class SearchCampaignAdviceTests(unittest.TestCase):
+    """Google'da "hook" yo'q, brend kampaniyasi esa arzon bo'lgani uchun ko'paytirilmaydi."""
+
+    def test_google_campaigns_get_search_advice(self) -> None:
+        for lang, hook in (("uz", "Hook"), ("ru", "хук"), ("en", "hook")):
+            res = ae.analyze_export(FX / "google_campaigns.csv", lang=lang)
+            got = {d["name"]: d for d in res["decisions"]}
+            self.assertIn("search-ads pmax", got["PMax"]["action"])
+            self.assertEqual(got["Brand"]["verdict"], "KEEP_AND_MONITOR")
+            self.assertIn("search-ads share", got["Brand"]["action"])
+            self.assertTrue(got["Search | Kurs"]["verdict"].startswith("SCALE"))
+            text = ae.render_text(res, lang=lang)
+            self.assertNotIn(hook, text)
+            self.assertIn("search-ads share", text)
+            self.assertNotRegex(text, r"(chastota|частота|frequency) —")
+
+    def test_meta_export_keeps_creative_advice(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            res = ae.analyze_export(_csv(tmp, "Campaign name,Amount spent (USD),Leads\nBrand video,100,40\nYangi,300,10\n"), target_cpa=8.0)
+        got = {d["name"]: d for d in res["decisions"]}
+        self.assertTrue(got["Brand video"]["verdict"].startswith("SCALE"))
+        self.assertIn("Hook", got["Yangi"]["action"])
+
+
 class MetaUiExportTests(unittest.TestCase):
     def test_ad_level_names_and_parents(self) -> None:
         res = ae.analyze_export(FX / "meta_ui_en.csv", target_cpa=8.0)

@@ -35,6 +35,7 @@ for _s in (sys.stdout, sys.stderr):
             pass
 
 ROOT = _TOOLS_DIR.parent
+LOCALES = ROOT / "locales"
 CONFIG_LABEL = "HEURISTIC_PRIOR_MODEL"
 DEFAULT_CONFIG: dict = {
     "window_days": 7,
@@ -421,6 +422,7 @@ def run_pulse(rows_doc, state: dict | None = None, anomaly_doc=None, client: str
         "read_only": True,
         "executed_actions": [],
         "synthetic": synthetic,
+        "currency": str((state.get("goals") or {}).get("currency") or next((r.get("currency") for r in rows if r.get("currency")), "") or ""),
         "windows": ctx.windows(),
         "config": {k: cfg[k] for k in DEFAULT_CONFIG},
         "config_label": CONFIG_LABEL + (" (state.pulse_config bilan qayta yozilgan: " + ", ".join(sorted(user_cfg)) + ")" if user_cfg else ""),
@@ -430,6 +432,66 @@ def run_pulse(rows_doc, state: dict | None = None, anomaly_doc=None, client: str
     }
 
 
+# ───────────────────────────── odam tilida ─────────────────────────────
+_MONEY_KEYS = {"planned_daily", "actual_daily_avg", "cpa_recent", "cpa_baseline", "last_day_spend", "median_prior"}
+
+
+def money(value: float, currency: str) -> str:
+    """$1,234 / 1 234 000 UZS; valyuta noma'lum bo'lsa sonning o'zi."""
+    text = f"{value:,.0f}" if abs(value) >= 1000 or float(value).is_integer() else f"{value:,.2f}"
+    if currency == "USD":
+        return f"${text}"
+    return text.replace(",", " ") + (f" {currency}" if currency else "")
+
+
+def _plain(key: str, value, currency: str) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return str(value)
+    if key in _MONEY_KEYS:
+        return money(value, currency)
+    v = abs(value) if key.endswith("_pct") else value
+    return f"{round(v, 0 if abs(v) >= 10 else 2):,.10g}".replace(",", " ")
+
+
+def _text_key(finding: dict) -> str:
+    check, ev = str(finding.get("check") or ""), finding.get("evidence")
+    if finding.get("status") == "insufficient_data":
+        return f"{check}_insufficient"
+    if check == "pacing" and isinstance(ev, dict):
+        return "pacing_over" if _num(ev.get("deviation_pct")) > 0 else "pacing_under"
+    if check == "delivery_status" and isinstance(ev, dict):
+        return "delivery_rejected" if ev.get("status") in ("rejected", "disapproved") else f"delivery_{ev.get('status')}"
+    return check
+
+
+def explain(finding: dict, lang: str = "uz", currency: str = "") -> dict:
+    """Topilmani mijoz o'qiydigan gapga aylantiradi: {severity, title, evidence, step}. Notanish topilma o'z matni bilan qoladi."""
+    texts = _load_json(LOCALES / (lang if (LOCALES / lang / "pulse.json").is_file() else "en") / "pulse.json", "pulse.json")
+    ev = finding.get("evidence")
+    raw = "; ".join(f"{k}: {_plain(k, v, currency)}" for k, v in ev.items() if not isinstance(v, (dict, list))) if isinstance(ev, dict) else str(ev or "")
+    sev = str(finding.get("severity") or "info").lower()
+    out = {"severity": texts["severity"].get(sev, sev), "title": str(finding.get("title") or finding.get("check") or finding.get("id") or "—"),
+           "evidence": raw, "step": str(finding.get("next_step") or finding.get("recommendation") or "")}
+    t = texts["checks"].get(_text_key(finding))
+    if not t or not isinstance(ev, dict):
+        return out
+    try:
+        line = t["evidence"].format(**{k: _plain(k, v, currency) for k, v in ev.items()})
+    except (KeyError, IndexError):  # eski yoki qo'lda yozilgan pulse fayli: maydonlar boshqacha
+        return out
+    p = ev.get("p_value")
+    if isinstance(p, (int, float)):
+        line += " " + texts["chance"].format(p=texts["less_than"].format(v="0.1%") if p < 0.001 else f"{p * 100:.2g}%")
+    return {**out, "title": t["title"], "evidence": line or raw, "step": t["step"]}
+
+
+_CHECK_NAMES = {"pacing": "Sarf rejaga mosligi", "cpa_drift": "Natija narxi", "roas_drift": "Reklama qaytimi (ROAS)", "fatigue": "Kreativ charchog'i",
+                "tracking_break": "O'lchov ishlashi", "spend_spike": "Sarf sakrashi", "delivery_status": "Reklama holati", "platform_anomaly": "Platforma signali"}
+_STATUS_NAMES = {"flagged": "muammo topildi", "ok": "joyida", "skipped": "tekshirilmadi, kerakli ma'lumot berilmagan", "insufficient_data": "xulosa uchun ma'lumot kam"}
+
+
 def render_markdown(rep: dict) -> str:
     w = rep["windows"]
     lines = [f"# Pulse — {rep['client'] or 'mijoz'} · {w['as_of']}", "",
@@ -437,19 +499,20 @@ def render_markdown(rep: dict) -> str:
              f"Chegaralar: `{rep['config_label']}`" + (" · **sintetik ma'lumot**" if rep["synthetic"] else ""),
              "Pulse faqat o'qiydi: hech qanday hisob o'zgarishi bajarilmagan.", ""]
     s = rep["summary"]
-    lines.append(f"**Jami:** {s['critical']} critical · {s['warning']} warning · {s['info']} info")
+    lines.append(f"**Jami:** {s['critical']} ta jiddiy · {s['warning']} ta diqqat · {s['info']} ta ma'lumot")
     lines.append("")
     if not rep["findings"]:
         lines.append("Muammo topilmadi.")
     for f in rep["findings"]:
-        lines.append(f"## [{f['severity'].upper()}] {f['id']}")
-        lines.append(f"- Dalil ({f['evidence_label']}): `{json.dumps(f['evidence'], ensure_ascii=False)}`")
-        lines.append(f"- Keyingi qadam: {f['next_step']}")
+        x = explain(f, "uz", rep.get("currency") or "")
+        lines.append(f"## {x['severity']}: {x['title']}")
+        lines.append(f"- Dalil ({f['evidence_label']}): {x['evidence']}")
+        lines.append(f"- Keyingi qadam: {x['step']}")
         lines.append(f"- Tasdiq kerak: {'ha' if f['needs_approval'] else 'yo`q (faqat tekshiruv)'}")
         lines.append("")
     lines.append("## Tekshiruvlar")
     for c in rep["checks"]:
-        lines.append(f"- {c['check']}: {c['status']}")
+        lines.append(f"- {_CHECK_NAMES.get(c['check'], c['check'])}: {_STATUS_NAMES.get(c['status'], c['status'])}")
     return "\n".join(lines) + "\n"
 
 

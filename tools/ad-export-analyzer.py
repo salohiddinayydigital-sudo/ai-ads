@@ -617,6 +617,30 @@ _TEXT: dict[str, dict[str, tuple[str, str]]] = {
         "EXCLUDED": ("Different conversion goal (outside the filter)", "—"),
     },
 }
+# Google/Yandex qidiruvida "hook" yo'q: maslahat so'rov, sahifa va kanalga qaratiladi
+_SEARCH_TEXT: dict[str, dict[str, tuple[str, str]]] = {
+    "uz": {
+        "SEARCH_REBUILD": ("", "Avval qidiruv so'rovlarini tozalang (`search-ads terms`: minus so'zlar), keyin sayt sahifasini tekshiring (`landing-audit`). Yordam bermasa to'xtating."),
+        "PMAX_REBUILD": ("", "Avval pul qaysi kanal va tovarga ketganini ko'ring (`search-ads pmax`, `search-ads shopping`), brend so'rovlarini chiqarib tashlang. Yordam bermasa to'xtating."),
+        "BRAND_KEEP": ("CPA {cpa}, {conv} konversiya. Brend so'rovi: odam sizni allaqachon bilib qidirgan, shuning uchun arzon",
+                       "Byudjetni faqat brend ko'rsatishlari pul yetmay yo'qolayotgan bo'lsa oshiring (`search-ads share`). Yangi mijoz uchun brendsiz kampaniyani kengaytiring."),
+    },
+    "ru": {
+        "SEARCH_REBUILD": ("", "Сначала почистите поисковые запросы (`search-ads terms`: минус-слова), затем проверьте страницу (`landing-audit`). Не помогло — остановите."),
+        "PMAX_REBUILD": ("", "Сначала посмотрите, на какие каналы и товары ушли деньги (`search-ads pmax`, `search-ads shopping`), исключите брендовые запросы. Не помогло — остановите."),
+        "BRAND_KEEP": ("CPA {cpa}, {conv} конв. Брендовый запрос: человек уже знает вас и ищет сам, поэтому дёшево",
+                       "Повышайте бюджет, только если брендовые показы теряются из-за бюджета (`search-ads share`). За новыми клиентами расширяйте небрендовую кампанию."),
+    },
+    "en": {
+        "SEARCH_REBUILD": ("", "First clean up the search terms (`search-ads terms`: negatives), then check the page (`landing-audit`). If that does not help, stop it."),
+        "PMAX_REBUILD": ("", "First see which channels and products took the money (`search-ads pmax`, `search-ads shopping`) and exclude brand queries. If that does not help, stop it."),
+        "BRAND_KEEP": ("CPA {cpa}, {conv} conversions. Brand query: these people already know you and searched for you, so it is cheap",
+                       "Raise the budget only if brand impressions are lost to budget (`search-ads share`). For new customers, expand a non-brand campaign."),
+    },
+}
+_SEARCH_HEADERS = re.compile(r"impr\.? share|lost is|cost ?/ ?conv|campaign type|match type|search term|тип кампании|доля показов|тип соответствия|поисковый запрос|стоимость конв", re.I)
+_PMAX = re.compile(r"\bp-?max\b|performance max|максимальная эффективность", re.I)
+_BRAND = re.compile(r"(?<!\w)(?<!non-)(?<!non )(?<!не)(?:brand|brend|бренд)", re.I)
 LANGS = tuple(_TEXT)
 # (maqsad berilgan, akkaunt o'rtachasi) × (nominativ, qaratqich)
 _TARGET_NAME = {
@@ -811,6 +835,11 @@ def analyze_export(
     if days and days < 3:
         warnings.append(wt["short"].format(n=days))
 
+    search_ads = any(_SEARCH_HEADERS.search(h) for h in all_headers)
+    type_col = next((h for h in all_headers if re.fullmatch(r"\s*(campaign type|тип кампании)\s*", h, re.I)), None)
+    name_col = next((o for o, f in mapping.items() if f == "campaign"), None)
+    campaign_types = {str(r.get(name_col) or "").strip(): str(r.get(type_col) or "") for r in raw_rows} if type_col and name_col else {}
+
     wasted_spend = 0.0
     learning_limited_count = 0
     decisions: list[dict] = []
@@ -835,12 +864,22 @@ def analyze_export(
         kill_at = None
         if target:
             kill_at = target * (kill_x if conv <= 0 else 5.0)
+        texts = txt[verdict]
+        if search_ads:
+            label = f"{x.get('name', '')} {campaign_types.get(x.get('name', ''), '')}"
+            stxt = _SEARCH_TEXT.get(lang, _SEARCH_TEXT["uz"])
+            if verdict == "KILL_OR_REBUILD":
+                texts = (texts[0], stxt["PMAX_REBUILD" if _PMAX.search(label) else "SEARCH_REBUILD"][1])
+            elif verdict.startswith("SCALE") and _BRAND.search(label):
+                verdict, texts = "KEEP_AND_MONITOR", stxt["BRAND_KEEP"]
+        if x["frequency"] is None:
+            texts = (re.sub(r", (chastota|частота|frequency) \{freq\}", "", texts[0]), texts[1])
         reason, action = (t.format(
             spend=fmt_money(spend, ccy_code), cpa=fmt_money(x["cpa"], ccy_code), target=fmt_money(target, ccy_code), conv=conv,
             x=(f"{(spend / target if conv <= 0 else x['cpa'] / target):.1f}" if target else "—"),
             p=_chance((x.get("evidence") or {}).get("chance_pct")), kill_at=fmt_money(kill_at, ccy_code), need=5,
             tn=names[0], tg=names[1],
-            freq=x["frequency"] if x["frequency"] is not None else "—", action=x["conversion_action_type"]) for t in txt[verdict])
+            freq=x["frequency"] if x["frequency"] is not None else "—", action=x["conversion_action_type"]) for t in texts)
         decisions.append({
             **x,
             "target_cpa": round(float(target), 2) if judgeable else None,
@@ -929,7 +968,7 @@ def render_text(res: dict, lang: str = "uz", per_group: int = 12) -> str:
             parent = " / ".join((d.get("parents") or {}).values())
             out.append(f"• {d['name']}" + (f"  ({parent})" if parent else ""))
             out.append(f"    {ui['why']}: {d['reason']}")
-            if prefix != "KEEP":
+            if prefix != "KEEP" or d["action"] != _TEXT.get(lang, _TEXT["uz"])["KEEP_AND_MONITOR"][1]:
                 out.append(f"    {ui['do']}: {d['action']}")
         if len(group) > per_group:
             out.append("  " + ui["more"].format(n=len(group) - per_group))

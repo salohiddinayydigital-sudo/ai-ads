@@ -27,6 +27,7 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import pulse as pulse_mod  # noqa: E402
 import tyrion_core as tcore  # noqa: E402
 
 TOOLS = Path(__file__).resolve().parent
@@ -144,18 +145,19 @@ def build_model(state: dict, metrics: list[dict], ledger: list[dict], pulse, lan
         items = pulse.get("findings") or pulse.get("alerts") or pulse.get("checks") or []
     else:
         items = pulse or []
+    currency = goals.get("currency") or next((str(r["currency"]) for r in metrics if r.get("currency")), "")
     alerts = []
     for it in items:
         if isinstance(it, dict):
-            alerts.append({"severity": str(it.get("severity", "info")).lower(),
-                           "title": str(it.get("title") or it.get("check") or it.get("id") or "—"),
-                           "evidence": str(it.get("evidence") or ""), "next_step": str(it.get("next_step") or it.get("recommendation") or ""),
+            x = pulse_mod.explain(it, lang, currency)
+            alerts.append({"severity": str(it.get("severity", "info")).lower(), "severity_text": x["severity"],
+                           "title": x["title"], "evidence": x["evidence"], "next_step": x["step"],
                            "needs_approval": bool(it.get("needs_approval")), "owner": it.get("owner"), "metric": it.get("metric")})
     alerts.sort(key=lambda a: SEV_ORDER.get(a["severity"], 3))
     steps = [dict(s) for s in (state.get("next_steps") or []) if isinstance(s, dict)]
     for a in alerts:
         if a["next_step"]:
-            steps.append({"action": a["next_step"], "owner": a["owner"] or "—", "metric": a["metric"] or "—", "due": ""})
+            steps.append({"action": a["next_step"], "owner": a["owner"], "metric": a["metric"], "due": ""})
     exps = []
     for e in ledger:
         p = e.get("win_probability", e.get("p_win", e.get("prob_win")))
@@ -163,8 +165,8 @@ def build_model(state: dict, metrics: list[dict], ledger: list[dict], pulse, lan
                      "verdict": str(e.get("verdict") or ""), "p_win": p if isinstance(p, (int, float)) else None})
     return {"L": L, "lang": lang, "name": state.get("name") or state.get("slug") or "Client",
             "synthetic": bool(state.get("synthetic")) or any(r.get("synthetic") for r in metrics[:50]),
-            "period": (dates[0], dates[-1]) if dates else None, "currency": goals.get("currency") or "",
-            "target_cpa": goals.get("target_cpa"), "target_roas": goals.get("target_roas"), "event": event or "all",
+            "period": (dates[0], dates[-1]) if dates else None, "currency": currency,
+            "target_cpa": goals.get("target_cpa"), "target_roas": goals.get("target_roas"), "event": event or L["all_results"],
             "total": total, "by_day": by_day, "channels": channels, "creatives": creatives, "experiments": exps,
             "alerts": alerts, "steps": steps, "baseline": state.get("baseline") or {}}
 
@@ -175,37 +177,58 @@ def _fmt(v, nd=2, pct=False) -> str:
     return f"{v * 100:.{nd}f}%" if pct else f"{v:,.{nd}f}"
 
 
+def _money(v, m: dict) -> str:
+    return "—" if v is None else pulse_mod.money(v, m["currency"])
+
+
 def _tiles(m: dict) -> list[dict]:
     t, L = m["total"], m["L"]
 
     def goal(val, target, lower_better):
-        if val is None or not target:
+        if not target:
             return "na", L["no_target"]
-        ok = val <= target if lower_better else val >= target
-        return ("good" if ok else "bad"), f"{L['target']}: {_fmt(target)}"
+        shown = f"{L['target']}: {_money(target, m) if lower_better else _fmt(target)}"
+        if val is None:
+            return "na", shown
+        return ("good" if (val <= target if lower_better else val >= target) else "bad"), shown
 
     s_cpa, n_cpa = goal(t["cpa"], m["target_cpa"], True)
     s_roas, n_roas = goal(t["roas"], m["target_roas"], False)
     return [
-        {"k": L["spend"], "v": _fmt(t["spend"]), "s": "na", "n": m["currency"]},
+        {"k": L["spend"], "v": _money(t["spend"], m), "s": "na", "n": ""},
         {"k": L["conversions"], "v": _fmt(t["conv"], 0), "s": "na", "n": m["event"]},
-        {"k": L["cpa"], "v": _fmt(t["cpa"]), "s": s_cpa, "n": n_cpa},
+        {"k": L["cpa"], "v": _money(t["cpa"], m), "s": s_cpa, "n": n_cpa},
         {"k": L["roas"], "v": _fmt(t["roas"]), "s": s_roas, "n": n_roas},
         {"k": L["ctr"], "v": _fmt(t["ctr"], 2, True), "s": "na", "n": ""},
     ]
 
 
-def _svg_trend(days: list[dict], key: str, color_var: str) -> str:
+def _svg_trend(m: dict, key: str, color_var: str) -> str:
+    """Kunlik chiziq: natijasiz kunda uziladi, har kun ustida qiymati chiqadi (brauzer tooltip'i), ostida sana va eng kam/ko'p qiymat."""
+    days, L, e = m["by_day"], m["L"], html.escape
     pts = [(i, d[key]) for i, d in enumerate(days) if d.get(key) is not None]
     if len(pts) < 2:
         return ""
-    w, h, pad = 560, 120, 8
-    mx, mn = max(v for _, v in pts), min(v for _, v in pts)
-    span = (mx - mn) or 1.0
-    n = max(len(days) - 1, 1)
-    coords = " ".join(f"{pad + i / n * (w - 2 * pad):.1f},{h - pad - (v - mn) / span * (h - 2 * pad):.1f}" for i, v in pts)
-    return (f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(key)}" class="spark">'
-            f'<polyline fill="none" stroke="var({color_var})" stroke-width="2" points="{coords}"/></svg>')
+    w, h, pad = 1000, 120, 8
+    lo, hi = min(pts, key=lambda p: p[1]), max(pts, key=lambda p: p[1])
+    span, step = (hi[1] - lo[1]) or 1.0, (w - 2 * pad) / max(len(days) - 1, 1)
+    segments: list[list[str]] = []
+    prev = None
+    for i, v in pts:
+        if prev is None or i != prev + 1:
+            segments.append([])
+        segments[-1].append(f"{pad + i * step:.1f},{h - pad - (v - lo[1]) / span * (h - 2 * pad):.1f}")
+        prev = i
+    lines = "".join(f'<polyline fill="none" stroke="var({color_var})" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+                    f'vector-effect="non-scaling-stroke" points="{" ".join(g if len(g) > 1 else g * 2)}"/>' for g in segments)
+    hover = "".join(f'<rect class="day" x="{pad + (i - .5) * step:.1f}" y="0" width="{step:.1f}" height="{h}">'
+                    f'<title>{e(d["date"])}: {e(_money(d.get(key), m))}</title></rect>' for i, d in enumerate(days))
+    notes = [f"{L['low']} {_money(lo[1], m)} ({days[lo[0]]['date']})", f"{L['high']} {_money(hi[1], m)} ({days[hi[0]]['date']})"]
+    if len(pts) < len(days):
+        notes.append(L["no_result_days"].format(n=len(days) - len(pts)))
+    return (f'<figure><figcaption><b>{e(L[key])}</b> <span>{e(" · ".join(notes))}</span></figcaption>'
+            f'<svg viewBox="0 0 {w} {h}" preserveAspectRatio="none" role="img" aria-label="{e(L[key] + ": " + ", ".join(notes))}" class="spark">{lines}{hover}</svg>'
+            f'<div class="axis"><span>{e(days[0]["date"])}</span><span>{e(days[-1]["date"])}</span></div></figure>')
 
 
 CSS = """
@@ -216,17 +239,33 @@ main{max-width:980px;margin:0 auto;padding:24px 16px}h1{font-size:1.6rem;margin:
 .meta{color:var(--mut)}.banner{background:var(--warn);color:#000;padding:4px 10px;border-radius:6px;display:inline-block;font-weight:600;font-size:.8rem}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
 .tile .k{color:var(--mut);font-size:.8rem}.tile .v{font-size:1.5rem;font-weight:700}.tile .n{font-size:.78rem;color:var(--mut)}.tile.good{border-left:4px solid var(--good)}.tile.bad{border-left:4px solid var(--bad)}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.9rem}th{color:var(--mut);font-weight:600}
-.sev{font-weight:700;text-transform:uppercase;font-size:.72rem}.sev.critical,.sev.high{color:var(--bad)}.sev.warning,.sev.warn,.sev.medium{color:var(--warn)}
-.spark{width:100%;height:auto;max-height:130px;background:var(--card);border-radius:8px}.small{font-size:.8rem;color:var(--mut)}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-size:.9rem;vertical-align:top}th{color:var(--mut);font-weight:600}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.alert{border:1px solid var(--line);border-left:4px solid var(--mut);border-radius:8px;padding:10px 12px;margin:0 0 10px;break-inside:avoid}.alert p{margin:.3em 0 0}.alert.critical,.alert.high{border-left-color:var(--bad)}.alert.warning,.alert.warn,.alert.medium{border-left-color:var(--warn)}
+.sev{font-weight:700;font-size:.8rem;margin-right:.5em}.sev.critical,.sev.high{color:var(--bad)}.sev.warning,.sev.warn,.sev.medium{color:var(--warn)}
+figure{margin:0 0 14px}figcaption{font-size:.85rem;margin-bottom:4px}figcaption span,.axis{color:var(--mut);font-size:.8rem}.axis{display:flex;justify-content:space-between}
+.spark{display:block;width:100%;height:110px;background:var(--card);border-radius:8px}.day{fill:transparent}.day:hover{fill:var(--line);fill-opacity:.6}ol.steps{padding-left:1.3em;margin:0}ol.steps li{margin:0 0 8px}.small{font-size:.85rem;color:var(--mut)}
+@media (max-width:480px){main{padding:16px 12px}th,td{padding:6px 5px;font-size:.82rem}}
 footer{margin-top:2em;color:var(--mut);font-size:.8rem}@media print{body{background:#fff;color:#000}main{max-width:none;padding:0}.tile,.spark{break-inside:avoid}h2{break-after:avoid}}
 """
 
 
-def _table(head: list[str], rows: list[list[str]]) -> str:
-    th = "".join(f"<th>{html.escape(h)}</th>" for h in head)
-    body = "".join("<tr>" + "".join(f"<td>{html.escape(str(c))}</td>" for c in r) + "</tr>" for r in rows)
-    return f"<table><thead><tr>{th}</tr></thead><tbody>{body}</tbody></table>"
+def _table(head: list[str], rows: list[list[str]], num: tuple[int, ...] = ()) -> str:
+    """`num` — raqamli ustunlar (o'ngga tekislanadi). Hech bir qatorda qiymati yo'q ustun chiqarilmaydi."""
+    keep = [i for i in range(len(head)) if i == 0 or any(str(r[i]) not in ("", "—") for r in rows)]
+    def cell(tag: str, i: int, v) -> str:
+        cls = " class='num'" if i in num else ""
+        return f"<{tag}{cls}>{html.escape(str(v))}</{tag}>"
+    body = "".join("<tr>" + "".join(cell("td", i, r[i]) for i in keep) + "</tr>" for r in rows)
+    return f"<div class='tbl'><table><thead><tr>{''.join(cell('th', i, head[i]) for i in keep)}</tr></thead><tbody>{body}</tbody></table></div>"
+
+
+def _step_note(s: dict, L: dict) -> str:
+    return " · ".join(f"{L[k]}: {s[k]}" for k in ("owner", "metric", "due") if s.get(k) and s[k] != "—")
+
+
+def _footer(m: dict) -> str:
+    return m["L"]["footer_synthetic" if m["synthetic"] else "footer"]
 
 
 def render_html(m: dict) -> str:
@@ -239,29 +278,25 @@ def render_html(m: dict) -> str:
     parts.append(f"<h2>{e(L['kpi'])}</h2><div class='tiles'>" + "".join(
         f"<div class='tile {t['s']}'><div class='k'>{e(t['k'])}</div><div class='v'>{e(t['v'])}</div><div class='n'>{e(str(t['n']))}</div></div>" for t in _tiles(m)) + "</div>")
     parts.append(f"<h2>{e(L['trend'])}</h2>")
-    sp, cp = _svg_trend(m["by_day"], "spend", "--c1"), _svg_trend(m["by_day"], "cpa", "--c2")
-    parts.append(f"<p class='small'>{e(L['spend'])}</p>{sp}<p class='small'>{e(L['cpa'])}</p>{cp}" if sp else f"<p>{e(L['no_data'])}</p>")
+    parts.append((_svg_trend(m, "spend", "--c1") + _svg_trend(m, "cpa", "--c2")) or f"<p>{e(L['no_data'])}</p>")
     parts.append(f"<h2>{e(L['channels'])}</h2>")
     parts.append(_table([L["platform"], L["spend"], L["conversions"], L["cpa"], L["ctr"]],
-                        [[c["platform"], _fmt(c["spend"]), _fmt(c["conv"], 0), _fmt(c["cpa"]), _fmt(c["ctr"], 2, True)] for c in m["channels"]]) if m["channels"] else f"<p>{e(L['no_data'])}</p>")
+                        [[c["platform"], _money(c["spend"], m), _fmt(c["conv"], 0), _money(c["cpa"], m), _fmt(c["ctr"], 2, True)] for c in m["channels"]], (1, 2, 3, 4)) if m["channels"] else f"<p>{e(L['no_data'])}</p>")
     parts.append(f"<h2>{e(L['experiments'])}</h2>")
-    parts.append(_table([L["experiments"], "status", L["verdict"], "P(win)"],
-                        [[x["name"], x["status"], x["verdict"], _fmt(x["p_win"], 0, True)] for x in m["experiments"]]) if m["experiments"] else f"<p>{e(L['no_experiments'])}</p>")
+    parts.append(_table([L["experiments"], L["status"], L["verdict"], L["p_win"]],
+                        [[x["name"], x["status"], x["verdict"], _fmt(x["p_win"], 0, True)] for x in m["experiments"]], (3,)) if m["experiments"] else f"<p>{e(L['no_experiments'])}</p>")
     parts.append(f"<h2>{e(L['creatives'])}</h2>")
     parts.append(_table([L["creative"], L["spend"], L["conversions"], L["cpa"], L["ctr"], ""],
-                        [[c["name"], _fmt(c["spend"]), _fmt(c["conv"], 0), _fmt(c["cpa"]), _fmt(c["ctr"], 2, True),
-                          L["min_sample"].format(n=MIN_CONV) if c["small_sample"] else ""] for c in m["creatives"][:10]]) if m["creatives"] else f"<p>{e(L['no_data'])}</p>")
+                        [[c["name"], _money(c["spend"], m), _fmt(c["conv"], 0), _money(c["cpa"], m), _fmt(c["ctr"], 2, True),
+                          L["min_sample"].format(n=MIN_CONV) if c["small_sample"] else ""] for c in m["creatives"][:10]], (1, 2, 3, 4)) if m["creatives"] else f"<p>{e(L['no_data'])}</p>")
     parts.append(f"<h2>{e(L['alerts'])}</h2>")
-    if m["alerts"]:
-        rows = "".join(f"<tr><td><span class='sev {e(a['severity'])}'>{e(a['severity'])}</span></td><td>{e(a['title'])}</td><td>{e(a['evidence'])}</td>"
-                       f"<td>{e(a['next_step'])}{' · ' + e(L['needs_approval']) if a['needs_approval'] else ''}</td></tr>" for a in m["alerts"])
-        parts.append(f"<table><thead><tr><th>!</th><th></th><th>{e(L['evidence'])}</th><th>{e(L['next_steps'])}</th></tr></thead><tbody>{rows}</tbody></table>")
-    else:
-        parts.append(f"<p>{e(L['no_alerts'])}</p>")
+    parts.append("".join(f"<div class='alert {e(a['severity'])}'><span class='sev {e(a['severity'])}'>{e(a['severity_text'])}</span><b>{e(a['title'])}</b>"
+                         + (f"<p>{e(a['evidence'])}</p>" if a["evidence"] else "") + "</div>" for a in m["alerts"]) or f"<p>{e(L['no_alerts'])}</p>")
     parts.append(f"<h2>{e(L['next_steps'])}</h2>")
-    parts.append(_table([L["action"], L["owner"], L["metric"], L["due"]],
-                        [[s.get("action", ""), s.get("owner") or "—", s.get("metric") or "—", s.get("due") or ""] for s in m["steps"]]) if m["steps"] else f"<p>{e(L['no_data'])}</p>")
-    parts.append(f"<footer>{e(L['footer'])}</footer>")
+    parts.append("<ol class='steps'>" + "".join(
+        f"<li>{e(str(s.get('action') or ''))}" + (f"<br><span class='small'>{e(_step_note(s, L))}</span>" if _step_note(s, L) else "") + "</li>" for s in m["steps"]) + "</ol>"
+        if m["steps"] else f"<p>{e(L['no_data'])}</p>")
+    parts.append(f"<footer>{e(_footer(m))}</footer>")
     return (f"<!doctype html><html lang='{e(m['lang'])}'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>{e(L['title'])} — {e(m['name'])}</title><style>{CSS}</style></head><body><main>{''.join(parts)}</main></body></html>")
 
@@ -306,15 +341,15 @@ def render_md(m: dict) -> str:
         o.append(f"{L['period']}: {m['period'][0]} → {m['period'][1]}")
     if m["synthetic"]:
         o.append(f"**{L['synthetic']}**")
-    o += ["", f"## {L['kpi']}", ""] + [f"- **{t['k']}:** {t['v']} ({t['n']})" for t in _tiles(m)]
+    o += ["", f"## {L['kpi']}", ""] + [f"- **{t['k']}:** {t['v']}" + (f" ({t['n']})" if t["n"] else "") for t in _tiles(m)]
     o += ["", f"## {L['channels']}", "", f"| {L['platform']} | {L['spend']} | {L['conversions']} | {L['cpa']} |", "|---|---|---|---|"]
-    o += [f"| {c['platform']} | {_fmt(c['spend'])} | {_fmt(c['conv'], 0)} | {_fmt(c['cpa'])} |" for c in m["channels"]]
-    o += ["", f"## {L['experiments']}", ""] + ([f"- {x['name']}: {x['verdict'] or x['status']} (P(win) {_fmt(x['p_win'], 0, True)})" for x in m["experiments"]] or [L["no_experiments"]])
-    o += ["", f"## {L['creatives']}", ""] + [f"{i}. {c['name']} — {L['cpa']} {_fmt(c['cpa'])}" + (f" ({L['min_sample'].format(n=MIN_CONV)})" if c["small_sample"] else "") for i, c in enumerate(m["creatives"][:10], 1)]
-    o += ["", f"## {L['alerts']}", ""] + ([f"- [{a['severity']}] {a['title']}: {a['evidence']} → {a['next_step']}" for a in m["alerts"]] or [L["no_alerts"]])
-    o += ["", f"## {L['next_steps']}", "", f"| {L['action']} | {L['owner']} | {L['metric']} | {L['due']} |", "|---|---|---|---|"]
-    o += [f"| {s.get('action','')} | {s.get('owner') or '—'} | {s.get('metric') or '—'} | {s.get('due') or ''} |" for s in m["steps"]]
-    o += ["", f"_{L['footer']}_", ""]
+    o += [f"| {c['platform']} | {_money(c['spend'], m)} | {_fmt(c['conv'], 0)} | {_money(c['cpa'], m)} |" for c in m["channels"]]
+    o += ["", f"## {L['experiments']}", ""] + ([f"- {x['name']}: {x['verdict'] or x['status']} ({L['p_win'].lower()}: {_fmt(x['p_win'], 0, True)})" for x in m["experiments"]] or [L["no_experiments"]])
+    o += ["", f"## {L['creatives']}", ""] + [f"{i}. {c['name']} — {L['cpa']} {_money(c['cpa'], m)}" + (f" ({L['min_sample'].format(n=MIN_CONV)})" if c["small_sample"] else "") for i, c in enumerate(m["creatives"][:10], 1)]
+    o += ["", f"## {L['alerts']}", ""] + ([f"- **{a['severity_text']}: {a['title']}.** {a['evidence']}".rstrip() for a in m["alerts"]] or [L["no_alerts"]])
+    o += ["", f"## {L['next_steps']}", ""]
+    o += [f"{i}. {s.get('action') or ''}" + (f" ({_step_note(s, L)})" if _step_note(s, L) else "") for i, s in enumerate(m["steps"], 1)] or [L["no_data"]]
+    o += ["", f"_{_footer(m)}_", ""]
     return "\n".join(o)
 
 

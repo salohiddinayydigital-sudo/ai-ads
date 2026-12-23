@@ -28,7 +28,14 @@
  "no_data": "Ma'lumot yo'q",
  "synthetic": "SINTETIK DEMO MA'LUMOT",
  "evidence": "Dalil",
- "footer": "Raqamlar metrics.v1 dan kod bilan hisoblangan; yorliq: MEASURED_ACCOUNT_DATA.",
+ "footer": "Raqamlar reklama hisobi eksportidan kod bilan hisoblangan (MEASURED_ACCOUNT_DATA).",
  "min_sample": "Namuna kichik (<{n} konversiya)",
- "verdict": "Hukm"
+ "verdict": "Hukm",
+ "footer_synthetic": "Raqamlar o'ylab topilgan namunaviy ma'lumotdan hisoblangan: haqiqiy hisob natijasi emas.",
+ "low": "eng kam",
+ "high": "eng ko'p",
+ "no_result_days": "{n} kunda natija bo'lmagan: chiziqda ko'rsatilmagan",
+ "status": "Holat",
+ "p_win": "Yutish ehtimoli",
+ "all_results": "barcha natijalar"
 }
