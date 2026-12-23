@@ -54,6 +54,12 @@ class DoctorTests(unittest.TestCase):
         finally:
             os.utime(note, (st.st_atime, st.st_mtime))
 
+    def test_graph_order_is_the_same_on_every_system(self) -> None:
+        """Windows'da `Path` harf kattaligini farqlamay saralanadi: tartib matn bo'yicha bo'lishi shart."""
+        import importlib
+        rels = [p.relative_to(catalog.VAULT).as_posix() for p in importlib.import_module("brain-graph").corpus()]
+        self.assertEqual(rels, sorted(rels))
+
     def test_memory_within_limit(self) -> None:
         """memory.md o'zining ixchamlik shartini buzmasin (≤ 90 qator)."""
         report = doctor.Report()

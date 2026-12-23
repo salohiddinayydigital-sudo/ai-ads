@@ -80,7 +80,8 @@ def corpus() -> list[Path]:
         if base.is_dir():
             files.extend(p for p in base.rglob("*.md") if p.is_file())
     files.extend(VAULT / name for name in INCLUDE_ROOT if (VAULT / name).is_file())
-    return sorted(set(files))
+    # Path tartibi Windows'da harf kattaligini hisobga olmaydi: matn bo'yicha saralansa graf hamma tizimda bir xil chiqadi
+    return sorted(set(files), key=lambda p: p.relative_to(VAULT).as_posix())
 
 
 def load(files: list[Path]) -> tuple[list[dict], dict[str, str]]:

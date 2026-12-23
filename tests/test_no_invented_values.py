@@ -177,6 +177,35 @@ class GeneratorTests(unittest.TestCase):
             self.assertLessEqual(v["headline_chars"], 30)
             self.assertNotIn("Bolalar uchun", v["headline"])
 
+    def test_telegram_text_never_ends_inside_a_placeholder(self) -> None:
+        for lang in ("uz_latin", "ru", "en"):
+            for product in ("Atir", "Bolalar krossovkasi", "Toshkentdagi xususiy tish klinikasi"):
+                for v in cm.generate_ad_copy_pack(platform="telegram", product=product, language=lang)["variations"]:
+                    text = v["primary_text"]
+                    self.assertLessEqual(len(text), 160)
+                    self.assertEqual(text.count("["), text.count("]"), text)
+                    self.assertRegex(text, r"[.?!]$")
+
+    def test_som_price_reads_naturally_and_offers_no_klarna(self) -> None:
+        pack = cm.generate_ad_copy_pack(product="Atir", price=450_000, currency="UZS")
+        self.assertIn("450 000 so'm", pack["variations"][0]["primary_text"])
+        self.assertNotIn("Klarna", json.dumps(pack))
+        self.assertIn("450 000 сум", cm.generate_ad_copy_pack(product="Духи", price=450_000, currency="UZS", language="ru")["variations"][0]["primary_text"])
+        self.assertNotIn("Klarna", json.dumps(cm.build_matrix("ecom", "Духи", price=9000, currency="RUB")))
+
+    def test_hypothesis_does_not_promise_a_lift(self) -> None:
+        for obj in (cm.build_matrix("ecom", "Atir"), cm.generate_video_script(product="Atir"), cm.build_pda_diversity_plan(product="Atir"), cm.generate_ad_copy_pack(product="Atir")):
+            for h in re.findall(r'"falsifiable_hypothesis": "([^"]*)"', json.dumps(obj)):
+                self.assertNotRegex(h, r"\d+%|1,500")
+
+    def test_blueprint_has_no_empty_sections(self) -> None:
+        def empty(o: object, path: str = "") -> list[str]:
+            if isinstance(o, dict):
+                return [p for k, v in o.items() for p in empty(v, f"{path}.{k}")]
+            return [path] if o is None else []
+        full = ma.build_launch_blueprint("Atir", "beauty", 30, aov=25, margin_pct=45, lead_to_sale_cvr=15, problem_solved="hid tez uchadi", proof_point="1 200 buyurtma")
+        self.assertEqual(empty(full), [])
+
     def test_instalment_is_a_question_not_a_fact(self) -> None:
         for market, curr in (("uz", "UZS"), ("uz", "USD"), ("eu", "EUR"), ("us", "USD")):
             anchor = cm.build_matrix("ecom", "Konditsioner", price=6_000_000 if curr == "UZS" else 500, market=market, currency=curr)["price_anchor"]

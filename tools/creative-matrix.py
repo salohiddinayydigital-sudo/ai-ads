@@ -174,7 +174,7 @@ def lint_unverified_claims(payload: Any) -> dict[str, Any]:
         "rule": "00-manba: manbasiz fakt yo'q",
         "needs_verification": bool(findings),
         "findings": findings,
-        "placeholders_present": bool(re.search(r"\[(HAQIQIY|TASDIQLANG|CONFIRM|NARX|ADD VERIFIED|ТАСДИҚ|ВСТАВЬТЕ|INSERT|INSERIR|INSÉRER|INSERTAR|أدخل|VERIFIZIERT)", json.dumps(payload, ensure_ascii=False))),
+        "placeholders_present": bool(re.search(r"\[(HAQIQIY|MUAMMO|ПРОБЛЕМА|PROBLEM|TASDIQLANG|CONFIRM|NARX|ADD VERIFIED|ТАСДИҚ|ВСТАВЬТЕ|INSERT|INSERIR|INSÉRER|INSERTAR|أدخل|VERIFIZIERT)", json.dumps(payload, ensure_ascii=False))),
     }
 
 
@@ -185,6 +185,8 @@ def build_matrix(
     market: str = "global",
     currency: str = "",
 ) -> dict:
+    if (currency or "").strip().upper() == "UZS" and (market or "global").strip().lower() == "global":
+        market = "uz"  # so'm faqat O'zbekistonda: Klarna emas, mahalliy bo'lib to'lash
     pack = mloc.load_market_pack(market)
     m_id = pack["market_id"]
     curr = (currency or pack.get("default_currency") or "USD").strip().upper()
@@ -205,6 +207,10 @@ def build_matrix(
         bnpl_anchor = (f"Narxi {mloc.format_currency(price, curr)}" if small
                        else f"Oyiga ~{inst_str}dan ({primary_bnpl} orqali 12 oy) [TASDIQLANG: shu to'lov ulangan bo'lsa]")
         cta_str = "Darhol buyurtma (Payme / Click / Uzum)" if small else "Telegram Bot / Instagram DM ('+ ' yoki kalit so'z)"
+    elif m_id == "global" and curr not in ("USD", "EUR", "GBP", "AUD", "CAD", "SEK", "NOK", "DKK", "PLN", "CHF"):
+        inst_str, bnpl_list = "", []  # bu valyutada qaysi bo'lib to'lash xizmati borligi noma'lum
+        bnpl_anchor = f"{mloc.format_currency(price, curr)} [CONFIRM: name the instalment provider only if you really offer one]"
+        cta_str = (pack.get("primary_funnels") or ["Direct Checkout"])[0].split("->")[0].strip()
     else:
         div = 12 if m_id in ("latam", "in") else (3 if m_id in ("eu", "uk", "sea") else 4)
         inst_val = mloc.round_currency(price / div, curr)
@@ -228,13 +234,13 @@ def build_matrix(
                 "bnpl_anchor": bnpl_anchor,
                 "falsifiable_hypothesis": (
                     f"In cold TOF prospecting, {f_code.split('(')[0].strip()} with {a_code.split('(')[0].strip()} "
-                    f"will beat the account baseline on 3s Hook Rate (>=28%) and Outbound CTR (+15% vs control) within 1,500 impressions."
+                    f"will beat the account baseline on 3s Hook Rate and Outbound CTR. Expected lift and sample size are not known in advance: set them with `experiments design`."
                 ),
             })
             idx += 1
 
     rounded_price = mloc.round_currency(price, curr)
-    return {
+    return mloc.currency_keys({
         "niche": niche,
         "product": product,
         "market": m_id,
@@ -250,7 +256,7 @@ def build_matrix(
             "minor text/hook swaps on the same video get only 1 retrieval ticket — use visually distinct formats (Founder, UGC Demo, Static Comparison)."
         ),
         "matrix_3x3": cells,
-    }
+    }, curr)
 
 
 NATIVE_HOOK_TEMPLATES: dict[str, list[str]] = {
@@ -350,7 +356,7 @@ def generate_video_script(
     mat = build_matrix(niche=niche, product=product or "Taklif", price=price, market=market, currency=currency)
     bnpl_anchor = mat["price_anchor"]
     clean_prod = product.strip() or f"{niche} yechimi"
-    clean_prob = problem.strip() or f"{clean_prod} tanlashdagi asosiy muammo va ortiqcha xarajat"
+    clean_prob = problem.strip() or "[MUAMMO: mijoz so'zi bilan]"
 
     lang_key = language.strip() or "uz_latin"
     is_ru = lang_key.startswith("ru")
@@ -572,8 +578,8 @@ def generate_video_script(
         "hook_variations_0_3s": hook_variants,
         "storyboard_scenes": scenes,
         "falsifiable_hypothesis": (
-            f"In cold TOF prospecting, this {fmt_meta['title']} script (Hook H1 vs H2) will achieve >=28% 3s Hook Rate, "
-            f">=14% Hold Rate, and beat static control ads by -18% CPA within the first 2,000 impressions."
+            f"In cold TOF prospecting, this {fmt_meta['title']} script (Hook H1 vs H2) will beat the static control ad on 3s Hook Rate, "
+            "Hold Rate and CPA. Expected lift and sample size are not known in advance: set them with `experiments design`."
         ),
         "ai_tells_check": lint_ai_tells(" ".join(s["spoken_audio_vo"] for s in scenes)),
     }
@@ -600,7 +606,7 @@ def build_pda_diversity_plan(
             "format_tier": "S",
             "visual_signature_for_unique_entity_id": "Handheld smartphone POV in home/office setting, split-screen cost calculator",
             "core_hook": f"Why people overpay for {clean_prod} (show your real cost comparison)",
-            "falsifiable_hypothesis": "Beats control static ad on 3s Hook Rate (>=30%) and lowers TOF CPC by >=15% in Broad audience.",
+            "falsifiable_hypothesis": "Beats the control static ad on 3s Hook Rate and TOF CPC in a Broad audience. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_02",
@@ -611,7 +617,7 @@ def build_pda_diversity_plan(
             "format_tier": "S",
             "visual_signature_for_unique_entity_id": "Founder/Specialist direct-to-camera in workshop/clinic/studio with live whiteboard/prop breakdown",
             "core_hook": f"Do not buy {clean_prod} until you check these 3 quality criteria",
-            "falsifiable_hypothesis": "Increases Hold Rate to >=16% and improves Lead-to-Sale CVR by +20% vs UGC baseline.",
+            "falsifiable_hypothesis": "Holds attention longer and brings leads that buy more often than the UGC baseline. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_03",
@@ -622,7 +628,7 @@ def build_pda_diversity_plan(
             "format_tier": "S",
             "visual_signature_for_unique_entity_id": "Top/Bottom 50-50 split screen with live timer overlay and rapid 1.0s cuts",
             "core_hook": f"Watch {clean_prod} go from order to full result in 20 seconds (zero filler)",
-            "falsifiable_hypothesis": "Achieves highest Outbound CTR (>=1.8%) among busy urban 25-44 cohort.",
+            "falsifiable_hypothesis": "Gets the highest Outbound CTR among busy urban viewers aged 25-44. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_04",
@@ -633,7 +639,7 @@ def build_pda_diversity_plan(
             "format_tier": "A",
             "visual_signature_for_unique_entity_id": "iOS/Telegram native dark-mode chat thread unfolding with notification sound",
             "core_hook": f"'Wait, how did you fix that so fast?' — The {clean_prod} thread everyone is screenshotting",
-            "falsifiable_hypothesis": "Generates +25% lower CPM and higher thumbstop on Instagram Reels placement vs talking-head.",
+            "falsifiable_hypothesis": "Gets a lower CPM and higher thumbstop on Instagram Reels than a talking head. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_05",
@@ -644,7 +650,7 @@ def build_pda_diversity_plan(
             "format_tier": "A",
             "visual_signature_for_unique_entity_id": "Screen capture of AI comparison prompt + hard cut to physical side-by-side Us vs Them card",
             "core_hook": f"We compared {clean_prod} against the 3 leading alternatives on 5 hard metrics",
-            "falsifiable_hypothesis": "Drives +18% higher landing page CVR among high-AOV comparison shoppers.",
+            "falsifiable_hypothesis": "Drives a higher landing page conversion rate among shoppers who compare. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_06",
@@ -655,7 +661,7 @@ def build_pda_diversity_plan(
             "format_tier": "A",
             "visual_signature_for_unique_entity_id": "Creator in front of real customer price comment + highlighted installment breakdown sheet",
             "core_hook": f"Replying to @client: 'Is {clean_prod} worth the price?' Here is the exact installment breakdown ({mat['price_anchor']})",
-            "falsifiable_hypothesis": "Reduces BOF Retargeting CPA by >=22% among 14-day website/IG engagers.",
+            "falsifiable_hypothesis": "Lowers retargeting CPA among 14-day website and Instagram engagers. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
     ]
 
@@ -694,6 +700,19 @@ def _fit(text: str, limit: int) -> str:
     return head[:limit].rstrip(" ,.:;-'\"(")
 
 
+def _fit_sentences(text: str, limit: int) -> str:
+    """Sig'magan gapni butunlay tashlaydi: isbot yoki narx o'rni yarmidan kesilib qolmaydi."""
+    if len(text) <= limit:
+        return text
+    out = ""
+    for part in re.split(r"(?<=[.?!])\s+(?![^\[]*\])", text):
+        joined = f"{out} {part}".strip()
+        if len(joined) > limit:
+            break
+        out = joined
+    return out or _fit(text, limit)
+
+
 def generate_ad_copy_pack(
     platform: str = "meta",
     product: str = "",
@@ -714,13 +733,16 @@ def generate_ad_copy_pack(
     is_en = language.startswith("en")
     # Isbot, muddat, kafolat va bo'lib to'lash o'ylab topilmaydi: berilmagani `[...]` bo'lib qoladi.
     dflt_prod, dflt_prob, no_proof, no_price, price_word = (
-        ("Продукт", "лишние траты времени и денег", "[ВСТАВЬТЕ ПРОВЕРЕННЫЙ ФАКТ: цифра и срок]", "[ВСТАВЬТЕ ЦЕНУ]", "Цена") if is_ru else
-        ("Your product", "wasted time and budget", "[ADD VERIFIED PROOF: number and period]", "[INSERT PRICE]", "Price") if is_en else
-        ("Mahsulot", "ortiqcha vaqt va byudjet sarfi", "[HAQIQIY ISBOT: raqam va davr]", "[NARXNI YOZING]", "Narxi"))
+        ("Продукт", "[ПРОБЛЕМА: словами клиента]", "[ВСТАВЬТЕ ПРОВЕРЕННЫЙ ФАКТ: цифра и срок]", "[ВСТАВЬТЕ ЦЕНУ]", "Цена") if is_ru else
+        ("Your product", "[PROBLEM: in the customer's words]", "[ADD VERIFIED PROOF: number and period]", "[INSERT PRICE]", "Price") if is_en else
+        ("Mahsulot", "[MUAMMO: mijoz so'zi bilan]", "[HAQIQIY ISBOT: raqam va davr]", "[NARXNI YOZING]", "Narxi"))
     clean_prod = product.strip() or dflt_prod
     clean_prob = problem.strip() or dflt_prob
     clean_proof = proof.strip().rstrip(".") or no_proof
-    price_txt = f"{price_word} {mat['formatted_price']}" if mat["price_known"] else no_price
+    shown = mat["formatted_price"]
+    if mat["currency"] == "UZS" and mat["price_known"]:  # mijoz ko'radigan yozilish: 450 000 so'm
+        shown = f"{int(round(price or 0)):,}".replace(",", " ") + (" сум" if is_ru else " UZS" if is_en else " so'm")
+    price_txt = f"{price_word} {shown}" if mat["price_known"] else no_price
     h_max, d_max = limits.get("headline", 40), limits.get("description", 30)
 
     if is_ru:
@@ -730,7 +752,7 @@ def generate_ad_copy_pack(
             ("Quantified Social Proof", f"{clean_prod}: цифры и отзывы",
              f"{clean_proof}. {clean_prod}: покажем примеры и условия до оплаты.", "Смотрите примеры"),
             ("Mechanism & Direct Offer", f"{clean_prod}: узнайте цену",
-             f"{clean_prod}: напишите нам, и мы рассчитаем стоимость под вашу задачу. {price_txt}.", "Напишите нам"),
+             f"{clean_prod}. {price_txt}. Напишите нам, расскажем об условиях.", "Напишите нам"),
         ]
     elif is_en:
         raw = [
@@ -739,16 +761,16 @@ def generate_ad_copy_pack(
             ("Quantified Social Proof", f"{clean_prod}: real results",
              f"{clean_proof}. See how {clean_prod} works and what it costs before you decide.", "See real examples"),
             ("Mechanism & Direct Offer", f"{clean_prod}: get a quote",
-             f"Tell us what you need and we will price {clean_prod} for your case. {price_txt}.", "Send a message"),
+             f"{clean_prod}. {price_txt}. Message us for the details.", "Send a message"),
         ]
     else:
         raw = [
             ("Og'riq va Xato (Pain Point)", f"{clean_prod}: aniq yechim",
-             f"'{clean_prob}' muammosi vaqtingizni olyaptimi? {clean_prod} buni qanday hal qilishini ko'ring. {clean_proof}. {price_txt}.", "Shartlar oldindan aytiladi"),
+             f"«{clean_prob}» muammosi vaqtingizni olyaptimi? {clean_prod} buni qanday hal qilishini ko'ring. {clean_proof}. {price_txt}.", "Shartlar oldindan aytiladi"),
             ("Aniq Isbot va Keys (Social Proof)", f"{clean_prod}: natija va sharhlar",
              f"{clean_proof}. {clean_prod} qanday ishlashini to'lovdan oldin ko'rsatamiz.", "Misollarni ko'ring"),
             ("Taklif va Narx (Offer Anchor)", f"{clean_prod}: narxini biling",
-             f"{clean_prod} narxi va shartlarini yozib yuboramiz. {price_txt}.", "Hoziroq '+' qoldiring"),
+             f"{clean_prod}. {price_txt}. Batafsil shartlarini yozib yuboramiz.", "Hoziroq '+' qoldiring"),
         ]
 
     def head(h: str) -> str:  # sig'masa mahsulot nomi yarmidan kesilmaydi, faqat taklif qismi qoladi
@@ -766,7 +788,7 @@ def generate_ad_copy_pack(
         p_clean = lint_p["cleaned_text"]
         d_clean = lint_d["cleaned_text"]
         if plat == "telegram":
-            p_clean = _fit(p_clean, 160)
+            p_clean = _fit_sentences(p_clean, 160)
         validated_variations.append({
             "variation_id": f"V{idx:02d}",
             "angle": var["angle"],
@@ -781,7 +803,7 @@ def generate_ad_copy_pack(
             "description_limit": limits.get("description", 30),
             "within_platform_limits": len(h_clean) <= limits.get("headline", 200) and len(d_clean) <= limits.get("description", 300),
             "ai_tells_detected": lint_h["issues_count"] + lint_p["issues_count"] + lint_d["issues_count"],
-            "falsifiable_hypothesis": f"Variation V{idx:02d} ({var['angle']}) will beat control copy on Outbound CTR by +12% within 1,500 impressions.",
+            "falsifiable_hypothesis": f"Variation V{idx:02d} ({var['angle']}) will beat the control copy on Outbound CTR. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         })
 
     return {

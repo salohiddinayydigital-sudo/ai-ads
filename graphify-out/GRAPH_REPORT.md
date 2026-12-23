@@ -1,6 +1,6 @@
 # GRAPH_REPORT — Tyrion bilim grafi (deterministik)
 
-> Qurilgan: 2026-12-23T03:51:28+00:00 · generator: `tools/brain-graph.py` (LLM'siz, 0 token)
+> Qurilgan: 2026-12-23T03:56:30+00:00 · generator: `tools/brain-graph.py` (LLM'siz, 0 token)
 
 **Tugunlar:** 204 · **Qirralar:** 833 · **Klasterlar:** 43
 
