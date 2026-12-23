@@ -23,6 +23,7 @@ import json
 import re
 import statistics
 import sys
+import market_locale as mloc
 import tyrion_core as tcore
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -46,47 +47,58 @@ def slugify(value: str) -> str:
 def scaffold_client(
     client: str,
     niche: str,
-    monthly_budget: float,
-    aov: float,
-    margin_pct: float,
+    monthly_budget: float | None,
+    aov: float | None,
+    margin_pct: float | None,
     geo: str,
     root: Path,
     dry_run: bool = False,
+    currency: str = "USD",
 ) -> dict:
     ma = importlib.import_module("meta-audience")
     cm = importlib.import_module("creative-matrix")
 
     slug = slugify(client)
     cdir = tcore.validate_safe_path(root / slug, allowed_root=root)
-    daily_budget = round(monthly_budget / 30.0, 2)
-    gross_profit = round(aov * (margin_pct / 100.0), 2)
-    breakeven_roas = round(100.0 / max(margin_pct, 1.0), 2)
-    target_cpa = round(gross_profit * 0.5, 2)
+    # Mijoz aytmagan raqam briefga yozilmaydi: noma'lum deb qoladi va `missing` da so'raladi.
+    missing = [name for name, v in (("oylik byudjet", monthly_budget), ("o'rtacha chek", aov), ("marja", margin_pct), ("geografiya", geo)) if not v]
+    daily_budget = round(monthly_budget / 30.0, 2) if monthly_budget else None
+    gross_profit = round(aov * (margin_pct / 100.0), 2) if aov and margin_pct else None
+    breakeven_roas = round(100.0 / margin_pct, 2) if margin_pct else None
+    target_cpa = round(gross_profit * 0.5, 2) if gross_profit else None
+    unknown = "noma'lum (mijozdan so'rang)"
+
+    def usd(v: float | None, suffix: str = "") -> str:
+        return f"`{mloc.format_currency(v, currency)}{suffix}`" if v is not None else unknown
+
+    def share(pct: float) -> str:
+        return f"{usd(monthly_budget * pct, '/oy')} ({usd(daily_budget * pct, '/kun')})" if monthly_budget and daily_budget else unknown
 
     arch = ma.build_architecture(
         niche=niche if niche in ma.NICHE_TAXONOMY else "ecom",
         daily_budget=daily_budget,
-        geo=geo if geo in getattr(ma, 'GEO_SEGMENTS', {'tashkent': 1, 'regions': 1, 'uzbekistan': 1}) else "tashkent",
+        geo=geo or "geografiya kiritilmagan",
         has_pixel=True,
         has_crm=True,
-        target_cpa= max(target_cpa, 5.0),
-    )
-    mat = cm.build_matrix(niche=niche, product=client, price=aov)
+        target_cpa=target_cpa,
+        currency=currency,
+    ) if daily_budget else {"status": "WAITING_FOR_BUDGET", "next": "Byudjet ma'lum bo'lgach: tyrion_run meta-audience architect --niche <nisha> --daily-budget <summa> --geo <hudud>"}
+    mat = cm.build_matrix(niche=niche, product=client, price=aov, currency=currency)
 
     files_to_write = {
         "BRIEF.md": f"""# 📋 MIJOZ BRIFI VA UNIT-IQTISODIYOT: {client.upper()}
 
 - **Sana:** {date.today().isoformat()}
 - **Yo'nalish (Nisha):** `{niche}`
-- **Geografiya:** `{geo}`
-- **Oylik Reklama Byudjeti:** `${monthly_budget:,.2f}` (Kunlik: `${daily_budget:,.2f}`)
-- **O'rtacha Chek (AOV):** `${aov:,.2f}` (Marja: `{margin_pct:.1f}%` -> Yalpi foyda: `${gross_profit:,.2f}`)
-- **Break-Even ROAS:** `{breakeven_roas:.2f}x` | **Target CPA (50% marja chegarasi):** `${target_cpa:,.2f}`
+- **Geografiya:** {f"`{geo}`" if geo else unknown}
+- **Oylik Reklama Byudjeti:** {usd(monthly_budget)} (Kunlik: {usd(daily_budget)})
+- **O'rtacha Chek (AOV):** {usd(aov)} (Marja: {f"`{margin_pct:.1f}%`" if margin_pct else unknown}, yalpi foyda: {usd(gross_profit)})
+- **Break-Even ROAS:** {f"`{breakeven_roas:.2f}x`" if breakeven_roas else unknown} | **Target CPA (yalpi foydaning 50%i):** {usd(target_cpa)}
 
 ## 70 / 20 / 10 Byudjet Taqsimoti
-- **70% Scaling Core:** `${round(monthly_budget * 0.70, 2):,.2f}/oy` (`${round(daily_budget * 0.70, 2):,.2f}/kun`)
-- **20% 1-5-5 ABO Sandbox:** `${round(monthly_budget * 0.20, 2):,.2f}/oy` (`${round(daily_budget * 0.20, 2):,.2f}/kun`)
-- **10% BOF Retargeting:** `${round(monthly_budget * 0.10, 2):,.2f}/oy` (`${round(daily_budget * 0.10, 2):,.2f}/kun`)
+- **70% Scaling Core:** {share(0.70)}
+- **20% 1-5-5 ABO Sandbox:** {share(0.20)}
+- **10% BOF Retargeting:** {share(0.10)}
 """,
         "AUDIENCE-MAP.md": f"""# 🎯 META ADS 4-QATLAMLI AUDITORIYA XARITASI: {client.upper()}
 
@@ -112,7 +124,7 @@ def scaffold_client(
 
 | Sana | Qadam / O'zgarish | Asosiy Metrikalar | Qaror (Kill/Keep/Scale) |
 |---|---|---|---|
-| {date.today().isoformat()} | Loyiha ish maydoni ochildi (`client-workspace.py`) | Byudjet=${monthly_budget}/oy, Break-even ROAS={breakeven_roas}x | Preflight & Sandbox Start |
+| {date.today().isoformat()} | Loyiha ish maydoni ochildi (`client-workspace.py`) | Byudjet: {usd(monthly_budget, "/oy")}, Break-even ROAS: {f"{breakeven_roas}x" if breakeven_roas else unknown} | Preflight & Sandbox Start |
 """,
     }
 
@@ -129,14 +141,16 @@ def scaffold_client(
         "slug": slug,
         "workspace_dir": str(cdir),
         "dry_run": dry_run,
-        "unit_economics": {
+        "unit_economics": mloc.currency_keys({
             "monthly_budget_usd": monthly_budget,
             "daily_budget_usd": daily_budget,
             "aov_usd": aov,
             "margin_pct": margin_pct,
             "breakeven_roas": breakeven_roas,
             "target_cpa_usd": target_cpa,
-        },
+        }, currency),
+        "currency": currency.upper(),
+        "missing": missing,
         "files": list(files_to_write.keys()),
     }
 
@@ -426,10 +440,11 @@ def main(argv: list[str] | None = None) -> int:
     p_new = sub.add_parser("new", help="Yangi mijoz ish maydonini ochish")
     p_new.add_argument("--client", required=True)
     p_new.add_argument("--niche", default="ecom")
-    p_new.add_argument("--budget", type=tcore.positive_float, default=1500.0)
-    p_new.add_argument("--aov", type=tcore.positive_float, default=100.0)
-    p_new.add_argument("--margin-pct", type=tcore.non_negative_float, default=40.0)
-    p_new.add_argument("--geo", default="tashkent")
+    p_new.add_argument("--budget", type=tcore.positive_float, default=None, help="Oylik byudjet")
+    p_new.add_argument("--aov", type=tcore.positive_float, default=None, help="O'rtacha chek")
+    p_new.add_argument("--currency", default="USD", help="Byudjet va chek valyutasi: USD, UZS, RUB, EUR …")
+    p_new.add_argument("--margin-pct", type=tcore.positive_float, default=None, help="Yalpi marja foizi")
+    p_new.add_argument("--geo", default="", help="Shahar, viloyat yoki davlat")
     p_new.add_argument("--root", default=str(tcore.clients_root()))
     p_new.add_argument("--dry-run", action="store_true")
     p_new.add_argument("--json", action="store_true")
@@ -492,13 +507,19 @@ def main(argv: list[str] | None = None) -> int:
             geo=args.geo,
             root=Path(args.root),
             dry_run=args.dry_run,
+            currency=args.currency,
         )
         if args.json:
             print(json.dumps(res, ensure_ascii=False, indent=2))
         else:
             head = "REJA (dry-run)" if args.dry_run else "YARATILDI"
             print(f"✓ {head}: {res['workspace_dir']}")
-            print(f"  Break-even ROAS: {res['unit_economics']['breakeven_roas']}x · Target CPA: ${res['unit_economics']['target_cpa_usd']}")
+            econ = res["unit_economics"]
+            cpa = econ.get("target_cpa_usd", econ.get("target_cpa"))
+            if econ["breakeven_roas"]:
+                print(f"  Zararsiz ROAS: {econ['breakeven_roas']}x" + (f" · Maqsadli sotuv narxi: {mloc.format_currency(cpa, args.currency)}" if cpa else ""))
+            if res["missing"]:
+                print(f"  Mijozdan so'rang: {', '.join(res['missing'])}")
             print(f"  Fayllar: {', '.join(res['files'])}")
         return 0
 

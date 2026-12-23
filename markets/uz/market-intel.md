@@ -1,6 +1,7 @@
 ---
 name: uzbekistan-market-intel
 description: O'zbekiston raqamli reklama bozori intellekti — Toshkent va viloyatlar auditoriya segmentatsiyasi, 3 tilli (O'zbek lotin, kirill, rus) mentalitet, Telegram Bot/ManyChat/AmoCRM voronkasi, Payme/Click/Uzum Nasiya psixologiyasi va to'lov qobiliyati (solventnost) filtrlari. Use when planning, auditing, or writing ads for Uzbekistan businesses.
+tags: [bozor, ozbekiston, auditoriya]
 triggers:
 - o'zbekiston bozori
 - toshkent
@@ -68,7 +69,7 @@ output_contract: Uzbekistan market localization overlays (Tashkent vs Regions sp
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)
-Before generating recommendations or mutating plans for `uzbekistan-market-intel`, execute the relevant Tyrion v10.0 deterministic checks:
+Before generating recommendations or mutating plans for `uzbekistan-market-intel`, execute the relevant Tyrion v10.1 deterministic checks:
 - **Unit Economics & Break-Even:** `tyrion_run calculator breakeven --price <AOV> --cogs <COGS>`
 - **Meta Audience & Funnel Diagnostics:** `tyrion_run meta-audience architect --niche <niche> --budget <daily_usd>`
 - **CSV/JSON Export & Breakdown Effect:** `tyrion_run ad-export-analyzer analyze --file <export.csv>`

@@ -40,7 +40,8 @@ class TyrionV4EnginesTests(unittest.TestCase):
     def test_capi_v22_payload_hashes_pii_and_scores_emq(self) -> None:
         import importlib
         cu = importlib.import_module("capi-utm-builder")
-        res = cu.build_capi_payload("Lead", phone="+998 (90) 123-45-67", email="Test@Brand.uz", city="Tashkent", value=200.0, order_id="ORD_55")
+        res = cu.build_capi_payload("Lead", phone="+998 (90) 123-45-67", email="Test@Brand.uz", city="Tashkent", country="uz",
+                                    fbp="fb.1.1700000000.1", fbc="fb.1.1700000000.test", value=200.0, currency="USD", order_id="ORD_55")
         self.assertGreaterEqual(res["estimated_emq_score_10"], 8.0)
         ud = res["capi_v22_payload"]["data"][0]["user_data"]
         # SHA-256 hex digest is 64 chars, never plaintext phone/email

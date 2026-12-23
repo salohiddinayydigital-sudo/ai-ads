@@ -54,6 +54,26 @@ Agar kampaniya kutilmagan yuqori CPA yoki xatolik bersa:
 
 ---
 
+## 5. Boshlang'ich Ko'rsatkichlar (Baseline)
+
+- **Boshlang'ich CPA / ROAS:** `[o'lchangan qiymat, davr va manba]`
+
+---
+
+## 6. Xavf Darajasi (Risk)
+
+- **Xavf:** `[past / o'rta / yuqori, sababi bilan]`
+
+---
+
+## 7. Odam Tasdig'i (Approval)
+
+- **Tasdiq:** `[ism, sana va roziligi]`
+
+To'ldirilmagan bo'lim (`[ … ]`, `$0.00`) qolsa, `spend-guard packet` paketni o'tkazmaydi.
+
+---
+
 ## Dalil va manba (majburiy)
 
 Har raqam va da'vo shu jadvalda yorliq va manbaga ega bo'ladi; yorliqsiz raqam yozilmaydi, manbasi yo'q raqam o'rniga "ma'lumot yo'q" ([[00-manba]]).

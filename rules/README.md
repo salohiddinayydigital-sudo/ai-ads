@@ -1,7 +1,7 @@
 ---
 name: rules-index
 description: Tyrion qoidalari indeksi — qaysi qoida qachon yuklanadi (boot'da butun papka o'qilmaydi)
-tags: [rules, index, qoida]
+tags: [rules, index]
 source: "ECC naqshi (AGENTS.md + rules/) asosida, Tyrion uchun (2026-09-16)"
 updated: 2026-10-17
 ---

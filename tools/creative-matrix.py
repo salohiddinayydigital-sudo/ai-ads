@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tyrion v10.0 Creative Matrix, Video Ad Scripting, Andromeda PDA Diversity & Ad Copy Engine (`tools/creative-matrix.py`).
+"""Tyrion v10.1 Creative Matrix, Video Ad Scripting, Andromeda PDA Diversity & Ad Copy Engine (`tools/creative-matrix.py`).
 
 Commands:
   python3 tools/creative-matrix.py matrix --niche ecom --product "Klassik kostyum" --price 150 [--market uz] [--currency USD] [--json]
@@ -174,7 +174,7 @@ def lint_unverified_claims(payload: Any) -> dict[str, Any]:
         "rule": "00-manba: manbasiz fakt yo'q",
         "needs_verification": bool(findings),
         "findings": findings,
-        "placeholders_present": bool(re.search(r"\[(HAQIQIY|NARX|ADD VERIFIED|ТАСДИҚ|ВСТАВЬТЕ|INSERT|INSERIR|INSÉRER|INSERTAR|أدخل|VERIFIZIERT)", json.dumps(payload, ensure_ascii=False))),
+        "placeholders_present": bool(re.search(r"\[(HAQIQIY|TASDIQLANG|CONFIRM|NARX|ADD VERIFIED|ТАСДИҚ|ВСТАВЬТЕ|INSERT|INSERIR|INSÉRER|INSERTAR|أدخل|VERIFIZIERT)", json.dumps(payload, ensure_ascii=False))),
     }
 
 
@@ -199,15 +199,17 @@ def build_matrix(
         cta_str = "Telegram Bot / Instagram DM yoki sayt formasi (kanalni mijoz bilan tasdiqlang)"
         price = 0.0
     elif m_id == "uz" and curr in ("UZS", "USD"):
-        installment_uzs = int((price * 12800) / 12) if curr == "USD" else int(price / 12)
-        inst_str = f"{installment_uzs:,} so'm"
-        bnpl_anchor = f"Oyiga ~{inst_str}dan ({primary_bnpl} orqali 12 oy muddatli to'lov)" if price >= 50 else "Tezkor yetkazib berish"
-        cta_str = "Telegram Bot / Instagram DM ('+ ' yoki kalit so'z)" if price >= 50 else "Darhol buyurtma (Payme / Click / Uzum)"
+        # Kurs taxmin qilinmaydi: narx qaysi valyutada berilgan bo'lsa, oylik summa ham shunda
+        inst_str = f"{int(price / 12):,} so'm" if curr == "UZS" else mloc.format_currency(mloc.round_currency(price / 12, curr), curr)
+        small = price < (500_000 if curr == "UZS" else 50)
+        bnpl_anchor = (f"Narxi {mloc.format_currency(price, curr)}" if small
+                       else f"Oyiga ~{inst_str}dan ({primary_bnpl} orqali 12 oy) [TASDIQLANG: shu to'lov ulangan bo'lsa]")
+        cta_str = "Darhol buyurtma (Payme / Click / Uzum)" if small else "Telegram Bot / Instagram DM ('+ ' yoki kalit so'z)"
     else:
         div = 12 if m_id in ("latam", "in") else (3 if m_id in ("eu", "uk", "sea") else 4)
         inst_val = mloc.round_currency(price / div, curr)
         inst_str = mloc.format_currency(inst_val, curr)
-        bnpl_anchor = template.format(installment=inst_str, bnpl=primary_bnpl)
+        bnpl_anchor = template.format(installment=inst_str, bnpl=primary_bnpl) + " [CONFIRM: only if you really offer it]"
         primary_funnel = (pack.get("primary_funnels") or ["Direct Checkout"])[0]
         cta_str = f"Shop Now / {primary_bnpl} Checkout ({primary_funnel.split('->')[0].strip()})"
 
@@ -684,6 +686,14 @@ PLATFORM_LIMITS: dict[str, dict[str, int]] = {
 }
 
 
+def _fit(text: str, limit: int) -> str:
+    """Matnni so'z o'rtasidan kesmasdan `limit` belgiga sig'diradi."""
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1].rsplit(" ", 1)[0] if " " in text[:limit + 1] else text[:limit]
+    return head[:limit].rstrip(" ,.:;-'\"(")
+
+
 def generate_ad_copy_pack(
     platform: str = "meta",
     product: str = "",
@@ -700,76 +710,52 @@ def generate_ad_copy_pack(
         plat = "meta"
     limits = PLATFORM_LIMITS[plat]
     mat = build_matrix(niche="ecom", product=product or "Offer", price=price, market=market, currency=currency)
-    clean_prod = product.strip() or "Mahsulot"
-    clean_prob = problem.strip() or "ortiqcha vaqt va byudjet sarfi"
-    clean_proof = proof.strip() or "tasdiqlangan mijozlar natijasi"
-
     is_ru = language.startswith("ru")
     is_en = language.startswith("en")
+    # Isbot, muddat, kafolat va bo'lib to'lash o'ylab topilmaydi: berilmagani `[...]` bo'lib qoladi.
+    dflt_prod, dflt_prob, no_proof, no_price, price_word = (
+        ("Продукт", "лишние траты времени и денег", "[ВСТАВЬТЕ ПРОВЕРЕННЫЙ ФАКТ: цифра и срок]", "[ВСТАВЬТЕ ЦЕНУ]", "Цена") if is_ru else
+        ("Your product", "wasted time and budget", "[ADD VERIFIED PROOF: number and period]", "[INSERT PRICE]", "Price") if is_en else
+        ("Mahsulot", "ortiqcha vaqt va byudjet sarfi", "[HAQIQIY ISBOT: raqam va davr]", "[NARXNI YOZING]", "Narxi"))
+    clean_prod = product.strip() or dflt_prod
+    clean_prob = problem.strip() or dflt_prob
+    clean_proof = proof.strip().rstrip(".") or no_proof
+    price_txt = f"{price_word} {mat['formatted_price']}" if mat["price_known"] else no_price
+    h_max, d_max = limits.get("headline", 40), limits.get("description", 30)
 
     if is_ru:
-        variations = [
-            {
-                "angle": "Pain Point / Costly Mistake",
-                "headline": f"{clean_prod[:22]}: результат за 14 дней"[: limits.get("headline", 40)],
-                "primary_text": f"Устали терять время из-за проблемы «{clean_prob}»? {clean_prod} решает задачу по договору. {clean_proof}. {mat['price_anchor']}.",
-                "description": "Гарантия по договору"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Quantified Social Proof",
-                "headline": f"{clean_prod[:20]} ({clean_proof[:14]})"[: limits.get("headline", 40)],
-                "primary_text": f"{clean_proof} уже выбрали {clean_prod} вместо долгих экспериментов. Прозрачный расчет за 2 минуты.",
-                "description": "Рассрочка 0% без переплат"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Mechanism & Direct Offer",
-                "headline": f"Расчет {clean_prod[:20]} за 2 мин"[: limits.get("headline", 40)],
-                "primary_text": f"Получите готовое решение {clean_prod} с фиксированной сметой и гарантией. {mat['price_anchor']}.",
-                "description": "Оставьте заявку сейчас"[: limits.get("description", 30)],
-            },
+        raw = [
+            ("Pain Point / Costly Mistake", f"{clean_prod}: понятные условия",
+             f"Устали от проблемы «{clean_prob}»? Есть решение: {clean_prod}. {clean_proof}. {price_txt}.", "Условия сразу"),
+            ("Quantified Social Proof", f"{clean_prod}: цифры и отзывы",
+             f"{clean_proof}. {clean_prod}: покажем примеры и условия до оплаты.", "Смотрите примеры"),
+            ("Mechanism & Direct Offer", f"{clean_prod}: узнайте цену",
+             f"{clean_prod}: напишите нам, и мы рассчитаем стоимость под вашу задачу. {price_txt}.", "Напишите нам"),
         ]
     elif is_en:
-        variations = [
-            {
-                "angle": "Pain Point / Costly Mistake",
-                "headline": f"Fix {clean_prob[:20]} in 14 Days"[: limits.get("headline", 40)],
-                "primary_text": f"Spending hours on {clean_prob}? {clean_prod} automates the workflow with verified accuracy ({clean_proof}). {mat['price_anchor']}.",
-                "description": f"Verified {clean_proof[:18]}"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Quantified Social Proof",
-                "headline": f"{clean_prod[:22]} ({clean_proof[:12]})"[: limits.get("headline", 40)],
-                "primary_text": f"See why {clean_proof} switched to {clean_prod} to eliminate {clean_prob}. Clear pricing, fast onboarding.",
-                "description": "Risk-free guarantee"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Mechanism & Direct Offer",
-                "headline": f"Get {clean_prod[:22]} Today"[: limits.get("headline", 40)],
-                "primary_text": f"Built for teams that want measurable ROI on {clean_prod}. {mat['price_anchor']}.",
-                "description": "Start in 2 minutes"[: limits.get("description", 30)],
-            },
+        raw = [
+            ("Pain Point / Costly Mistake", f"{clean_prod}: clear terms",
+             f"Tired of {clean_prob}? See how {clean_prod} handles it. {clean_proof}. {price_txt}.", "Terms shown upfront"),
+            ("Quantified Social Proof", f"{clean_prod}: real results",
+             f"{clean_proof}. See how {clean_prod} works and what it costs before you decide.", "See real examples"),
+            ("Mechanism & Direct Offer", f"{clean_prod}: get a quote",
+             f"Tell us what you need and we will price {clean_prod} for your case. {price_txt}.", "Send a message"),
         ]
     else:
-        variations = [
-            {
-                "angle": "Og'riq va Xato (Pain Point)",
-                "headline": f"{clean_prod[:22]}: aniq yechim"[: limits.get("headline", 40)],
-                "primary_text": f"'{clean_prob}' muammosi vaqtingizni olyaptimi? {clean_prod} orqali aniq yechimga chiqing ({clean_proof}). {mat['price_anchor']}.",
-                "description": "Shartlar oldindan aytiladi"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Aniq Isbot va Keys (Social Proof)",
-                "headline": f"{clean_prod[:20]} ({clean_proof[:14]})"[: limits.get("headline", 40)],
-                "primary_text": f"{clean_proof} tajribasida sinovdan o'tgan {clean_prod}. Narx va shartlar oldindan aniq aytiladi (tasdiqlangan shartlarni kiriting).",
-                "description": "Bepul hisob-kitob oling"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Noyob Mexanizm va Nasiya (Offer Anchor)",
-                "headline": f"{clean_prod[:22]}: qulay to'lov"[: limits.get("headline", 40)],
-                "primary_text": f"{clean_prod} bilan '{clean_prob}' muammosini ortiqcha xarajatsiz hal qiling. {mat['price_anchor']}.",
-                "description": "Hoziroq '+' qoldiring"[: limits.get("description", 30)],
-            },
+        raw = [
+            ("Og'riq va Xato (Pain Point)", f"{clean_prod}: aniq yechim",
+             f"'{clean_prob}' muammosi vaqtingizni olyaptimi? {clean_prod} buni qanday hal qilishini ko'ring. {clean_proof}. {price_txt}.", "Shartlar oldindan aytiladi"),
+            ("Aniq Isbot va Keys (Social Proof)", f"{clean_prod}: natija va sharhlar",
+             f"{clean_proof}. {clean_prod} qanday ishlashini to'lovdan oldin ko'rsatamiz.", "Misollarni ko'ring"),
+            ("Taklif va Narx (Offer Anchor)", f"{clean_prod}: narxini biling",
+             f"{clean_prod} narxi va shartlarini yozib yuboramiz. {price_txt}.", "Hoziroq '+' qoldiring"),
         ]
+
+    def head(h: str) -> str:  # sig'masa mahsulot nomi yarmidan kesilmaydi, faqat taklif qismi qoladi
+        short = h.rpartition(": ")[2]
+        return h if len(h) <= h_max else _fit(short[:1].upper() + short[1:], h_max)
+
+    variations = [{"angle": a, "headline": head(h), "primary_text": t, "description": _fit(d, d_max)} for a, h, t, d in raw]
 
     validated_variations: list[dict[str, Any]] = []
     for idx, var in enumerate(variations, 1):
@@ -780,7 +766,7 @@ def generate_ad_copy_pack(
         p_clean = lint_p["cleaned_text"]
         d_clean = lint_d["cleaned_text"]
         if plat == "telegram":
-            p_clean = p_clean[:160]
+            p_clean = _fit(p_clean, 160)
         validated_variations.append({
             "variation_id": f"V{idx:02d}",
             "angle": var["angle"],
@@ -809,6 +795,7 @@ def generate_ad_copy_pack(
         "market": mat["market"],
         "currency": mat["currency"],
         "price_anchor": mat["price_anchor"],
+        "not_provided": [k for k, v in (("product", product), ("problem", problem), ("proof", proof), ("price", price)) if not v],
         "variations": validated_variations,
     }
 
@@ -908,10 +895,14 @@ def diagnose_creative_iteration(
 def analyze_fatigue(
     hook_rate: float,
     hold_rate: float,
-    ctr_drop_pct: float,
-    frequency: float,
-    ftir: float,
+    ctr_drop_pct: float | None = None,
+    frequency: float | None = None,
+    ftir: float | None = None,
 ) -> dict:
+    """Berilmagan ko'rsatkich tekshirilmaydi va `not_checked` da aytiladi (sog'lom deb hisoblanmaydi)."""
+    fatigue = {"ctr_drop_pct": ctr_drop_pct, "frequency": frequency, "ftir": ftir}
+    not_checked = [k for k, v in fatigue.items() if v is None]
+    seen = ", ".join(t.format(v) for t, v in (("CTR drop={:.1f}%", ctr_drop_pct), ("Frequency={:.2f}", frequency), ("FTIR={:.1f}%", ftir)) if v is not None)
     actions: list[str] = []
     status = "HEALTHY_CREATIVE"
 
@@ -928,14 +919,16 @@ def analyze_fatigue(
             f"Hold Rate low ({hold_rate:.1f}% < 12%): Cut intro filler between seconds 4-10, pace visual cuts every 1.0-2.0s, "
             "and ensure the video delivers on the hook's promise so Meta's UTIS (User True Interest Survey) score stays high."
         )
-    if ctr_drop_pct >= 25.0 or frequency >= 2.8 or ftir < 55.0:
+    if (ctr_drop_pct is not None and ctr_drop_pct >= 25.0) or (frequency is not None and frequency >= 2.8) or (ftir is not None and ftir < 55.0):
         status = "CREATIVE_FATIGUED"
         actions.append(
-            f"Creative fatigued (CTR drop={ctr_drop_pct:.1f}%, Frequency={frequency:.2f}, FTIR={ftir:.1f}%): "
+            f"Creative fatigued ({seen}): "
             "Rotate to a fresh Persona-Desire-Awareness (PDA) angle and a new visual format (e.g. Founder -> iMessage Reveal or Partnership Ad) to earn a new Andromeda Entity ID."
         )
     if not actions:
-        actions.append("Creative metrics healthy (Hook >=25%, Hold >=12%, FTIR >=55%) — scale horizontally via 'More/Better/New' PDA variations.")
+        actions.append("No problem in the metrics you gave (Hook >=25%, Hold >=12%)"
+                       + (f"; not checked: {', '.join(not_checked)}. Add them before scaling." if not_checked
+                          else " and no fatigue: scale horizontally via 'More/Better/New' PDA variations."))
 
     return {
         "status": status,
@@ -946,6 +939,7 @@ def analyze_fatigue(
             "frequency": frequency,
             "ftir_pct": ftir,
         },
+        "not_checked": not_checked,
         "andromeda_utis_note": (
             "Meta's 2026 UTIS (User True Interest Survey) model penalizes clickbait hooks that get high 3s views but low genuine satisfaction; "
             "always match the 0-3s hook directly to the 3-15s mechanism demo."
@@ -1655,7 +1649,7 @@ def generate_video_blueprint(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="creative-matrix.py", description="Tyrion v10.0 Global Creative Matrix, Video Script & Ad Copy Engine")
+    parser = argparse.ArgumentParser(prog="creative-matrix.py", description="Tyrion v10.1 Global Creative Matrix, Video Script & Ad Copy Engine")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_mat = sub.add_parser("matrix", help="3x3 Angle x Format creative testing matrix with market BNPL anchor & falsifiable hypotheses")
@@ -1674,8 +1668,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p_it = sub.add_parser("iterate", help="Real ko'rsatkichlardan voronka bo'yicha diagnostik gipotezalar: nimani o'zgartirish, nimani saqlash")
     for _m in ("hook-rate", "hold-rate", "outbound-ctr", "lp-cvr", "qualified-lead-rate"):
-        p_it.add_argument(f"--{_m}", type=tcore.finite_float, default=None, help="Foiz (%)")
-        p_it.add_argument(f"--baseline-{_m}", type=tcore.finite_float, default=None, help="Akkaunt o'rtachasi (%)")
+        p_it.add_argument(f"--{_m}", type=tcore.finite_float, default=None, help="Foiz (%%)")
+        p_it.add_argument(f"--baseline-{_m}", type=tcore.finite_float, default=None, help="Akkaunt o'rtachasi (%%)")
     p_it.add_argument("--cpa", type=tcore.finite_float, default=None)
     p_it.add_argument("--breakeven-cpa", type=tcore.finite_float, default=None)
     p_it.add_argument("--impressions", type=int, default=None)
@@ -1688,7 +1682,7 @@ def main(argv: list[str] | None = None) -> int:
     p_fat.add_argument("--hold-rate", type=tcore.finite_float, default=None)
     p_fat.add_argument("--ctr-drop-pct", type=tcore.finite_float, default=None)
     p_fat.add_argument("--frequency", type=tcore.finite_float, default=None)
-    p_fat.add_argument("--ftir", type=tcore.finite_float, default=70.0)
+    p_fat.add_argument("--ftir", type=tcore.finite_float, default=None)
     p_fat.add_argument("--metrics", default=None, help="metrics.v1 fayl: hook/hold/frequency/CTR trendi shu yerdan (qo'lda argument ustun)")
     p_fat.add_argument("--entity-id", default=None)
     p_fat.add_argument("--json", action="store_true")
@@ -1755,7 +1749,7 @@ def main(argv: list[str] | None = None) -> int:
         if hook is None or hold is None:
             print("Xato: --hook-rate va --hold-rate kerak (yoki video_3s/thruplay bor --metrics)", file=sys.stderr)
             return tcore.EXIT_VALIDATION
-        res = analyze_fatigue(hook, hold, pick(args.ctr_drop_pct, "ctr_drop_pct", 0.0), pick(args.frequency, "frequency", 1.5), args.ftir)
+        res = analyze_fatigue(hook, hold, pick(args.ctr_drop_pct, "ctr_drop_pct", None), pick(args.frequency, "frequency", None), args.ftir)
         if sig:
             res["metrics_source"] = {"file": args.metrics, "evidence_label": "MEASURED_ACCOUNT_DATA", **sig}
     elif args.command == "iterate":
@@ -1813,7 +1807,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print("=" * 72)
-    print(f"  🎨 TYRION v10.0 CREATIVE & VIDEO STUDIO — {args.command.upper()}")
+    print(f"  🎨 TYRION v10.1 CREATIVE & VIDEO STUDIO — {args.command.upper()}")
     print("=" * 72)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     print("=" * 72)

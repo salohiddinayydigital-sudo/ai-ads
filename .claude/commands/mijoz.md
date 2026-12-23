@@ -14,8 +14,9 @@ Foydalanuvchi `/mijoz [nomi]` deb chaqirganda:
 
 1. **Avtomatik Scaffold (`0 token`):**
    ```bash
-   tyrion_run client-workspace new --client "<nom>" --niche <nisha> --budget <oylik_usd> --aov <ortacha_chek> --margin-pct <marja_foizi> --geo <tashkent|regions|uzbekistan>
+   tyrion_run client-workspace new --client "<nom>" --niche <nisha> --budget <oylik> --aov <ortacha_chek> --currency <USD|UZS> --margin-pct <marja_foizi> --geo "<hudud>"
    ```
+   Mijoz aytmagan raqamni o'zingiz qo'ymang, bayrog'ini tashlab keting: briefda "noma'lum" bo'lib turadi va javobdagi `missing` ro'yxatini mijozdan so'raysiz.
 2. **Yaratiladigan Artefaktlar (`clients/<slug>/`):**
    - `BRIEF.md` — Break-even ROAS, Target CPA va 70/20/10 byudjet taqsimoti.
    - `AUDIENCE-MAP.md` — `meta-audience.py` tomonidan hisoblangan 4-qatlamli `TOF/MOF/BOF` + `Exclusions` + `Solventnost` xaritasi.

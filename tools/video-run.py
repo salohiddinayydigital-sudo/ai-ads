@@ -15,10 +15,10 @@ Yechim: bitta buyruq standart ish maydonini ochadi va tayyor skeletlarni beradi:
     qa.md       — topshirish darvozasi jadvali (to'ldiriladi)
 
 Buyruqlar:
-  python3 tools\\video-run.py new --client dilobar --topic "kuz-aksiya" --task video-editor --format 9x16
-  python3 tools\\video-run.py list
-  python3 tools\\video-run.py status <run_id>
-  python3 tools\\video-run.py new --dry-run --client test --topic demo     # reja ko'rsatiladi, yozilmaydi
+  python3 tools/video-run.py new --client dilobar --topic "kuz-aksiya" --task video-editor --format 9x16
+  python3 tools/video-run.py list
+  python3 tools/video-run.py status <run_id>
+  python3 tools/video-run.py new --dry-run --client test --topic demo     # reja ko'rsatiladi, yozilmaydi
 
 Qoidalar: mavjud fayl ustiga YOZILMAYDI (xato qaytaradi — hech narsa o'chirilmaydi);
 qayta ishga tushirish idempotent (bo'sh papkalar va yo'q fayllar to'ldiriladi).

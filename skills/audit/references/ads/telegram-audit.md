@@ -67,8 +67,8 @@ Before auditing or recommending Telegram Ads:
 ## 3. High-Converting 160-Character Copy Formulas
 
 1. **Problem $\to$ Direct Solution:**
-   `Qimmat marketingdan charchadingizmi? Telegram Ads orqali har bir lid narxini 2x arzonlashtiring. Bepul audit oling:`
+   `Qimmat marketingdan charchadingizmi? Telegram Ads'da lid narxini qanday pasaytirishni ko'ring. Bepul audit oling:`
 2. **Social Proof $\to$ Curiosity:**
-   `Toshkentdagi 40+ kompaniya qanday qilib Telegram botdan oyiga $50,000+ sotuv qildi? Case study'ni o'qing:`
+   `[Hudud]dagi [HAQIQIY SON] kompaniya Telegram botdan qanday sotyapti? Keysni o'qing:` (son faqat isbotingiz bo'lsa)
 3. **Direct Callout $\to$ Value Hook:**
    `Targetologlar uchun: Andromeda va Google Ads bo'yicha 84 ta tayyor SOP va amaliy darslik. Botdan yuklab oling:`

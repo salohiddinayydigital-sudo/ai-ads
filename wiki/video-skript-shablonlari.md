@@ -1,7 +1,7 @@
 ---
 name: video-skript-shablonlari
 description: "9 uchadigan format uchun to'ldiriladigan video skript shablonlari — hook/tana/proof/CTA o'zgaruvchilari bilan"
-tags: [kreativ, video, shablon, skript]
+tags: [kreativ, video, template, skript]
 source: "wiki/video-kreativ-tizimi.md + kanal-bilim/03_9_ta_uchadigan_format.txt + video-producer charter"
 source_status: unverified
 updated: 2026-11-22

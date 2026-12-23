@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import inspect
 import json
 import os
 import re
@@ -82,6 +83,11 @@ MCP_TOOLS = [
                 "special_ad_category": {"type": "string", "default": "NONE"},
                 "include_suggestions": {"type": "boolean", "default": False},
                 "validate_results": {"type": "boolean", "default": True},
+                "problem_solved": {"type": "string"}, "customer_needs": {"type": "string"},
+                "purchase_intent": {"type": "string"}, "complementary_products": {"type": "string"},
+                "max_queries": {"type": "integer", "default": 12},
+                "min_relevance_score": {"type": "number", "default": 35.0},
+                "locale": {"type": "string", "default": "en_US"},
             },
         },
     },
@@ -102,6 +108,10 @@ MCP_TOOLS = [
                 "aov": {"type": "number"},
                 "margin_pct": {"type": "number"},
                 "lead_to_sale_cvr": {"type": "number"},
+                "usd_rate": {"type": "number", "description": "Units of currency per 1 USD (for UZS etc.)"},
+                "currency": {"type": "string", "default": "USD"},
+                "problem": {"type": "string"}, "mechanism": {"type": "string"},
+                "proof": {"type": "string", "description": "Real proof only; omit if unknown"},
             },
             "required": ["niche", "daily_budget"],
         },
@@ -156,19 +166,25 @@ MCP_TOOLS = [
                 "metrics": {"type": "object", "description": "iterate: hook_rate, hold_rate, outbound_ctr, lp_cvr, qualified_lead_rate (percent)"},
                 "baselines": {"type": "object", "description": "iterate: the account's own averages for the same metrics"},
                 "cpa": {"type": "number"}, "breakeven_cpa": {"type": "number"}, "impressions": {"type": "integer"},
+                "market": {"type": "string", "default": "global"}, "currency": {"type": "string"},
+                "language": {"type": "string", "default": "uz_latin"},
+                "platform": {"type": "string", "description": "ad-copy: meta | google | telegram | …", "default": "meta"},
+                "proof": {"type": "string", "description": "ad-copy: real proof to quote"},
             },
         },
     },
     {
         "name": "tyrion_capi_utm",
-        "description": "Build Meta CAPI v26.0 SHA-256 hashed payload with EMQ score or Telegram Bot <=64-char UTM deep-links.",
+        "description": "mode='utm' (default): tracked URL + Telegram Bot <=64-char deep-link. mode='capi-payload': Meta CAPI v26.0 event with SHA-256 hashed identifiers, built only from the values you pass; missing fields come back in missing_fields/warnings. Pass real data only.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "url": {"type": "string", "default": "https://brand.uz"},
+                "mode": {"type": "string", "enum": ["utm", "capi-payload"], "default": "utm"},
+                "url": {"type": "string", "description": "utm: landing page (required)"},
                 "platform": {"type": "string", "default": "meta"},
                 "campaign": {"type": "string", "default": "launch"},
                 "bot": {"type": "string", "default": ""},
+                "event": {"type": "object", "description": "capi-payload: event_name, event_id, order_id, value + currency, phone, email, first_name, city, country, fbp, fbc, user_agent, ip, event_source_url, action_source, event_time, consent_granted"},
             },
         },
     },
@@ -378,6 +394,9 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         niche = str(args.get("niche", "ecom"))
         budget = tcore.require_number(args.get("daily_budget", 100.0), "daily_budget", min_val=1.0, max_val=1_000_000.0)
         aov = tcore.require_number(args["aov"], "aov", min_val=0.01) if args.get("aov") is not None else None
+        margin_pct = tcore.require_number(args["margin_pct"], "margin_pct", min_val=0.01, max_val=100.0) if args.get("margin_pct") is not None else None
+        usd_rate = tcore.require_number(args["usd_rate"], "usd_rate", min_val=0.0001) if args.get("usd_rate") is not None else None
+        cvr = tcore.require_number(args["lead_to_sale_cvr"], "lead_to_sale_cvr", min_val=0.01, max_val=100.0) if args.get("lead_to_sale_cvr") is not None else None
         if mode == "market-intel":
             comp_raw = args.get("competitors")
             comp_list = [str(c) for c in comp_raw] if isinstance(comp_raw, list) else None
@@ -385,30 +404,40 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
                 product=str(args.get("product", "") or f"{niche} offer"),
                 niche=niche,
                 competitors=comp_list,
-                price=aov or 100.0,
+                price=aov,
                 country=str(args.get("geo", "UZ")),
+                currency=str(args.get("currency", "") or "USD"),
+                problem_solved=str(args.get("problem", "")),
+                unique_mechanism=str(args.get("mechanism", "")),
+                proof_point=str(args.get("proof", "")),
             )
         if mode == "launch-blueprint":
             return ma.build_launch_blueprint(
                 product=str(args.get("product", "") or f"{niche} offer"),
                 niche=niche,
                 daily_budget=budget,
-                aov=aov or 100.0,
+                aov=aov,
+                margin_pct=margin_pct,
+                lead_to_sale_cvr=cvr,
                 country=str(args.get("geo", "UZ")),
+                currency=str(args.get("currency", "") or "USD"),
+                problem_solved=str(args.get("problem", "")),
+                proof_point=str(args.get("proof", "")),
+                usd_rate=usd_rate,
             )
         target_cpa = tcore.require_number(args["target_cpa"], "target_cpa", min_val=0.01) if args.get("target_cpa") is not None else None
         measured_cpa = tcore.require_number(args["measured_cpa"], "measured_cpa", min_val=0.01) if args.get("measured_cpa") is not None else None
-        margin_pct = tcore.require_number(args["margin_pct"], "margin_pct", min_val=0.01, max_val=100.0) if args.get("margin_pct") is not None else None
-        cvr = tcore.require_number(args["lead_to_sale_cvr"], "lead_to_sale_cvr", min_val=0.01, max_val=100.0) if args.get("lead_to_sale_cvr") is not None else None
         return ma.build_architecture(
             niche=niche,
             daily_budget=budget,
-            geo=str(args.get("geo", "tashkent")),
+            geo=str(args.get("geo", "") or "global"),
             target_cpa=target_cpa,
             measured_cpa=measured_cpa,
             aov=aov,
             margin_pct=margin_pct,
             lead_to_sale_cvr=cvr,
+            currency=str(args.get("currency", "") or "USD"),
+            usd_rate=usd_rate,
         )
     if name == "tyrion_meta_live_insights":
         mis = importlib.import_module("meta-insights-sync")
@@ -493,8 +522,18 @@ def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return res
     if name == "tyrion_capi_utm":
         cu = importlib.import_module("capi-utm-builder")
+        if str(args.get("mode", "utm")).strip().lower() == "capi-payload":
+            event = args.get("event")
+            if not isinstance(event, dict) or not str(event.get("event_name") or "").strip():
+                raise ValueError("mode='capi-payload' uchun 'event' obyekti va unda 'event_name' majburiy.")
+            unknown = sorted(set(event) - set(inspect.signature(cu.build_capi_payload).parameters))
+            if unknown:
+                raise ValueError(f"'event' ichida noma'lum maydonlar: {', '.join(unknown)}")
+            return cu.build_capi_payload(**event)
+        if not str(args.get("url") or "").strip():
+            raise ValueError("'url' majburiy: reklama olib boradigan sahifa manzili.")
         return cu.build_utm_links(
-            str(args.get("url", "https://brand.uz")),
+            str(args["url"]),
             str(args.get("platform", "meta")),
             str(args.get("campaign", "launch")),
             str(args.get("bot", "")),
@@ -550,6 +589,8 @@ def handle_request(req: Any) -> dict[str, Any] | None:
         }
     if method in ("notifications/initialized", "initialized"):
         return None
+    if method == "ping":
+        return {"jsonrpc": "2.0", "id": req_id, "result": {}}
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": MCP_TOOLS}}
     if method == "tools/call":
@@ -598,7 +639,7 @@ def process_raw_line(raw_line: str) -> dict[str, Any] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v10.0.0 Native STDIO MCP Server")
+    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v10.1.0 Native STDIO MCP Server")
     parser.add_argument("--list-tools", action="store_true", help="Mavjud MCP tool'lar ro'yxatini JSON formatda chiqarish")
     args = parser.parse_args(argv)
     if args.list_tools:

@@ -83,8 +83,17 @@ GEO_TO_MARKET = {
 }
 
 
+def configured_default_market() -> str:
+    """Default market: `TYRION_MARKET`, then the plugin setting `default_market`, then `global`."""
+    for key in ("TYRION_MARKET", "CLAUDE_PLUGIN_OPTION_DEFAULT_MARKET"):
+        val = (os.environ.get(key) or "").strip().lower()
+        if val in SUPPORTED_MARKETS:
+            return val
+    return "global"
+
+
 def load_market_pack(market_id: str | None = None) -> dict[str, Any]:
-    m_id = (market_id or os.environ.get("TYRION_MARKET") or "global").strip().lower()
+    m_id = (market_id or configured_default_market()).strip().lower()
     if m_id not in SUPPORTED_MARKETS:
         m_id = "global"
     pack_path = MARKETS_DIR / m_id / "pack.json"
@@ -232,8 +241,8 @@ def detect_market(
         curr = (currency or "UZS").strip().upper()
         return _enrich_detection(pack, curr, detected_lang, "language_uz")
 
-    # 6. Default: global
-    pack = load_market_pack("global")
+    # 6. Default: the plugin setting `default_market`, else global
+    pack = load_market_pack(configured_default_market())
     curr = (currency or pack["default_currency"]).strip().upper()
     return _enrich_detection(pack, curr, detected_lang or "en", "default_global")
 
@@ -283,6 +292,18 @@ def round_currency(amount: float | int, currency: str = "USD") -> float | int:
     if code in ZERO_DECIMAL_CURRENCIES:
         return int(round(float(amount)))
     return round(float(amount), 2)
+
+
+def currency_keys(obj: Any, currency: str = "USD") -> Any:
+    """`..._usd` maydonlari faqat dollarda qoladi; boshqa valyutada qo'shimchasiz nom bilan beriladi (300 000 so'm "usd" bo'lib ko'rinmasin)."""
+    if (currency or "USD").strip().upper() == "USD":
+        return obj
+    if isinstance(obj, list):
+        return [currency_keys(x, currency) for x in obj]
+    if not isinstance(obj, dict):
+        return obj
+    return {(k[:-4] if str(k).endswith("_usd") else k): currency_keys(v, currency)
+            for k, v in obj.items() if not (str(k).endswith("_usd") and k[:-4] in obj)}
 
 
 def get_configured_api_version(env_key: str = "META_GRAPH_API_VERSION", default: str = "v26.0") -> dict[str, Any]:

@@ -47,14 +47,17 @@ Halol chegara: hook — bu **fayl nomi/yo'li bo'yicha** tekshiruv, xavfsizlik de
 | `TYRION_PYTHON` | Hook va MCP uchun Python yo'li (birinchi tekshiriladi). Bo'lmasa: Windows — `py -3` → `python` → `python3` (Store stub'lardan qochish uchun), boshqa OS — `python3` → `python`. Talab: ≥ 3.10. Tanlov 24 soat temp papkada keshlanadi (PATH bo'yicha); interpreter yo'qolsa qayta qidiriladi |
 | `TYRION_WORKSPACE` | Mijoz ma'lumotlari (`clients/`, `outputs/`) yoziladigan papka. Bo'lmasa `CLAUDE_PROJECT_DIR`, keyin joriy papka. Plagin papkasiga hech qachon yozilmaydi (yangilanishda o'chadi). O'rnatilgan bo'lsa, hook bu papkani "Tyrion ish papkasi" deb hisoblaydi |
 | `TYRION_LIVE_EXECUTION` | `off` (default) yoki `approve`. Tartib: shu env → plagin sozlamasi `live_execution` (`CLAUDE_PLUGIN_OPTION_LIVE_EXECUTION`; source_status: unverified) → `<loyiha>/.tyrion/config.json` `{"live_execution": "approve", "max_changes_per_day": 10}` → `off`. Noma'lum qiymat = `off` |
+| `TYRION_HOOK_PROFILE` | `minimal`, `standard` (default) yoki `strict`. Bo'lmasa plagin sozlamasi `hook_profile` olinadi |
+| Plagin sozlamasi `hooks_enabled` | `false` qilinsa hamma hook o'chadi. Bitta istisno: jonli ijro (`approve`) yoqilgan bo'lsa Spend-Guard darvozasi ishlayveradi, uni o'chirish uchun avval jonli ijroni o'chiring |
+| `TYRION_MARKET` | Bozor (`uz`, `us`, `eu` …). Bo'lmasa plagin sozlamasi `default_market`, u ham bo'lmasa `global`. Matnda bozor aniq ko'rinsa, o'sha ustun |
 | Tyrion ish papkasi | repo'ning o'zi, `.tyrion/` yoki `clients/` papkasi bor loyiha: route hook bu yerda routerning o'z qaroriga tayanadi |
 Chiqish kodi siyosati (barcha asboblar): `0` o'tdi · `1` darvoza bloklandi · `2` validatsiya xatosi yoki hook bloki.
 
 Qo'lda **qat'iy** rejim (ishni bloklaydi, exit 1):
 
 ```powershell
-python3 hooks\tyrion-hook.py dod              # to'siq bo'lsa exit 1
-python3 hooks\tyrion-hook.py ingest           # faqat ingest
+python3 hooks/tyrion-hook.py dod              # to'siq bo'lsa exit 1
+python3 hooks/tyrion-hook.py ingest           # faqat ingest
 ```
 
 ## O'rnatish

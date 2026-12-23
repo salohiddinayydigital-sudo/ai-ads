@@ -60,6 +60,11 @@ def redact_secrets(text: str) -> str:
     return SECRET_REDACT_RE.sub("[REDACTED_SECRET]", str(text))
 
 
+# Sums as they appear in RU/UZ/EU exports: every kind of space is a thousands separator, the currency may be a word.
+_CURRENCY_MARK_RE = re.compile(
+    r"so['\u2018\u2019\u02bb\u02bc`]?m|сўм|сум|руб\.?|тенге|тг\.?|uzs|usd|eur|gbp|rub|kzt|aed|try|[$€£₽₸₺₹¥%]", re.IGNORECASE)
+
+
 def safe_float(
     value: Any,
     default: float = 0.0,
@@ -67,14 +72,16 @@ def safe_float(
     max_val: float | None = None,
     field_name: str = "value",
 ) -> float:
-    """Float parser that is safe against NaN, Infinity and malformed strings (falls back to `default`)."""
+    """Float parser that is safe against NaN, Infinity and malformed strings (falls back to `default`).
+
+    Reads "1 234,56" with any space (Excel writes NBSP / narrow NBSP), "450 000 so'm", "1 200 ₽" and "(120)" = -120."""
     if value is None or isinstance(value, bool):
         res = default
     elif isinstance(value, (int, float)):
         res = float(value)
     else:
-        cleaned = str(value).replace("$", "").replace("%", "").replace(" ", "").strip()
-        parsed = parse_localized_number(cleaned) if re.fullmatch(r"-?[\d.,]+", cleaned) else None  # "12,5" = 12.5, 125 emas
+        cleaned = re.sub(r"\s+", "", _CURRENCY_MARK_RE.sub("", str(value))).replace("\u2212", "-")
+        parsed = parse_localized_number(cleaned) if re.fullmatch(r"-?[\d.,]+|\([\d.,]+\)", cleaned) else None  # "12,5" = 12.5, 125 emas
         try:
             res = parsed if parsed is not None else float(cleaned) if cleaned else default
         except ValueError:
@@ -378,7 +385,7 @@ def http_get_json_with_backoff(
     Does not retry on 400/401/403/404 or malformed JSON. Never leaks secret tokens in error output.
     """
     clean_url = sanitize_url(url)
-    req_headers = {"Accept": "application/json", "User-Agent": "Tyrion-OS/10.0.0"}
+    req_headers = {"Accept": "application/json", "User-Agent": "Tyrion-OS/10.1.0"}
     if headers:
         req_headers.update(headers)
 

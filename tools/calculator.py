@@ -14,11 +14,11 @@ Meta Ads, Google Ads va Telegram Ads uchun aniq, deterministik hisob-kitoblar:
 Chiqish kodlari: 0 = muvaffaqiyat · 2 = validatsiya xatosi (nan/inf, manfiy/nol) yoki natijada `error` maydoni.
 
 Buyruqlar:
-  python3 tools\\calculator.py breakeven --price 350000 --cogs 120000 --shipping 25000
-  python3 tools\\calculator.py meta-155 --daily-budget 150 --target-cpa 15
-  python3 tools\\calculator.py google-sculpt --monthly-budget 3000 --target-cpa 25 --avg-cpc 1.8
-  python3 tools\\calculator.py telegram-funnel --budget 500 --cpm 3.5 --ctr 1.2 --aov 45
-  python3 tools\\calculator.py ladder --total-budget 2000 --breakeven-cpa 20
+  python3 tools/calculator.py breakeven --price 350000 --cogs 120000 --shipping 25000
+  python3 tools/calculator.py meta-155 --daily-budget 150 --target-cpa 15
+  python3 tools/calculator.py google-sculpt --monthly-budget 3000 --target-cpa 25 --avg-cpc 1.8
+  python3 tools/calculator.py telegram-funnel --budget 500 --cpm 3.5 --ctr 1.2 --aov 45
+  python3 tools/calculator.py ladder --total-budget 2000 --breakeven-cpa 20
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def calc_breakeven(
     currency: str = "USD",
 ) -> dict:
     """Break-even CPA, ROAS va sof marjani hisoblaydi."""
-    price = tcore.require_number(price, "price", positive=True)
+    price = tcore.require_number(price, "price", min_val=0.01)
     cogs = tcore.require_number(cogs, "cogs", non_negative=True)
     shipping = tcore.require_number(shipping, "shipping", non_negative=True)
     processing_fee_pct = tcore.require_number(processing_fee_pct, "processing_fee_pct", min_val=0.0, max_val=100.0)
@@ -114,7 +114,7 @@ def calc_funnel_economics(
     Hech qanday universal CPA/CPL maqsadi yo'q: hammasi mijozning narx/marja/konversiyasidan chiqadi. Hajm prognozi FAQAT
     foydalanuvchi `assumed_cpl` (yoki low/high) bersa hisoblanadi va `ASSUMPTION` deb belgilanadi.
     """
-    price = tcore.require_number(price, "price", positive=True)
+    price = tcore.require_number(price, "price", min_val=0.01)
     base = calc_breakeven(price, cogs, shipping, processing_fee_pct, target_profit_pct, currency)
     if "error" in base:
         return base
@@ -259,14 +259,18 @@ def calc_google_sculpt(
     monthly_budget: float,
     target_cpa: float,
     avg_cpc: float,
-    irrelevant_query_waste_pct: float = 22.0,
+    irrelevant_query_waste_pct: float | None = None,
     currency: str = "USD",
+    cvr_pct: float | None = None,
 ) -> dict:
-    """Google Ads qidiruv auksioni, max profitable CPC va salbiy kalit so'zlar tejamkori."""
+    """Google Ads qidiruv auksioni: maqsadli CPA uchun kerakli konversiya, haqiqiy CVR berilsa eng yuqori foydali CPC.
+
+    Behuda so'rovlar ulushi berilmasa tejam hisoblanmaydi (haqiqiysi: `search-ads.py terms`)."""
     monthly_budget = tcore.require_number(monthly_budget, "monthly_budget", positive=True)
     target_cpa = tcore.require_number(target_cpa, "target_cpa", positive=True)
     avg_cpc = tcore.require_number(avg_cpc, "avg_cpc", positive=True)
-    irrelevant_query_waste_pct = tcore.require_number(irrelevant_query_waste_pct, "waste_pct", min_val=0.0, max_val=100.0)
+    waste = None if irrelevant_query_waste_pct is None else tcore.require_number(irrelevant_query_waste_pct, "waste_pct", min_val=0.0, max_val=100.0)
+    cvr = None if cvr_pct is None else tcore.require_number(cvr_pct, "cvr", min_val=0.0, max_val=100.0) / 100.0
 
     daily_budget = monthly_budget / 30.4
 
@@ -274,14 +278,19 @@ def calc_google_sculpt(
     search_budget = monthly_budget * 0.60
     pmax_budget = monthly_budget * 0.40
 
-    # Kutilayotgan konversiya darajasi (CVR) = Avg CPC / Target CPA
-    implied_cvr = (avg_cpc / target_cpa) if target_cpa > 0 else 0.02
-    max_profitable_cpc = target_cpa * implied_cvr
-
-    # Salbiy kalit so'zlar (STR mining) orqali saqlab qolinadigan tejamkorlik
-    projected_waste = search_budget * (irrelevant_query_waste_pct / 100.0)
-    extra_clicks_unlocked = projected_waste / avg_cpc
-    extra_conversions_unlocked = extra_clicks_unlocked * implied_cvr
+    # Maqsadli CPA ga chiqish uchun kerakli CVR = Avg CPC / Target CPA
+    needed_cvr = avg_cpc / target_cpa
+    if waste is None:
+        negatives: dict = {"waste_rate_pct": None, "note": "Noma'lum. Haqiqiy behuda sarf: `search-ads.py terms` (qidiruv so'rovlari eksporti)."}
+    else:
+        projected_waste = search_budget * (waste / 100.0)
+        extra_clicks = projected_waste / avg_cpc
+        negatives = {
+            "waste_rate_pct": waste,
+            "projected_monthly_waste_saved": round(projected_waste, 2),
+            "extra_high_intent_clicks_reallocated": int(extra_clicks),
+            "extra_high_intent_conversions": int(extra_clicks * (cvr if cvr is not None else needed_cvr)),
+        }
 
     return {
         "currency": currency.upper(),
@@ -290,52 +299,54 @@ def calc_google_sculpt(
         "daily_budget": round(daily_budget, 2),
         "target_cpa": round(target_cpa, 2),
         "avg_cpc": round(avg_cpc, 2),
-        "implied_conversion_rate_pct": round(implied_cvr * 100.0, 2),
-        "max_profitable_cpc": round(max_profitable_cpc, 2),
+        "needed_conversion_rate_pct": round(needed_cvr * 100.0, 2),
+        "max_profitable_cpc": round(target_cpa * cvr, 2) if cvr is not None else None,
+        "verdict": ("cvr_unknown" if cvr is None else "cpc_ok" if avg_cpc <= target_cpa * cvr else "cpc_too_high"),
         "channel_split": {
             "search_coliseum_60pct": round(search_budget, 2),
             "pmax_demandgen_40pct": round(pmax_budget, 2),
         },
-        "negative_keyword_optimization": {
-            "waste_rate_pct": irrelevant_query_waste_pct,
-            "projected_monthly_waste_saved": round(projected_waste, 2),
-            "extra_high_intent_clicks_reallocated": int(extra_clicks_unlocked),
-            "extra_high_intent_conversions": int(extra_conversions_unlocked),
-        },
+        "negative_keyword_optimization": negatives,
+        "assumptions": ["Search/PMax 60/40 taqsimoti boshlang'ich taxmin (HEURISTIC_PRIOR_MODEL): hisob natijasiga qarab o'zgartiring."],
     }
 
 
 def calc_telegram_funnel(
     budget: float,
-    cpm: float = 3.0,
-    ctr_pct: float = 1.2,
-    bot_start_pct: float = 65.0,
-    lead_activation_pct: float = 30.0,
-    order_conversion_pct: float = 12.0,
-    aov: float = 40.0,
+    cpm: float | None = None,
+    ctr_pct: float | None = None,
+    bot_start_pct: float | None = None,
+    lead_activation_pct: float | None = None,
+    order_conversion_pct: float | None = None,
+    aov: float | None = None,
     currency: str = "USD",
 ) -> dict:
-    """Telegram Ads auksionidan to to'lovgacha bo'lgan to'liq voronka hisob-kitobi."""
+    """Telegram Ads auksionidan to to'lovgacha bo'lgan to'liq voronka hisob-kitobi.
+
+    Berilmagan foizlar o'rniga umumiy taxmin olinadi va `assumptions` da nomma-nom aytiladi. Chek berilmasa daromad hisoblanmaydi."""
     budget = tcore.require_number(budget, "budget", positive=True)
+    given = {"cpm": cpm, "ctr": ctr_pct, "bot_start_pct": bot_start_pct, "lead_pct": lead_activation_pct, "order_pct": order_conversion_pct}
+    prior = {"cpm": 3.0, "ctr": 1.2, "bot_start_pct": 65.0, "lead_pct": 30.0, "order_pct": 12.0}
+    assumed = {k: prior[k] for k, v in given.items() if v is None}
+    cpm, ctr_pct, bot_start_pct, lead_activation_pct, order_conversion_pct = (prior[k] if v is None else v for k, v in given.items())
     cpm = tcore.require_number(cpm, "cpm", positive=True)
     ctr_pct = tcore.require_number(ctr_pct, "ctr", min_val=0.0, max_val=100.0)
     bot_start_pct = tcore.require_number(bot_start_pct, "bot_start_pct", min_val=0.0, max_val=100.0)
     lead_activation_pct = tcore.require_number(lead_activation_pct, "lead_pct", min_val=0.0, max_val=100.0)
     order_conversion_pct = tcore.require_number(order_conversion_pct, "order_pct", min_val=0.0, max_val=100.0)
-    aov = tcore.require_number(aov, "aov", non_negative=True)
+    aov = None if aov is None else tcore.require_number(aov, "aov", non_negative=True)
 
     impressions = (budget / cpm) * 1000.0
     clicks = impressions * (ctr_pct / 100.0)
     bot_starts = clicks * (bot_start_pct / 100.0)
     leads = bot_starts * (lead_activation_pct / 100.0)
     orders = leads * (order_conversion_pct / 100.0)
-    revenue = orders * aov
+    revenue = orders * aov if aov is not None else None
 
     cpc = (budget / clicks) if clicks > 0 else 0.0
     cps = (budget / bot_starts) if bot_starts > 0 else 0.0  # Cost per subscriber / bot start
     cpl = (budget / leads) if leads > 0 else 0.0            # Cost per lead
     cac = (budget / orders) if orders > 0 else 0.0          # Customer acquisition cost
-    roas = (revenue / budget) if budget > 0 else 0.0
 
     return {
         "budget": round(budget, 2),
@@ -350,8 +361,11 @@ def calc_telegram_funnel(
         "cost_per_lead": round(cpl, 2),
         "orders_closed": int(orders),
         "customer_acquisition_cost": round(cac, 2),
-        "projected_revenue": round(revenue, 2),
-        "projected_roas": round(roas, 2),
+        "projected_revenue": round(revenue, 2) if revenue is not None else None,
+        "projected_roas": round(revenue / budget, 2) if revenue is not None else None,
+        "assumptions": {**assumed, "label": "HEURISTIC_PRIOR_MODEL",
+                        "note": "Bu qiymatlar siz bergan emas, umumiy taxmin. Natija aynan shularga bog'liq: o'z kampaniyangizdagi raqamlarni bering."}
+        if assumed else {},
     }
 
 
@@ -437,8 +451,8 @@ def calc_influencer(
     currency: str = "USD",
 ) -> dict:
     """Bloger narxi: kutilgan ko'rishdan sotuvgacha. Foizlar o'tgan reklamadan olinsa aniq, aks holda taxmin."""
-    price = tcore.require_number(price, "price", positive=True)
-    views = tcore.require_number(views, "views", positive=True)
+    price = tcore.require_number(price, "price", min_val=0.01)
+    views = tcore.require_number(views, "views", min_val=1.0)
     gp = tcore.require_number(gross_profit, "gross_profit", positive=True)
     click = tcore.require_number(click_pct, "click_pct", min_val=0.001, max_val=100.0) / 100.0
     order = tcore.require_number(order_pct, "order_pct", min_val=0.001, max_val=100.0) / 100.0
@@ -583,19 +597,20 @@ def main() -> int:
     p_gs.add_argument("--monthly-budget", type=str, required=True, help="Oylik byudjet")
     p_gs.add_argument("--target-cpa", type=str, required=True, help="Maqsadli CPA")
     p_gs.add_argument("--avg-cpc", type=str, required=True, help="O'rtacha CPC")
-    p_gs.add_argument("--waste-pct", type=str, default=22.0, help="Keraksiz so'rovlar sarfi foizi (default: 22.0)")
+    p_gs.add_argument("--waste-pct", type=str, default=None, help="Keraksiz so'rovlar sarfi foizi (search-ads.py terms natijasidan)")
+    p_gs.add_argument("--cvr", type=str, default=None, help="Haqiqiy konversiya foizi: eng yuqori foydali CPC shundan chiqadi")
     p_gs.add_argument("--currency", type=str, default="USD", help="ISO 4217 Currency (USD, EUR, GBP, JPY, BRL, INR, UZS)")
     p_gs.add_argument("--json", action="store_true", help="JSON formatida chiqarish")
 
     # Telegram-funnel
     p_tg = subparsers.add_parser("telegram-funnel", help="Telegram Ads to'liq voronka iqtisodiyoti")
     p_tg.add_argument("--budget", type=str, required=True, help="Umumiy byudjet")
-    p_tg.add_argument("--cpm", type=str, default=3.0, help="CPM stavkasi")
-    p_tg.add_argument("--ctr", type=str, default=1.2, help="CTR foizi (default: 1.2)")
-    p_tg.add_argument("--bot-start-pct", type=str, default=65.0, help="Bot /start bosish foizi (default: 65.0)")
-    p_tg.add_argument("--lead-pct", type=str, default=30.0, help="Lidga aylanish foizi (default: 30.0)")
-    p_tg.add_argument("--order-pct", type=str, default=12.0, help="Buyurtmaga aylanish foizi (default: 12.0)")
-    p_tg.add_argument("--aov", type=str, default=40.0, help="O'rtacha chek (AOV)")
+    p_tg.add_argument("--cpm", type=str, default=None, help="CPM stavkasi (berilmasa taxmin: 3.0)")
+    p_tg.add_argument("--ctr", type=str, default=None, help="CTR foizi (berilmasa taxmin: 1.2)")
+    p_tg.add_argument("--bot-start-pct", type=str, default=None, help="Bot /start bosish foizi (berilmasa taxmin: 65)")
+    p_tg.add_argument("--lead-pct", type=str, default=None, help="Lidga aylanish foizi (berilmasa taxmin: 30)")
+    p_tg.add_argument("--order-pct", type=str, default=None, help="Buyurtmaga aylanish foizi (berilmasa taxmin: 12)")
+    p_tg.add_argument("--aov", type=str, default=None, help="O'rtacha chek (berilmasa daromad hisoblanmaydi)")
     p_tg.add_argument("--currency", type=str, default="USD", help="Valyuta")
     p_tg.add_argument("--json", action="store_true", help="JSON formatida chiqarish")
 
@@ -636,16 +651,15 @@ def main() -> int:
                 price = str(suggestion["median_aov"])
             res = calc_breakeven(price, args.cogs, args.shipping, args.processing_fee_pct, args.target_profit_pct, args.currency)
         elif args.command == "funnel-economics":
-            opt = lambda v: None if v is None else v
             res = calc_funnel_economics(
                 args.price, args.cogs, args.shipping, args.processing_fee_pct, args.target_profit_pct,
-                opt(args.lead_to_sale_cvr), args.repeat_orders, opt(args.daily_budget), opt(args.assumed_cpl),
-                opt(args.cpl_low), opt(args.cpl_high), args.decision_conversions, args.currency,
+                args.lead_to_sale_cvr, args.repeat_orders, args.daily_budget, args.assumed_cpl,
+                args.cpl_low, args.cpl_high, args.decision_conversions, args.currency,
             )
         elif args.command == "meta-155":
             res = calc_meta_155(args.daily_budget, args.target_cpa, args.currency)
         elif args.command == "google-sculpt":
-            res = calc_google_sculpt(args.monthly_budget, args.target_cpa, args.avg_cpc, args.waste_pct, args.currency)
+            res = calc_google_sculpt(args.monthly_budget, args.target_cpa, args.avg_cpc, args.waste_pct, args.currency, args.cvr)
         elif args.command == "telegram-funnel":
             res = calc_telegram_funnel(args.budget, args.cpm, args.ctr, args.bot_start_pct, args.lead_pct, args.order_pct, args.aov, args.currency)
         elif args.command == "mer":
@@ -662,6 +676,10 @@ def main() -> int:
             res = calc_testing_ladder(args.total_budget, be, args.currency)
         if suggestion is not None and isinstance(res, dict):
             res["from_metrics"] = suggestion
+        try:
+            json.dumps(res, allow_nan=False)
+        except ValueError:
+            raise ValueError("bu sonlar bilan natija cheksiz chiqdi: kiritilgan qiymatlarni tekshiring (juda kichik yoki juda katta)") from None
     except Exception as exc:
         print(f"Xato: {exc}", file=sys.stderr)
         return tcore.EXIT_VALIDATION

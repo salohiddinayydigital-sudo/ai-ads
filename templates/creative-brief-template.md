@@ -1,7 +1,7 @@
 ---
 name: creative-brief-template
 description: "Kreativ sprint texnik topshirig'i andozasi — avatar, burchak (angle), sarlavha variantlari, 9:16 storyboard va montaj talablari"
-tags: [template, kreativ, copy, reels, video]
+tags: [template, kreativ, kopirayting, reels, video]
 source: "wiki/sop-meta-reklama-matni.md"
 updated: 2026-10-17
 ---

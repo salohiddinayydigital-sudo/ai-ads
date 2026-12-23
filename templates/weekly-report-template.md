@@ -1,7 +1,7 @@
 ---
 name: weekly-report-template
 description: "Haftalik mijoz hisoboti andozasi — xulosalar, attribution settlement, Blended ROAS, sof kesh, yopilgan stavkalar va keyingi haftaning rejasi"
-tags: [template, hisobot, weekly, roas, metrics]
+tags: [template, hisobot, weekly, roas, metrika]
 source: "wiki/sop-oylik-hisobot.md"
 updated: 2026-10-17
 ---

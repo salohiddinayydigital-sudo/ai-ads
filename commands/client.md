@@ -16,6 +16,7 @@ Client workspace onboarding & 5-file campaign scaffolding (brief, unit economics
 1. Detect user language and active market pack (`markets/<market>/pack.json`, default `global`).
 2. Run the deterministic CLI tool:
    ```bash
-   tyrion_run client-workspace --help
+   tyrion_run client-workspace new --client "<name>" --niche <niche> --budget <monthly> --aov <avg_order> --currency <USD|UZS|EUR> --margin-pct <pct> --geo "<region>"
    ```
+   Leave out any flag the client has not answered: the brief then says "unknown" and `missing` lists what to ask. Never fill in a guess.
 3. Synthesize findings in the user's language with currency-accurate metrics and source citations.

@@ -1,7 +1,7 @@
 ---
 name: context-creative-mode
 description: "Andromeda 2 kreativ va kopirayting studiyasi — Content is Targeting, 3s Hook va 3 tilli (UZ/RU) sotuv matnlari"
-tags: [context, creative, copywriting, hooks]
+tags: [kontekst, kreativ, kopirayting, hooks]
 source: "Tyrion ECC Contexts"
 updated: 2026-10-17
 ---

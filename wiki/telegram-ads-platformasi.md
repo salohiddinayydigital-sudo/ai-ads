@@ -46,9 +46,9 @@ Telegram moderatsiyasi juda qat'iy:
 
 ### Ishlaydigan 3 ta formula:
 1. **Muammo $\to$ Aniq Yechim:**
-   `Qimmat reklamadan charchadingizmi? Telegram Ads orqali lid narxini 2x arzonlashtiring. Bepul qo'llanmani oling:`
+   `Qimmat reklamadan charchadingizmi? Telegram Ads'da lid narxini qanday pasaytirishni ko'ring. Bepul qo'llanmani oling:`
 2. **Keys / Ijtimoiy dalil:**
-   `Toshkentdagi 40+ kompaniya Telegram bot orqali qanday sotuv qildi? Amaliy keysni botdan o'qing:`
+   `[Hudud]dagi [HAQIQIY SON] kompaniya Telegram bot orqali qanday sotyapti? Keysni botdan o'qing:` (son faqat isbotingiz bo'lsa)
 3. **Auditoriyani chaqirish:**
    `Kompaniya rahbarlari uchun: biznes jarayonlarini avtomatlashtirish bo'yicha 5 ta tayyor shablon. Yuklab oling:`
 

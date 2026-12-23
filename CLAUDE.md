@@ -1,16 +1,16 @@
 ---
 name: CLAUDE
-description: "Tyrion v10.0 — yopiq siklli media-buyer miyasi: skill/agent routeri, ma'lumot qatlami, Spend-Guard"
+description: "Tyrion v10.1 — yopiq siklli media-buyer miyasi: skill/agent routeri, ma'lumot qatlami, Spend-Guard"
 tags: [router, tyrion, ecc, v8]
 source: "affaan-m/ECC arxitekturasi asosida Tyrion uchun"
 updated: 2026-11-19
 ---
 
-# 🧠 TYRION v10.0 — AI PAID MEDIA & TARGETOLOGY OS
+# 🧠 TYRION v10.1 — AI PAID MEDIA & TARGETOLOGY OS
 
 > **Kanonik shartnoma:** [[AGENTS.md]] · **Operator xotirasi:** [[MEMORY.md]] · **Bilim xaritasi:** [[INDEX.md]] · **Kirish:** [[README.md]]
 
-Tyrion v10.0 — pullik reklama va targetologiya uchun yopiq siklli tizim: rasmiy konnektorlardan ma'lumot oladi, raqamlarni kod bilan hisoblaydi (`schemas/metrics.v1.json`), hisobni kuzatadi (`pulse`), testlardan o'rganadi (`experiments`), CRM lid sifatini Meta'ga qaytaradi (`lead-quality`). Arxitektura: yagona ildiz, `affaan-m/ECC` naqshi. 8.x/7.x dan o'tish: [[MIGRATION.md]]; operator qo'llanmasi: `docs/operator-runbook.uz.md`.
+Tyrion v10.1 — pullik reklama va targetologiya uchun yopiq siklli tizim: rasmiy konnektorlardan ma'lumot oladi, raqamlarni kod bilan hisoblaydi (`schemas/metrics.v1.json`), hisobni kuzatadi (`pulse`), testlardan o'rganadi (`experiments`), CRM lid sifatini Meta'ga qaytaradi (`lead-quality`). Arxitektura: yagona ildiz, `affaan-m/ECC` naqshi. 8.x/7.x dan o'tish: [[MIGRATION.md]]; operator qo'llanmasi: `docs/operator-runbook.uz.md`.
 
 ## 1. Yagona Ildizli Tuzilma (Single-Root Architecture)
 
@@ -49,7 +49,7 @@ Tyrion v10.0 — pullik reklama va targetologiya uchun yopiq siklli tizim: rasmi
 | `python3 tools/search-ads.py terms` | **Qidiruv so'rovlari (/minus)** — Google/Yandex behuda sarf, minus so'zlar |
 | `python3 tools/landing-audit.py --url <havola>` | **Sahifa tekshiruvi (/landing)** |
 | `python3 tools/doctor.py` | **Tizim sog'lig'i** — ko'p qatlamli tekshiruv (bilim, katalog, skill, sirlar, testlar) |
-| `python3 tools/tyrion-shield.py scan` | **TyrionShield v10.0 (/shield)** — 6 qavatli statik xavfsizlik, AST va governance skaneri |
+| `python3 tools/tyrion-shield.py scan` | **TyrionShield v10.1 (/shield)** — 6 qavatli statik xavfsizlik, AST va governance skaneri |
 | `python3 tools/meta-targeting-engine.py search` | **Detailed Targeting Accuracy Engine (/auditoriya)** — 6-statusli rasmiy Graph API v26.0 interest qidiruv va validation dvigateli |
 | `python3 tools/meta-audience.py <cmd>` | **Meta Ads Audience Studio (/auditoriya)** — `architect`, `interests`, `overlap` (<20%), `saturation`, `retargeting`, `lookalike`, `diagnose` |
 | `python3 tools/meta-insights-sync.py pull` | **Live Meta Ads Insights (/eksport)** — Graph API v26.0 `/act_<id>/insights` sinxronizatsiyasi va auditi |

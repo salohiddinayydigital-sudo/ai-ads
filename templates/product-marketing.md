@@ -1,6 +1,7 @@
 ---
 name: product-marketing-context
 description: "Shared Product Marketing, ICP & Offer Context (`.claude/product-marketing.md` or `.agents/product-marketing.md`) automatically read by `/ad-creative`, `/audience`, `/audit`, and Tyrion agents."
+tags: [template, pozitsiyalash]
 ---
 
 # Product Marketing & ICP Context
