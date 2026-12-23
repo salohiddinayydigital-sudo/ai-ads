@@ -1,4 +1,4 @@
-# push.ps1 — Tyrion v10.0 Automated Pre-Flight Verification & GitHub Push Script (Windows PowerShell)
+# push.ps1 — Tyrion v10.1 Automated Pre-Flight Verification & GitHub Push Script (Windows PowerShell)
 param(
     [string]$RemoteUrl = "git@github.com:salohiddinayydigital-sudo/ai-ads.git"
 )
@@ -11,7 +11,7 @@ Set-Location $vaultRoot
 $pyCmd = if (Get-Command py -ErrorAction SilentlyContinue) { "py" } else { "python" }
 
 Write-Host "====================================================================" -ForegroundColor Cyan
-Write-Host "  🚀 TYRION v10.0 — GITHUB PRE-PUSH VERIFICATION & DEPLOY" -ForegroundColor Green
+Write-Host "  🚀 TYRION v10.1 — GITHUB PRE-PUSH VERIFICATION & DEPLOY" -ForegroundColor Green
 Write-Host "====================================================================" -ForegroundColor Cyan
 
 Write-Host "[1/5] TyrionShield 6-qavatli xavfsizlik tekshiruvi..." -ForegroundColor White
@@ -43,4 +43,4 @@ if ($LASTEXITCODE -ne 0 -or -not $currentUrl) {
 # Teglar o'z-o'zidan yuborilmaydi: kerak bo'lsa aniq `git push origin <teg>`.
 git push -u origin $targetBranch
 if ($LASTEXITCODE -ne 0) { throw "git push muvaffaqiyatsiz tugadi" }
-Write-Host "✅ Tyrion v10.0 '$targetBranch' GitHub'ga yuklandi!" -ForegroundColor Green
+Write-Host "✅ Tyrion v10.1 '$targetBranch' GitHub'ga yuklandi!" -ForegroundColor Green

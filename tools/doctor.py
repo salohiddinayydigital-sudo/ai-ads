@@ -7,9 +7,9 @@ ustiga o'zi ham tekshiradi (raqamlar eskirganmi, graf yangimi, sir oshkor bo'lga
 botlar joyidami, testlar o'tadimi).
 
 Ishlatish:
-  python3 tools\\doctor.py            # to'liq hisobot
-  python3 tools\\doctor.py --quick    # testlarsiz (tezkor rejim)
-  python3 tools\\doctor.py --json     # mashina o'qiydigan chiqish
+  python3 tools/doctor.py            # to'liq hisobot
+  python3 tools/doctor.py --quick    # testlarsiz (tezkor rejim)
+  python3 tools/doctor.py --json     # mashina o'qiydigan chiqish
 
 Chiqish kodi: 0 — hammasi joyida, 1 — ❌ bor, 2 — ishga tushirish xatosi.
 """
@@ -187,7 +187,7 @@ def check_catalog(report: Report, data: dict) -> None:
         total = sum(data["counts"].values())
         report.add("Katalog", OK, f"haqiqatga mos ({total} element)")
     else:
-        report.add("Katalog", FAIL, "eskirgan — `python3 tools\\catalog.py build`")
+        report.add("Katalog", FAIL, "eskirgan — `python3 tools/catalog.py build`")
 
 
 def check_drift(report: Report, data: dict) -> None:
@@ -415,18 +415,21 @@ def check_mcp_and_evals(report: Report) -> None:
         report.add("Eval Suite (skill-eval)", WARN, f"tekshirib bo'lmadi: {exc}")
 
 
-def check_graph(report: Report, data: dict) -> None:
+def check_graph(report: Report) -> None:
     graph = VAULT / "graphify-out" / "graph.json"
     if not graph.is_file():
         report.add("Bilim grafi", SKIP, "graf ixtiyoriy (graphify-out/graph.json yo'q)")
         return
-    graph_time = graph.stat().st_mtime
-    notes = [VAULT / i["path"] for i in data["items"].get("wiki", [])]
-    newest = max((p.stat().st_mtime for p in notes if p.is_file()), default=0)
-    if newest > graph_time:
-        days = (newest - graph_time) / 86400
-        report.add("Bilim grafi", WARN,
-                   f"eskirgan - qaydlar grafdan {days:.1f} kun yangi (python3 tools/brain-graph.py build)")
+    # Fayl vaqti emas, mazmun solishtiriladi: git clone hamma faylga yangi vaqt qo'yadi
+    import importlib
+    try:
+        old = json.loads(graph.read_text(encoding="utf-8"))
+        new = importlib.import_module("brain-graph").build()
+    except (OSError, ValueError) as exc:
+        report.add("Bilim grafi", WARN, f"o'qib bo'lmadi: {exc}")
+        return
+    if (old.get("nodes"), old.get("links")) != (new["nodes"], new["links"]):
+        report.add("Bilim grafi", WARN, "eskirgan: qaydlar o'zgargan (python3 tools/brain-graph.py build)")
     else:
         size_kb = graph.stat().st_size / 1024
         report.add("Bilim grafi", OK, f"yangilangan ({size_kb:.0f} KB)")
@@ -643,7 +646,7 @@ def main(argv: list[str] | None = None) -> int:
     check_shield(report)
     check_memory(report)
     check_mcp_and_evals(report)
-    check_graph(report, data)
+    check_graph(report)
     check_secrets(report)
     check_git(report)
     check_tests(report, args.quick)

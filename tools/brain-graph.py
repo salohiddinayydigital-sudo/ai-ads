@@ -11,9 +11,9 @@ deterministik qurish mumkin: lahzalali, bepul, har doim yangi, %100 ishonchli.
 `graphify query|path|explain|god-nodes` shu graf bilan ham ishlaydi (sxema bir xil).
 
 Buyruqlar:
-  python3 tools\\brain-graph.py build      # graphify-out/graph.json ni qayta quradi
-  python3 tools\\brain-graph.py build --report
-  python3 tools\\brain-graph.py stats
+  python3 tools/brain-graph.py build      # graphify-out/graph.json ni qayta quradi
+  python3 tools/brain-graph.py build --report
+  python3 tools/brain-graph.py stats
 
 Chiqish kodi: 0 — tayyor, 2 — xato.
 """
@@ -80,7 +80,8 @@ def corpus() -> list[Path]:
         if base.is_dir():
             files.extend(p for p in base.rglob("*.md") if p.is_file())
     files.extend(VAULT / name for name in INCLUDE_ROOT if (VAULT / name).is_file())
-    return sorted(set(files))
+    # Path tartibi Windows'da harf kattaligini hisobga olmaydi: matn bo'yicha saralansa graf hamma tizimda bir xil chiqadi
+    return sorted(set(files), key=lambda p: p.relative_to(VAULT).as_posix())
 
 
 def load(files: list[Path]) -> tuple[list[dict], dict[str, str]]:
@@ -138,7 +139,7 @@ def build() -> dict:
     links: list[dict] = []
     seen: set[tuple[str, str]] = set()
     for n in nodes:
-        for target_stem in n["_links"]:
+        for target_stem in sorted(n["_links"]):  # to'plam tartibi har ishga tushganda boshqa
             tid = stem_to_id.get(target_stem)
             if not tid or tid == n["id"]:
                 continue
@@ -217,7 +218,7 @@ def cmd_build(args: argparse.Namespace) -> int:
 
 def cmd_stats(_args: argparse.Namespace) -> int:
     if not OUT.is_file():
-        print("✗ graf yo'q — `python3 tools\\brain-graph.py build`")
+        print("✗ graf yo'q — `python3 tools/brain-graph.py build`")
         return 2
     data = json.loads(OUT.read_text(encoding="utf-8"))
     s = data.get("stats", {})

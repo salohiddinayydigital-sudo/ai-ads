@@ -3,6 +3,38 @@
 All notable changes to **Tyrion (`ai-ads`)** are documented in this file following [Semantic Versioning](https://semver.org/).
 
 
+## [10.1.0] — 2026-12-23 — "Halol raqam"
+
+Maqsad: siz aytmagan raqam yoki va'da hech qachon tayyor javob bo'lib chiqmasin.
+
+### Tuzatildi
+- **To'qima isbot reklama matnida.** Isbot berilmasa `meta-audience market-intel` va `launch-blueprint` "30 kunda 240+ tasdiqlangan mijoz", "3.2x ROAS" deb yozardi; `creative-matrix ad-copy` "14 kunda natija", "kafolat", "0% bo'lib to'lash" va'dalarini qo'shardi. Endi berilmagan har narsa `[...]` bo'lib qoladi va `not_provided` da sanaladi. Segmentlarning manbasiz "35% bozor" ulushlari olib tashlandi.
+- **O'zi qo'ygan raqam ustidan "sog'lom" hukmi.** `diagnose` va `fatigue` siz bermagan chastota, FTIR va sotuv foizini o'zi qo'yib, "me'yorda" derdi. Endi `not_checked` da aytadi. CPC berilmasa CPM va CTR dan hisoblanadi (avval doim $0.35 edi). `retargeting` faqat siz bergan auditoriyani sanaydi.
+- **Launch-blueprint narxi.** Maqsadli narx hisobida liddan sotuvga o'tish foizi tushib qolardi: bitta lid uchun $3.90 o'rniga $20 chiqardi. Chek va marja berilmasa endi maqsad ham, to'xtatish chegarasi ham o'ylab topilmaydi.
+- **Yangi mijoz brifi.** `client-workspace new` byudjet, chek va marjani $1,500 / $100 / 40% deb yozib qo'yardi. Endi "noma'lum (mijozdan so'rang)" deydi va ro'yxatini beradi.
+- **Kalkulyatorlar.** `telegram-funnel` qaysi foizlar taxmin ekanini nomma-nom aytadi, chek berilmasa daromad hisoblamaydi. `google-sculpt` dagi "eng yuqori foydali CPC" doim o'rtacha CPC ga teng chiqardi, endi haqiqiy konversiyadan (`--cvr`) hisoblanadi. HTML kalkulyatordagi manbasiz "CPA 1.38 barobar yomonlashadi" olib tashlandi.
+- **So'mdagi byudjet.** `meta-audience architect` 300 000 so'mni 300 000 dollar deb qabul qilib, kichik byudjetga katta hisob tuzilmasini tavsiya qilardi. Endi kurs berilmasa (`--usd-rate`) eng sodda tuzilmani oladi va buni aytadi; so'mli natijada `_usd` maydonlari yo'q. `client-workspace new` ga `--currency` qo'shildi.
+- **Arzon mahsulot.** Lid narxi maqsadi $0.50 dan past chiqsa, asbob uni $0.50 ga ko'tarib qo'yardi va zararli narx "maqsad" bo'lib ko'rinardi. Endi hisobdagi raqam o'zgarmaydi.
+- **Reklama matni.** Telegram'ning 160 belgisiga sig'magan matn so'z yoki isbot o'rni yarmidan kesilardi, endi sig'magan gap butunlay tushadi. So'mdagi narx `450 000 so'm` deb yoziladi, "Klarna" taklif qilinmaydi. Muammo aytilmasa uning o'rni `[MUAMMO: ...]` bo'lib qoladi.
+- **Ruscha va inglizcha video ssenariylar** "9 из 10 клиентов теряют бюджет", "Более сотни клиентов уже проверили", "14-Day Result", "risk-free guarantee" deb gapirardi. Endi o'zbekchasi kabi: isbot o'rni bo'sh turadi, narx mijoz tilida yoziladi. Tekshiruvchi "сотни клиентов", "500+ mijoz" kabi sonlarni ham belgilaydi.
+- **Ishga tushirish rejasidagi bo'sh bo'limlar.** Istisnolar, targeting holati va tavsiya etilgan to'plamlar doim `None` chiqardi, endi to'ladi.
+- **Gipotezalar.** "1 500 ko'rsatuvda CTR +12%" kabi manbasiz va'dalar olib tashlandi: kutilgan farq va hajm `experiments design` bilan hisoblanadi.
+- **Windows.** Bilim grafi fayllarni boshqa tartibda qurib, `doctor` uni doim "eskirgan" derdi.
+- **Yiqiladigan buyruqlar.** `creative-matrix iterate --help` xato bilan yopilardi. `tests/test_every_command_runs.py` endi har bir asbobning har bir buyrug'ini ochib ko'radi.
+- **Meta CAPI.** Payload'ga soxta `fbp`/`fbc`, "tashkent", `CRM_1001` va `brand.uz` tushardi, EMQ bali shundan sun'iy ko'tarilardi. Endi faqat siz bergan maydonlar ketadi, yetishmagani `missing_fields` da. Telefon mamlakat kodi bilan bir xil ko'rinishga keltiriladi (`90 123 45 67`, `0151…`, `8 901…`), aks holda Meta mijozni topa olmasdi. Qiymat valyutasiz yuborilmaydi.
+- **UTM** `#bo'lim` li havolada belgidan keyin tushib, hisobotga yetib bormasdi.
+- **Change Packet.** Ichida "qaytarish" va "chegara" so'zlari bo'lgan har qanday matn tekshiruvdan o'tardi. Endi teskari qadam va to'xtatish mezonining o'zi yozilgan bo'lishi shart, to'ldirilmagan andoza o'tmaydi.
+- **Telegram matni.** ⭐, bayroq va raqamli emoji sanalmasdi, ЎҚҒҲ harfli katta so'zlar o'tib ketardi. Ruscha va inglizcha "oson pul" va'dalari ham ushlanadi.
+- **Sonlar.** `450 000 so'm`, `1 200 ₽`, `(120)` va Excel'ning maxsus bo'shliqli sonlari 0 bo'lib qolmaydi.
+- **Plagin sozlamalari** `hooks_enabled`, `hook_profile` va `default_market` hech narsaga ta'sir qilmasdi, endi ishlaydi. Jonli ijro yoqilgan bo'lsa Spend-Guard darvozasi `hooks_enabled=false` da ham o'chmaydi.
+- **MCP:** `ping` ga javob; `tyrion_capi_utm` endi CAPI payload ham quradi; asbob o'qiydigan hamma maydon sxemada ko'rinadi.
+- `doctor` yangi klonda bilim grafini bekorga "eskirgan" demaydi. Maslahatlardagi `tools\\...` yo'llari macOS va Linux'da ham ishlaydigan qilindi.
+
+### Tartibga keltirildi
+- **Teglar:** bitta tushuncha bitta teg (`funnel`/`voronka`, `budget`/`byudjet`, `copywriting`/`kopirayter` va h.k. birlashtirildi). Eski so'z bilan qidirsangiz ham topadi. `tests/test_note_tags.py` qayta chalkashishga yo'l qo'ymaydi.
+
+Bu tuzatishlarning bir qismi 7.0.1 uchun yozilib, main'ga tushmay qolgan PR #1 dan olindi.
+
 ## [10.0.0] — 2026-12-22 — "Jamoa"
 
 Maqsad: Tyrion bilan ishlash oson bo'lsin. Fayl tashlaysiz, oddiy tilda yozasiz, raqamga ishonsa bo'ladigan javob olasiz.

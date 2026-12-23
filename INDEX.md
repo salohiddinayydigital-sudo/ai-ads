@@ -212,7 +212,7 @@ updated: 2026-09-16
 4. Yangi xom manba → `raw/` ga (verbatim), tahlil → `wiki/` ga
 5. Tugagach: `LOG.md` tepasiga 1 qator sana+harakat
 
-**Nazorat:** `python3 tools/vault-audit.py` (0 muammo) · `python3 tools/doctor.py` (0 xato) · `python3 hooks\tyrion-hook.py ingest`
+**Nazorat:** `python3 tools/vault-audit.py` (0 muammo) · `python3 tools/doctor.py` (0 xato) · `python3 hooks/tyrion-hook.py ingest`
 | [[uzluksiz-organish-instinktlar]] | ECC continuous-learning naqshi asosida Tyrion instinktlar tizimi — kampaniya saboqlarini yig'ish, ishonch balli (1-5) bilan baholash va wiki/memory qatlamiga ko'tarish | raw/2026-09-16-ecc-naqshlar-tahlili.md + affaan-m/ECC continuous-learning-v2 (2026-10-17) |
 | [[verification-loop-6-bosqich]] | Marketing auditi, kreativ va kampaniya o'zgarishlarini topshirishdan oldin 6 bosqichli deterministik tekshiruv zanjiri (ECC verification-loop adaptatsiyasi) | raw/2026-09-16-ecc-naqshlar-tahlili.md §6 + rules/50-topshirish-dod.md (2026-10-17) |
 | [[meta-auditoriya-arxitekturasi]] | Meta Ads Andromeda 2 auditoriya arxitekturasi — 4 qatlamli voronka (Broad, Interest Stack, 1P Custom Audience, Value LAL), Exclusion matritsasi, Overlap va Saturation matematikasi | tools/meta-audience.py + wiki/meta-kampaniya-tuzilmalari.md + wiki/andromeda-scalability-signal.md (2026-10-18) |
@@ -224,6 +224,6 @@ updated: 2026-09-16
 | [[metrikalar-formulalari]] | Marketing metrikalari formulalari (ROI, ROAS, ROMI, CPP, CAC, CR) + SMS case raqamlari | kanal-bilim/10, 15 (TXT konvert) |
 | [[nisha-playbooklar]] | Nishalar bo'yicha tayyor strategiyalar — atir, sport zal, avtoservis, mehmonxona, xususiy maktab | kanal-bilim/05, 16, 17, 18, 20, 23 (PDF/TXT konvert) |
 | [[optimitzaetsiya-va-case]] | Real tajriba cases — CPL 2x arzon, tezkor loyiha SOP, yuqori chek mijozlar, budget qoidalari, bloggerlar ro'yxati | kanal-bilim/08, 11, 13, 14, 19, 21 (TXT konvert) |
-| [[mcp-va-multi-harness-integratsiya]] | Tyrion v10.0 Native MCP Server (.mcp.json) va Multi-Harness Exporter (Claude Code, Cursor .mdc, Windsurf, Codex) arxitekturasi | affaan-m/ECC install-targets + pipeboard-co/meta-ads-mcp + googleads/google-ads-mcp (2026-10-18) |
+| [[mcp-va-multi-harness-integratsiya]] | Tyrion v10.1 Native MCP Server (.mcp.json) va Multi-Harness Exporter (Claude Code, Cursor .mdc, Windsurf, Codex) arxitekturasi | affaan-m/ECC install-targets + pipeboard-co/meta-ads-mcp + googleads/google-ads-mcp (2026-10-18) |
 | [[meta-breakdown-effekti]] | Meta Ads 'Breakdown Effect' (Marginal vs Average CPA) — nega o'rtacha CPA baland ko'ringan placement yoki segmentni o'chirish umumiy natijani buzadi | Meta Official Breakdown Effect Documentation + mathiaschu/meta-ads-analyzer tahlili (2026-10-18) |
 | [[mcp-rasmiy-konnektorlar]] | Rasmiy Meta Ads MCP (mcp.facebook.com/ads) va Google Ads MCP (googleads/google-ads-mcp): manzil, kirish usuli, yozish asboblari xavfi va Tyrion qoidasi | https://developers.facebook.com/documentation/ads-commerce/ads-ai-connectors/ads-mcp-server/ads-mcp-server-overview ; https://developers.facebook.com/blog/post/2026/07/16/meta-ads-mcp-server/ ; https://github.com/googleads/google-ads-mcp |

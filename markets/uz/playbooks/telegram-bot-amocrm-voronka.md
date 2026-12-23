@@ -1,7 +1,7 @@
 ---
 name: playbook-telegram-bot-amocrm-voronka
 description: "O'zbekiston bozori uchun eng yuqori konversiyali Meta/Telegram Ads -> ManyChat -> Telegram Bot -> AmoCRM voronkasi"
-tags: [playbook, telegram, amocrm, manychat, funnel]
+tags: [playbook, telegram, amocrm, manychat, voronka]
 source: "Tyrion Funnel Engine"
 updated: 2026-10-17
 ---

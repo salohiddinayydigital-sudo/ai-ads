@@ -3,7 +3,7 @@ name: kontent-formulalari
 description: Hooklar, Reels formatlari, kontent rubrikalari — kontent yaratish formulalari
 source: kanal-bilim/01, 03, 04 (PDF konvert)
 source_status: unverified
-tags: [kontent, hook, reels, shablon]
+tags: [kontent, hook, reels, template]
 updated: 2026-09-03
 ---
 

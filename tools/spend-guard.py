@@ -5,19 +5,19 @@ Rule: rules/40-xavfsizlik-va-hisob.md (read-only default, 6 gates).
 No live account is ever modified. Recommendations are strictly validated:
   1. Budget change: <= 20% per 24 hours (machine learning / smart bidding stability)
   2. Daily limit: must not exceed the max daily spend ceiling
-  3. Change Packet integrity: Rollback / Teskari qadam, Xavf, Boshlang'ich ko'rsatkich, Stop-loss
-     (the Uzbek section labels are matched literally by the validator)
+  3. Change Packet integrity: Rollback / Teskari qadam and Stop-loss must be sections or `label: value` fields with a
+     real value (a keyword in passing or an unfilled template does not count); baseline, risk and approval are reported
   4. Copy policy: Telegram Ads 160 characters, max 1 emoji, no ALL CAPS; Google Ads RSA
   5. Tracking: CAPI event_id deduplication, fbp/fbc, hashed user data
 
 Exit codes: 0 = passed · 1 = gate BLOCKED · 2 = validation error (nan/inf, negative, missing file).
 
 Commands:
-  python3 tools\\spend-guard.py budget --current 100 --proposed 115 --max-cap 200
-  python3 tools\\spend-guard.py packet path/to/change-packet.md
-  python3 tools\\spend-guard.py copy --platform telegram --text "Matn..."
-  python3 tools\\spend-guard.py tracking --event-id "evt_123" --has-pixel --has-capi
-  python3 tools\\spend-guard.py live status|draft|approve|verify|rollback-draft …   (change-packet.v2, opt-in)
+  python3 tools/spend-guard.py budget --current 100 --proposed 115 --max-cap 200
+  python3 tools/spend-guard.py packet path/to/change-packet.md
+  python3 tools/spend-guard.py copy --platform telegram --text "Matn..."
+  python3 tools/spend-guard.py tracking --pixel --capi [--no-event-id] [--unhashed] [--emq 7.5]
+  python3 tools/spend-guard.py live status|draft|approve|verify|rollback-draft …   (change-packet.v2, opt-in)
 """
 
 from __future__ import annotations
@@ -151,60 +151,90 @@ def render_json_packet(content: str) -> str:
     return "\n".join(lines)
 
 
+# check key -> (label pattern, label shown to the user, is it an error when the section is absent)
+_PACKET_SECTIONS: dict[str, tuple[str, str, bool]] = {
+    "rollback_instructions": (r"rollback|teskari\s+qadam|qaytarish|qaytish|ortga", "Teskari qadam (Rollback)", True),
+    "stop_loss": (r"stop[- ]?loss|stop[- ]?condition|to'xtatish\s+(?:mezoni|chegarasi)|kill\s+qoida", "To'xtatish mezoni (Stop-loss)", True),
+    "baseline_metrics": (r"boshlang'ich|baseline|(?:hozirgi|joriy)\s+(?:holat|ko'rsatkich)", "Boshlang'ich ko'rsatkichlar (Baseline)", False),
+    "risk_assessment": (r"xavf|risk", "Xavf darajasi (Risk)", False),
+    "human_approval_mention": (r"tasdi[qg]|approval|ruxsat", "Odam tasdig'i (Approval)", False),
+}
+_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
+_FIELD_RE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?\**([^:\n*`]{2,80}?)\**\s*:\s*\**\s*(.*)$")
+
+
+def _is_placeholder(value: str) -> bool:
+    """Bo'sh, `[andoza]`, TBD yoki `$0.00`: hali to'ldirilmagan qiymat."""
+    v = re.sub(r"[*_`]+", "", value).strip(" .-–—")
+    return (not v or bool(re.fullmatch(r"(?:\[[^\]]*\]\s*)+", v)) or bool(re.fullmatch(r"(?i)tbd|todo|…|\?+", v))
+            or bool(re.match(r"[$€£]\s*0+(?:[.,]0+)?(?![\d.,])", v)))
+
+
+def _packet_pairs(content: str) -> list[tuple[str, list[str]]]:
+    """Packet matnidan (sarlavha yoki maydon nomi, qiymat satrlari) juftliklari."""
+    pairs: list[tuple[str, list[str]]] = []
+    heading: list[str] | None = None
+    in_fence = False
+    for line in re.sub(r"[\u2018\u2019\u02bb\u02bc]", "'", content).splitlines():
+        if line.strip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        line = line.replace("`", "")
+        h = None if in_fence else _HEADING_RE.match(line)
+        if h:
+            heading = []
+            pairs.append((h.group(1), heading))
+            continue
+        f = None if in_fence else _FIELD_RE.match(line)
+        if f:  # "Xavf: past. Stop-loss: CPA > 20" — bir satrda bir nechta maydon bo'lishi mumkin
+            for part in re.split(r"(?<=[.;])\s+(?=[^.:;]{2,60}:\s)", line):
+                m = _FIELD_RE.match(part)
+                if m:
+                    pairs.append((m.group(1), [m.group(2)]))
+        if heading is not None and line.strip() and not re.fullmatch(r"\s*[-*_]{3,}\s*", line):
+            heading.append(f.group(2) if f else line)
+    return pairs
+
+
 def check_change_packet(content: str) -> dict:
-    """Change Packet (O'zgarishlar paketi) ning 6 darvoza talablariga mosligini tekshiradi."""
-    content = render_json_packet(content)
+    """Change Packet tuzilmasini tekshiradi: har bo'limning nomi emas, to'ldirilgan qiymati hisobga olinadi.
+
+    Rollback va stop-loss yo'q bo'lsa — xato. Baseline, xavf va tasdiq yo'q bo'lsa — ogohlantirish (paket tasdiqdan oldin
+    ham tekshiriladi; tasdiqsiz ijroni `spend_gate` bloklaydi). Bo'lim bor-u, andoza holatida qolgan bo'lsa — xato."""
+    pairs = _packet_pairs(render_json_packet(content))
     errors: list[str] = []
     warnings: list[str] = []
     checks: dict[str, bool] = {}
+    for key, (pattern, label, required) in _PACKET_SECTIONS.items():
+        values = [v for name, v in pairs if re.search(pattern, name, re.IGNORECASE)]
+        # "Rollback: yo'q" is not a rollback plan, while "Xavf: yo'q" is a valid answer
+        refused = r"(?i)\W*(?:yo'q|n/?a|none|нет)\W*" if required else r"(?!)"
+        filled = [v for v in values if any(not _is_placeholder(line) and not re.fullmatch(refused, line) for line in v)]
+        if key == "human_approval_mention":
+            text = " ".join(line for v in filled for line in v)
+            checks[key] = bool(filled) and not re.search(r"\[\s\]|\byo'q\b", text)
+            if not checks[key]:
+                warnings.append("Odam tasdig'i hali yo'q: bu paket qoralama, tasdiqsiz bajarilmaydi.")
+            continue
+        checks[key] = bool(filled)
+        if filled:
+            continue
+        if values:
+            errors.append(f"{label} bo'limi bor, lekin to'ldirilmagan (bo'sh yoki andoza holatida).")
+        elif required:
+            errors.append(f"{label} topilmadi. Sarlavha yoki 'Nomi: qiymat' ko'rinishida yozing, masalan "
+                          + ("'Teskari qadam: byudjetni 100 $ ga qaytarish'." if key == "rollback_instructions"
+                             else "'Stop-loss: 50 $ sarflanib 0 xarid bo'lsa to'xtatish'."))
+        else:
+            warnings.append(f"{label} ko'rsatilmagan.")
+    return {"passed": not errors, "checks": checks, "errors": errors, "warnings": warnings}
 
-    lower = content.lower()
 
-    # 1. Rollback / Teskari qadam mavjudligi
-    has_rollback = bool(
-        re.search(r"(teskari\s+qadam|rollback|qaytarish|ortga\s+qaytish)", lower)
-    )
-    checks["rollback_instructions"] = has_rollback
-    if not has_rollback:
-        errors.append("Teskari qadam (Rollback) ko'rsatmasi topilmadi. Har qanday o'zgarish ortga qaytarilishi mumkin bo'lishi shart.")
-
-    # 2. Stop-loss / Stop-condition
-    has_stop_loss = bool(
-        re.search(r"(stop[- ]condition|stop[- ]loss|to'xtatish\s+mezoni|chegara|agar\s+cpa)", lower)
-    )
-    checks["stop_loss"] = has_stop_loss
-    if not has_stop_loss:
-        errors.append("To'xtatish mezoni (Stop-condition / Stop-loss) topilmadi. Masalan: 'Agar spend > $50 va 0 xarid bo'lsa to'xtatish'.")
-
-    # 3. Boshlang'ich ko'rsatkichlar (Baseline)
-    has_baseline = bool(
-        re.search(r"(boshlang'ich|baseline|oldin|hozirgi|joriy)", lower)
-    )
-    checks["baseline_metrics"] = has_baseline
-    if not has_baseline:
-        warnings.append("Boshlang'ich ko'rsatkichlar (Baseline metrics) aniq ko'rsatilmagan.")
-
-    # 4. Xavf darajasi (Risk level)
-    has_risk = bool(
-        re.search(r"(xavf|risk|past|o'rta|yuqori|high|medium|low)", lower)
-    )
-    checks["risk_assessment"] = has_risk
-    if not has_risk:
-        warnings.append("Xavf darajasi (Risk level) belgilanmagan.")
-
-    # 5. Odam tasdig'i (Human approval requirement)
-    has_approval_note = bool(
-        re.search(r"(tasdiq|ruxsat|tasdiqlansa|operator|foydalanuvchi|approval)", lower)
-    )
-    checks["human_approval_mention"] = has_approval_note
-
-    passed = len(errors) == 0
-    return {
-        "passed": passed,
-        "checks": checks,
-        "errors": errors,
-        "warnings": warnings,
-    }
+# One emoji as the reader sees it: a flag, a keycap, or a base character with its variation selector, skin tone and ZWJ tail.
+_EMOJI_BASE = (r"(?:[\U0001F004\U0001F0CF\U0001F170-\U0001F19A\U0001F201-\U0001F251\U0001F300-\U0001FAFF\u2600-\u27BF"
+               r"\u231A\u231B\u23E9-\u23F3\u2B1B\u2B1C\u2B50\u2B55]|[^\s0-9#*](?=\uFE0F))")
+_EMOJI_TAIL = r"\uFE0F?[\U0001F3FB-\U0001F3FF]?"
+_EMOJI_RE = re.compile(rf"[\U0001F1E6-\U0001F1FF]{{2}}|[0-9#*]\uFE0F?\u20E3|{_EMOJI_BASE}{_EMOJI_TAIL}(?:\u200D{_EMOJI_BASE}{_EMOJI_TAIL})*")
 
 
 def check_ad_copy(platform: str, text: str, headline: str = "", destination_url: str = "") -> dict:
@@ -222,18 +252,14 @@ def check_ad_copy(platform: str, text: str, headline: str = "", destination_url:
             errors.append("Reklama matni bo'sh bo'lishi mumkin emas.")
 
         # Emoji siyosati (maksimal 1 ta kontekstga mos emoji)
-        # Unicode emoji diapazoni
-        emoji_pattern = re.compile(
-            r"[\U0001F600-\U0001F64F\U0001F300-\U0001F5FF\U0001F680-\U0001F6FF\U0001F700-\U0001F77F\U0001F780-\U0001F7FF\U0001F800-\U0001F8FF\U0001F900-\U0001F9FF\U0001FA00-\U0001FA6F\U0001FA70-\U0001FAFF\u2600-\u26FF\u2700-\u27BF]"
-        )
-        emojis = emoji_pattern.findall(text)
+        emojis = _EMOJI_RE.findall(text)
         if len(emojis) > 1:
             errors.append(f"Telegram Ads siyosati bo'yicha ko'pi bilan 1 ta emoji ruxsat etiladi (hozirda: {len(emojis)} ta: {' '.join(emojis)}).")
 
         # ALL CAPS tekshiruvi (faqat qisqartmalar ruxsat etiladi)
         allowed_acronyms = {"CRM", "AI", "B2B", "B2C", "ROI", "ROAS", "CPA", "CPL", "CTR", "CPC", "CPM", "TON", "USD", "UZS", "EUR", "SEO", "PMAX", "CBO", "ABO", "ASC", "SMS", "API"}
-        words = re.findall(r"\b[A-ZА-ЯЁ]{2,}\b", text)
-        forbidden_caps = [w for w in words if w not in allowed_acronyms]
+        words = re.findall(r"\b[^\W\d_]{2,}\b", text)  # har qanday alifbo: Ў, Қ, Ғ, Ҳ ham
+        forbidden_caps = [w for w in words if w.isupper() and w not in allowed_acronyms]
         if forbidden_caps:
             errors.append(f"Telegram Ads ALL CAPS so'zlarni taqiqlaydi: {', '.join(forbidden_caps)}. Kichik harflar bilan yozing.")
 
@@ -251,9 +277,14 @@ def check_ad_copy(platform: str, text: str, headline: str = "", destination_url:
             warnings.append("Birlamchi matn (Primary Text) 125 belgidan keyin 'See more' orqasiga yashirinadi. Eng kuchli hook birinchi 120 belgida bo'lsin.")
 
         # Taqiqlangan / Shubhali iboralar
-        banned_phrases = ["tezda boyib ketish", "100% kafolat", "oson daromad", "hech qanday xavfsiz"]
+        banned_phrases = [
+            "tezda boyib ketish", "100% kafolat", "oson daromad", "hech qanday xavfsiz",
+            "быстро разбогатеть", "100% гарантия", "гарантированный доход", "легкий заработок", "легкие деньги",
+            "get rich quick", "100% guaranteed", "guaranteed income", "easy money",
+        ]
+        low = f"{headline} {text}".lower().replace("ё", "е")
         for phrase in banned_phrases:
-            if phrase in text.lower():
+            if phrase in low:
                 errors.append(f"Meta siyosatiga zid shubhali va'da: '{phrase}'. Meta hisobni cheklashi mumkin.")
 
     elif platform in ("google", "google_ads", "gads"):
@@ -565,7 +596,7 @@ def main() -> int:
             print(f"    - ⚠ {warn}")
 
     if passed and not res.get("warnings"):
-        print("  Barcha 6 ta xavfsizlik darvozasi to'liq qanoatlantirildi.")
+        print(f"  {args.command}: tekshirilgan qoidalar bo'yicha to'siq topilmadi.")
 
     print()
     return tcore.exit_code_for_result(res, gate=True)

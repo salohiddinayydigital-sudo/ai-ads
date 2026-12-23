@@ -53,7 +53,7 @@ updated: 2026-12-22
 | **instincts** | `python3 tools/instincts.py list / add / promote / check` | **ECC Continuous Learning (`/learn`)**: tasdiqlangan marketing instinktlari reestri |
 | **catalog check** | `python3 tools/catalog.py check` | Katalog haqiqatga mos keladimi (farq bo'lsa xato kodi) |
 | **catalog drift** | `python3 tools/catalog.py drift` | Nusxalar kanonikdan farq qiladimi (agent/buyruq) |
-| **hook dod** | `python3 hooks\tyrion-hook.py dod` | Topshirish darvozasi: doctor + ingest, faqat deterministik dalil |
+| **hook dod** | `python3 hooks/tyrion-hook.py dod` | Topshirish darvozasi: doctor + ingest, faqat deterministik dalil |
 | **skill-search check** | `python3 tools/skill-search.py check` | Skill ↔ agent ulanishi ikki tomonlama butunmi (uzilgan ulanish = xato kodi) |
 | **skill-eval** | `python3 tools/skill-eval.py` · `python3 tools/skill-eval.py golden` | Xulq stsenariylari · router aniqligi (so'zlashuv tilidagi savollar to'plami) |
 | **intent_rules** | `tools/intent_rules.py` | Routerning nomli maqsad qoidalari (modul; `golden` bilan tekshiriladi) |

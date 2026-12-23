@@ -1,7 +1,7 @@
 ---
 name: context-audit-mode
 description: "Audit va diagnostika rejimi — faqat o'qish, manbali dalil, Zero-Findings va M1-M24 tekshiruv"
-tags: [context, audit, diagnostic]
+tags: [kontekst, audit, diagnostika]
 source: "Tyrion ECC Contexts"
 updated: 2026-10-17
 ---

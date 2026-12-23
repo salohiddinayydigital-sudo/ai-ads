@@ -112,7 +112,8 @@ class ChangePacketTextTests(unittest.TestCase):
     def test_missing_rollback_or_stop_loss_blocks(self) -> None:
         self.assertFalse(guard.check_change_packet("baseline joriy; xavf past; stop-loss: agar cpa oshsa")["passed"])
         self.assertFalse(guard.check_change_packet("baseline joriy; xavf past; rollback: qaytarish")["passed"])
-        self.assertTrue(guard.check_change_packet("baseline joriy; xavf past; rollback; stop-loss")["passed"])
+        self.assertFalse(guard.check_change_packet("baseline joriy; xavf past; rollback; stop-loss")["passed"])  # so'zning o'zi reja emas
+        self.assertTrue(guard.check_change_packet("Rollback: byudjetni 100 ga qaytarish\nStop-loss: CPA > 20 bo'lsa to'xtatish")["passed"])
 
 
 class GatePacketBoundaryTests(unittest.TestCase):

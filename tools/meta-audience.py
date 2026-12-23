@@ -164,7 +164,7 @@ NICHE_TAXONOMY: dict[str, dict] = {
         ],
         "creative_angles": [
             "TOF Cost of Inaction: Biznesda yo'qotilayotgan pul/vaqt auditi (aniq raqamlar bilan)",
-            "TOF Case Study: 'Qanday qilib X kompaniyasi 30 kunda sotuvni +42% oshirdi' tahlili",
+            "TOF Case Study: 'Qanday qilib [mijoz] [davr] ichida [haqiqiy natija] ga chiqdi' tahlili",
             "BOF Risk-Free Audit/Demo: 15 daqiqalik bepul tizim auditi yoki tayyor shablon lead-magnet"
         ],
         "recommended_cpa_ratio": 0.10,
@@ -302,7 +302,7 @@ def build_architecture(
     geo: str = "uzbekistan",
     has_pixel: bool = True,
     has_crm: bool = True,
-    ig_followers: int = 5000,
+    ig_followers: int | None = None,
     target_cpa: float | None = None,
     measured_cpa: float | None = None,
     aov: float | None = None,
@@ -316,15 +316,16 @@ def build_architecture(
     queries: list[str] | None = None,
     ad_account_id: str = "",
     live_targeting: bool | None = None,
+    usd_rate: float | None = None,
 ) -> dict:
     """Andromeda 2 + O'zbekiston bozori uchun 4-qatlamli Meta Ads auditoriya arxitekturasi."""
-    daily_budget = _validate_finite_positive(daily_budget, "daily_budget", max_val=10_000_000.0)
+    daily_budget = _validate_finite_positive(daily_budget, "daily_budget", max_val=100_000_000_000.0)  # so'm va rupiya ham sig'sin
     if target_cpa is not None:
-        target_cpa = _validate_finite_positive(target_cpa, "target_cpa", max_val=1_000_000.0)
+        target_cpa = _validate_finite_positive(target_cpa, "target_cpa", max_val=100_000_000_000.0)
     if measured_cpa is not None:
-        measured_cpa = _validate_finite_positive(measured_cpa, "measured_cpa", max_val=1_000_000.0)
+        measured_cpa = _validate_finite_positive(measured_cpa, "measured_cpa", max_val=100_000_000_000.0)
     if aov is not None:
-        aov = _validate_finite_positive(aov, "aov", max_val=100_000_000.0)
+        aov = _validate_finite_positive(aov, "aov", max_val=100_000_000_000.0)
     if margin_pct is not None:
         margin_pct = _validate_percentage(margin_pct, "margin_pct")
     if lead_to_sale_cvr is not None:
@@ -335,43 +336,50 @@ def build_architecture(
 
     tax = NICHE_TAXONOMY.get(niche, NICHE_TAXONOMY["ecom"])
     economic_warnings: list[str] = []
+    # Tuzilma chegaralari ($30 / $150) dollarda. Kursni taxmin qilmaymiz: berilmasa eng sodda tuzilma olinadi va aytiladi.
+    if usd_rate is not None:
+        usd_rate = _validate_finite_positive(usd_rate, "usd_rate", max_val=10_000_000.0)
+    per_usd = 1.0 if (currency or "USD").upper() in ("USD", "EUR", "GBP", "CHF") else usd_rate
+
+    def money(v: float) -> str:
+        return mloc.format_currency(v, currency)
 
     if measured_cpa is not None:
         est_cpa = round(measured_cpa, 2)
         cpa_source = "MEASURED_HISTORICAL_CPA"
         cpa_confidence = "MODERATE_HISTORICAL_BASELINE"
-        cpa_explanation = f"Akkauntning haqiqiy o'lchangan tarixiy CPA ko'rsatkichidan (${est_cpa}) olindi."
+        cpa_explanation = f"Akkauntning haqiqiy o'lchangan tarixiy CPA ko'rsatkichidan ({money(est_cpa)}) olindi."
     elif aov is not None and margin_pct is not None:
-        gross_margin_usd = aov * (margin_pct / 100.0)
-        sale_target_cpa = gross_margin_usd * 0.65
+        gross_margin = aov * (margin_pct / 100.0)
+        sale_target_cpa = gross_margin * 0.65
         if lead_to_sale_cvr is not None:
-            est_cpa = max(0.5, round(sale_target_cpa * (lead_to_sale_cvr / 100.0), 2))
+            est_cpa = round(sale_target_cpa * (lead_to_sale_cvr / 100.0), 2)
             cpa_explanation = (
-                f"Unit-ekonomikadan hisoblandi: AOV=${aov}, Marja={margin_pct}%, "
+                f"Unit-ekonomikadan hisoblandi: AOV={money(aov)}, Marja={margin_pct}%, "
                 f"Lid->Sotuv CVR={lead_to_sale_cvr}% (Break-even CPAning 65% xavfsiz chegarasi)."
             )
         else:
-            est_cpa = max(1.0, round(sale_target_cpa, 2))
+            est_cpa = round(sale_target_cpa, 2)
             cpa_explanation = (
-                f"Unit-ekonomikadan hisoblandi: AOV=${aov}, Marja={margin_pct}% "
-                f"(Break-even sotuv CPA=${gross_margin_usd:.2f} ning 65% xavfsiz chegarasi)."
+                f"Unit-ekonomikadan hisoblandi: AOV={money(aov)}, Marja={margin_pct}% "
+                f"(Break-even sotuv CPA={money(gross_margin)} ning 65% xavfsiz chegarasi)."
             )
         cpa_source = "UNIT_ECONOMICS_DERIVED"
         cpa_confidence = "MODERATE_UNIT_ECONOMICS_MODEL"
-        if target_cpa is not None and target_cpa > gross_margin_usd:
+        if target_cpa is not None and target_cpa > gross_margin:
             economic_warnings.append(
-                f"DIQQAT: Kiritilgan target_cpa (${target_cpa}) mahsulotning yalpi foydasidan (${gross_margin_usd:.2f}) katta — har bir sotuv zarar keltiradi!"
+                f"DIQQAT: Kiritilgan target_cpa ({money(target_cpa)}) mahsulotning yalpi foydasidan ({money(gross_margin)}) katta — har bir sotuv zarar keltiradi!"
             )
     elif target_cpa is not None:
         est_cpa = round(target_cpa, 2)
         cpa_source = "USER_SPECIFIED_TARGET_GOAL"
         cpa_confidence = "UNVERIFIED_USER_TARGET"
         cpa_explanation = (
-            f"Foydalanuvchi tomonidan maqsad (goal) sifatida kiritilgan CPA (${est_cpa}). "
+            f"Foydalanuvchi tomonidan maqsad (goal) sifatida kiritilgan CPA ({money(est_cpa)}). "
             "DIQQAT: Bu o'lchangan tarixiy natija EMAS va unit-ekonomika (--aov, --margin-pct) bilan tasdiqlanmagan."
         )
     else:
-        est_cpa = max(3.0, round(daily_budget * tax["recommended_cpa_ratio"], 2))
+        est_cpa = round(max(3.0 * (per_usd or 0.0), daily_budget * tax["recommended_cpa_ratio"]), 2)
         cpa_source = "PROVISIONAL_HEURISTIC_FALLBACK"
         cpa_confidence = "LOW_PROVISIONAL_ESTIMATE"
         cpa_explanation = (
@@ -381,12 +389,15 @@ def build_architecture(
         )
 
     min_daily_per_adset = round((est_cpa * 50.0) / 7.0, 2)
-    max_adsets = max(1, min(6, int(daily_budget // max(min_daily_per_adset, 10.0))))
+    max_adsets = max(1, min(6, int(daily_budget // max(min_daily_per_adset, 10.0 * (per_usd or 0.0), 0.01))))
 
-    if daily_budget < 30:
+    budget_usd = daily_budget / per_usd if per_usd else 0.0
+    structure_basis = ("Chegaralar: kuniga $30 va $150 (HEURISTIC_PRIOR_MODEL)" if per_usd else
+                       f"Kurs berilmagani uchun $30 / $150 chegaralari qo'llanmadi va eng sodda tuzilma olindi. Aniqrog'i uchun `--usd-rate <1 dollar necha {currency.upper()}>` bering.")
+    if budget_usd < 30:
         cold_pct, warm_pct, hot_pct = 85, 15, 0
         structure_mode = "Konsolidatsiyalangan ABO (1-2 Ad Set: Broad + 1 Interest Stack)"
-    elif daily_budget < 150:
+    elif budget_usd < 150:
         cold_pct, warm_pct, hot_pct = 75, 15, 10
         structure_mode = "Hybrid ABO Sandbox + Warm IG/Web Retargeting (3-4 Ad Set)"
     else:
@@ -423,7 +434,7 @@ def build_architecture(
             "budget_share": mloc.round_currency(warm_budget, currency),
             "budget_share_usd": warm_budget,
             "custom_audiences": [
-                f"IG_Engaged_30d (Instagram profil faollari — joriy obunachilar: {ig_followers:,})",
+                f"IG_Engaged_30d (Instagram profil faollari{f' — joriy obunachilar: {ig_followers:,}' if ig_followers else ''})",
                 "Video_Viewers_50pct_14d (Reels/Video reklamani kamida 50% ko'rgan qiziquvchilar)",
                 "LeadForm_Opened_Not_Submitted_30d (Lead formani ochib to'ldirmaganlar)",
             ] + (["Web_Visitors_30d & ViewContent_14d (Pixel + CAPI)"] if has_pixel else ["⚠ Pixel yo'q: IG Direct va Lead Form engagement bazasiga tayaning"]),
@@ -450,7 +461,7 @@ def build_architecture(
         {"stage": "Advantage+ Shopping (ASC)", "include": "Avtomatik (20-50 xil kreativ)", "must_exclude": "Existing Customer Budget Cap <= 25-30% qilib qulflansin"},
     ]
 
-    return {
+    return mloc.currency_keys({
         "niche": niche,
         "niche_title": tax["title"],
         "geo": geo,
@@ -488,6 +499,7 @@ def build_architecture(
             ],
         },
         "recommended_structure": structure_mode,
+        "structure_basis": structure_basis,
         "budget_split_usd": {
             f"cold_prospecting_{cold_pct}pct": cold_budget,
             f"warm_retargeting_{warm_pct}pct": warm_budget,
@@ -497,7 +509,7 @@ def build_architecture(
         "exclusion_matrix": exclusion_matrix,
         "uzbekistan_solventnost_filters": SOLVENTNOST_FILTERS,
         "recommended_creative_angles": tax["creative_angles"],
-    }
+    }, currency)
 
 
 def calc_overlap(size_a: int, size_b: int, shared: int) -> dict:
@@ -732,17 +744,22 @@ def get_interests(
 
 
 def calc_retargeting(
-    aov: float = 100.0,
-    daily_visitors: int = 300,
-    ig_engagers_30d: int = 5000,
-    video_viewers_14d: int = 8000,
+    aov: float | None = None,
+    daily_visitors: int | None = None,
+    ig_engagers_30d: int | None = None,
+    video_viewers_14d: int | None = None,
     has_telegram_bot: bool = True,
 ) -> dict:
-    """Dinamik Retargeting Oynalari (3d/7d/14d/30d/180d) va byudjet sig'imi hisoblagichi."""
+    """Dinamik Retargeting Oynalari (3d/7d/14d/30d/180d) va byudjet sig'imi hisoblagichi. Berilmagan manba 0 deb olinadi va aytiladi."""
+    sources = {"daily_visitors": daily_visitors, "ig_engagers": ig_engagers_30d, "video_viewers": video_viewers_14d}
+    if all(v is None for v in sources.values()):
+        raise ValueError("Kamida bittasi kerak: --daily-visitors, --ig-engagers yoki --video-viewers (Ads Manager yoki Instagram statistikasidan).")
+    not_provided = [k for k, v in {"aov": aov, **sources}.items() if v is None]
+    daily_visitors, ig_engagers_30d, video_viewers_14d = daily_visitors or 0, ig_engagers_30d or 0, video_viewers_14d or 0
     if daily_visitors < 0 or ig_engagers_30d < 0 or video_viewers_14d < 0:
         raise ValueError("Trafik va auditoriya ko'rsatkichlari manfiy bo'lishi mumkin emas.")
 
-    sales_cycle = "LONG_HIGH_TICKET" if aov >= 300 else ("MEDIUM_CONSIDERATION" if aov >= 50 else "FAST_IMPULSE")
+    sales_cycle = "UNKNOWN" if aov is None else "LONG_HIGH_TICKET" if aov >= 300 else ("MEDIUM_CONSIDERATION" if aov >= 50 else "FAST_IMPULSE")
     hot_pool = int(daily_visitors * 7 * 0.25)
     warm_pool = int(video_viewers_14d * 0.6 + ig_engagers_30d * 0.4)
     social_pool = int(ig_engagers_30d)
@@ -809,6 +826,12 @@ def calc_retargeting(
         "total_retargetable_pool": total_retargetable,
         "recommended_retargeting_daily_budget_usd": rec_daily_budget,
         "retargeting_windows": windows,
+        "not_provided": not_provided,
+        "model_disclosure": {
+            "data_source_type": "HEURISTIC_PRIOR_MODEL",
+            "assumptions": ["Baza hajmi taxminiy: tashrifchilarning 25%i, video ko'rganlarning 60%i, Instagram faollarining 40%i qaytadan yetib boriladigan deb olindi; takrorlar ayirilmagan.",
+                            "Byudjet: har 1,000 profilga kuniga taxminan $0.95. Haqiqiy hajmni Ads Manager > Audiences'dan oling."],
+        },
     }
 
 
@@ -819,7 +842,7 @@ def calc_lookalike(
 ) -> dict:
     """Lookalike (LAL) manba tayyorligi indeksi (Heuristic Seed Readiness Score) va 1%–5% pog'onali hajm hisoblagichi."""
     country_reach = {"UZ": 9_200_000, "KZ": 13_500_000, "US": 240_000_000, "IN": 380_000_000, "BR": 170_000_000, "DE": 45_000_000, "GB": 42_000_000, "UK": 42_000_000, "FR": 40_000_000, "AE": 9_800_000, "SA": 24_000_000, "SG": 4_500_000, "ID": 140_000_000, "JP": 65_000_000, "KR": 32_000_000, "GLOBAL": 100_000_000}
-    base_pop = country_reach.get(country.upper(), 9_200_000)
+    base_pop = country_reach.get(country.upper())  # ro'yxatda yo'q davlat uchun boshqa davlat soni qo'yilmaydi
 
     type_weights = {
         "purchase_ltv": (95, "CRM LTV / Yuqori chekli xaridorlar (Value-Based) — ENG KUCHLI SIGNAL"),
@@ -844,13 +867,13 @@ def calc_lookalike(
         size_verdict = "INSUFFICIENT_SEED (<100 — Meta LAL yaratish tavsiya etilmaydi!)"
 
     quality_score = max(5, min(100, base_score + size_bonus))
-    one_pct = int(base_pop * 0.01)
+    one_pct = int(base_pop * 0.01) if base_pop else None
 
     tiers = [
         {"tier": "LAL 0%–1% (Core Twin)", "estimated_reach": one_pct, "min_daily_budget_usd": 20.0, "priority": "1-o'rinda sinov (Eng yaqin o'xshashlik)"},
         {"tier": "LAL 1%–2% (Expansion)", "estimated_reach": one_pct, "min_daily_budget_usd": 25.0, "priority": "1% isbotlangach scaling uchun"},
         {"tier": "LAL 2%–3% (Mid Scale)", "estimated_reach": one_pct, "min_daily_budget_usd": 30.0, "priority": "Katta byudjetda ($100+/kun) qo'shiladi"},
-        {"tier": "LAL 3%–5% (Broad-Like)", "estimated_reach": one_pct * 2, "min_daily_budget_usd": 45.0, "priority": "Faqat yuqori hajmli B2C uchun"},
+        {"tier": "LAL 3%–5% (Broad-Like)", "estimated_reach": one_pct * 2 if one_pct else None, "min_daily_budget_usd": 45.0, "priority": "Faqat yuqori hajmli B2C uchun"},
     ]
     return {
         "country": country.upper(),
@@ -872,7 +895,7 @@ def calc_lookalike(
             "explanation": (
                 "Ushbu 0–100 ball Meta algoritmining ichki bahosi EMAS, balki manba auditoriyaning (seed) "
                 "hajmi (>=1,000 ideal, <100 yetarli emas) va hodisa turi (LTV xaridor vs xom lid) asosidagi "
-                "ekspert tayyorlik indeksidir."
+                "ekspert tayyorlik indeksidir. `estimated_reach` ham taxminiy (`HEURISTIC_PRIOR_MODEL`): haqiqiy hajmni Ads Manager ko'rsatadi."
             ),
         },
     }
@@ -881,31 +904,37 @@ def calc_lookalike(
 def diagnose_metrics(
     cpm: float,
     ctr: float,
-    cpc: float,
+    cpc: float | None,
     lp_cvr: float,
-    lead_to_sale: float = 10.0,
-    frequency: float = 1.6,
-    ftir: float = 72.0,
+    lead_to_sale: float | None = None,
+    frequency: float | None = None,
+    ftir: float | None = None,
 ) -> dict:
-    """Meta Ads metrikalar zanjiri bo'yicha darhol tor joyni (bottleneck) va yechimni topadi."""
+    """Meta Ads metrikalar zanjiri bo'yicha darhol tor joyni (bottleneck) va yechimni topadi.
+
+    Berilmagan ko'rsatkich bo'yicha hukm chiqarilmaydi: u `not_checked` ro'yxatiga tushadi."""
     bottlenecks: list[dict] = []
     healthy: list[str] = []
+    not_checked = [k for k, v in (("lead_to_sale", lead_to_sale), ("frequency", frequency), ("ftir", ftir)) if v is None]
+    if cpc is None and ctr > 0:
+        cpc = cpm / (ctr * 10.0)  # CPM / 1000 ko'rish / CTR
+    fresh = ", ".join(t for t in (f"Frequency={frequency:.2f}" if frequency is not None else "", f"FTIR={ftir:.1f}%" if ftir is not None else "") if t)
 
-    if frequency > 2.8 or ftir < 55.0:
+    if (frequency is not None and frequency > 2.8) or (ftir is not None and ftir < 55.0):
         bottlenecks.append({
             "stage": "AUDIENCE_SATURATION_AND_FATIGUE",
             "severity": "HIGH",
-            "evidence": f"Frequency={frequency:.2f} (>2.8) yoki FTIR={ftir:.1f}% (<55%)",
+            "evidence": f"{fresh} (chegara: Frequency 2.8, FTIR 55%)",
             "fix": "Auditoriya to'yingan: yangi 3 xil Creative Angle qo'shing va auditoriyani Broad / yangi LAL qatlamiga kengaytiring.",
         })
-    else:
-        healthy.append(f"Auditoriya yangiligi sog'lom (Frequency={frequency:.2f}, FTIR={ftir:.1f}%)")
+    elif fresh:
+        healthy.append(f"Auditoriya yangiligi sog'lom ({fresh})")
 
     if cpm > 6.5:
         bottlenecks.append({
             "stage": "AUCTION_CPM_INFLATION",
             "severity": "MEDIUM",
-            "evidence": f"CPM=${cpm:.2f} (O'zbekiston me'yori $1.50–$5.00 dan yuqori)",
+            "evidence": f"CPM=${cpm:.2f} (umumiy chegara $6.50 dan yuqori; hisobingizning o'z o'rtachasi bilan solishtiring)",
             "fix": "Juda tor qiziqish ustma-ustligi (narrowing) yoki Ad Set'lar o'rtasidagi Overlap >=20% ni tekshiring; Placement'da Reels+Feed'ni oching.",
         })
     else:
@@ -915,7 +944,7 @@ def diagnose_metrics(
         bottlenecks.append({
             "stage": "HOOK_AND_CREATIVE_STOP_RATE",
             "severity": "CRITICAL",
-            "evidence": f"Link CTR={ctr:.2f}% (<1.0%) va CPC=${cpc:.2f}",
+            "evidence": f"Link CTR={ctr:.2f}% (<1.0%)" + (f" va CPC=${cpc:.2f}" if cpc is not None else ""),
             "fix": "Muammo auditoriyada emas — KREATIV HOOKDA! Birinchi 3 soniyada aniq og'riq, raqam yoki noodatiy vizual (Demo/50-50) bilan yangi 3 ta Hook yozing (`tools/creative-matrix.py`).",
         })
     else:
@@ -931,21 +960,23 @@ def diagnose_metrics(
     elif lp_cvr >= 8.0:
         healthy.append(f"Voronka (Landing/Bot) konversiyasi sog'lom ({lp_cvr:.1f}%)")
 
-    if lp_cvr >= 8.0 and lead_to_sale < 5.0:
+    if lead_to_sale is not None and lp_cvr >= 8.0 and lead_to_sale < 5.0:
         bottlenecks.append({
             "stage": "LEAD_QUALITY_OR_SALES_SPEED",
             "severity": "HIGH",
             "evidence": f"Lid bor (LP CVR={lp_cvr:.1f}%), lekin Lid->Sotuv={lead_to_sale:.1f}% (<5%)",
-            "fix": "1) Sotuv bo'limi lidga >15 daqiqada qo'ng'iroq qilyapti; 2) Kreativda narx/byudjet filtri (Solventnost) yo'qligi sababli pulsiz lidlar tushyapti — Instant Form/Botga 2 ta saralovchi savol qo'shing.",
+            "fix": "Ikki sababni tekshiring: 1) sotuv bo'limi lidga qancha vaqtda qo'ng'iroq qilyapti (15 daqiqadan ko'p bo'lsa, shuni tuzating); 2) kreativda narx yo'qmi (forma yoki botga 2 ta saralovchi savol qo'shing).",
         })
-    elif lead_to_sale >= 5.0:
+    elif lead_to_sale is not None and lead_to_sale >= 5.0:
         healthy.append(f"Sotuv konversiyasi me'yorda ({lead_to_sale:.1f}%)")
 
     return {
         "overall_health": "CRITICAL_BOTTLENECK_FOUND" if any(b["severity"] == "CRITICAL" for b in bottlenecks)
-                          else ("NEEDS_OPTIMIZATION" if bottlenecks else "HEALTHY_SCALABLE"),
+                          else ("NEEDS_OPTIMIZATION" if bottlenecks else "NO_ISSUE_IN_GIVEN_DATA" if not_checked else "HEALTHY_SCALABLE"),
         "bottlenecks": bottlenecks,
         "healthy_signals": healthy,
+        "not_checked": not_checked,
+        "thresholds_basis": "HEURISTIC_PRIOR_MODEL (umumiy chegaralar; hisobning o'z o'rtachasi ustun)",
     }
 
 
@@ -957,15 +988,21 @@ def analyze_audience_competitors_and_offers(
     product: str,
     niche: str = "ecom",
     competitors: list[str] | None = None,
-    price: float = 100.0,
+    price: float | None = None,
     country: str = "UZ",
     language: str = "uz_latin",
     currency: str = "USD",
-    problem_solved: str = "Vaqt va pul yo'qotish, natija kafolati yo'qligi",
-    unique_mechanism: str = "Bosqichma-bosqich shaffof tizim va shartnomaviy kafolat",
-    proof_point: str = "30 kunda 240+ tasdiqlangan mijoz natijasi",
+    problem_solved: str = "",
+    unique_mechanism: str = "",
+    proof_point: str = "",
 ) -> dict:
-    """Deep Audience Psychographics (JTBD), Competitor Ad Teardown, and Segment-Matched Offer Engine (0 LLM tokens)."""
+    """Deep Audience Psychographics (JTBD), Competitor Ad Teardown, and Segment-Matched Offer Engine (0 LLM tokens).
+
+    Isbot, narx, kafolat, muddat va bonus o'ylab topilmaydi: berilmagan har biri `[...]` ko'rinishida qoladi."""
+    not_provided = [k for k, v in (("price", price), ("problem", problem_solved), ("mechanism", unique_mechanism), ("proof", proof_point)) if not v]
+    problem_solved = problem_solved.strip() or "[MUAMMO: mijozning o'z so'zi bilan]"
+    unique_mechanism = unique_mechanism.strip() or "[USULINGIZ: qanday ishlaysiz, 1 jumla]"
+    proof_point = proof_point.strip() or "[HAQIQIY ISBOT: raqam, davr, manba]"
     clean_prod = (product or "Asosiy Mahsulot").strip()
     comp_list = [c.strip() for c in (competitors or []) if c.strip()] or [
         f"{niche.upper()} bozoridagi odatiy arzon/shablon o'yinchilar",
@@ -975,14 +1012,15 @@ def analyze_audience_competitors_and_offers(
     q_encoded = urllib.parse.quote(clean_prod)
     mkt_info = mloc.detect_market(text=f"{clean_prod} {c_code}", explicit_market=c_code.lower() if c_code.lower() in ("uz", "us", "eu", "uk", "mena", "latam", "sea", "in") else None, currency=currency)
     bnpl_methods = ", ".join(mkt_info.get("payment_methods", [])[:3]) or "Bo'lib to'lash (0% muddatli to'lov)"
-    fmt_price = mloc.format_currency(price, currency)
-    monthly_bnpl = mloc.format_currency(round(price / 6.0, 2), currency)
+    fmt_price = mloc.format_currency(price, currency) if price else "[NARX]"
+    monthly_bnpl = mloc.format_currency(round(price / 6.0, 2), currency) if price else "[OYLIK TO'LOV]"
+    pay_plan = f"[TASDIQLANG: 6 oyga foizsiz bo'lib to'lash, masalan {bnpl_methods}]"
 
     # 1. Deep Audience JTBD & 4 Buyer Personas
     audience_segments = [
         {
             "segment_id": "S1_SKEPTICAL_BURNED",
-            "segment_name": "1-Segment: 'Oldin kuygan va shubhali' (Skeptical / Risk-Averse — ~35% bozor)",
+            "segment_name": "1-Segment: 'Oldin kuygan va shubhali' (Skeptical / Risk-Averse)",
             "jtbd_functional": f"{clean_prod} orqali {problem_solved} muammosini aldanmasdan hal qilish.",
             "jtbd_emotional": "Yana pul va vaqt yo'qotib, oila/jamoa oldida uyalib qolmaslik.",
             "hidden_objection": "Hamma chiroyli va'da beradi, lekin pulni olgach xizmat sifati tushib ketadi.",
@@ -990,15 +1028,15 @@ def analyze_audience_competitors_and_offers(
             "andromeda_creative_signal": "Video 0-3s da mijozning real shartnomasi, jonli natija skrinshoti yoki jarayon ichidan isbot (Greenscreen / Case Study).",
             "matched_offer_type": "RISK_REVERSAL_GUARANTEE_OFFER",
             "tailored_offer": {
-                "offer_headline": f"{clean_prod}: Natija shartnomada yoziladi yoki bosqichma-bosqich kafolatlanadi",
+                "offer_headline": f"{clean_prod}: shartlar oldindan yozma aytiladi",
                 "core_hook": f"Oldin {clean_prod} dan ko'nglingiz qolganmi? Shu sababli biz quruq va'da emas, {unique_mechanism} va {proof_point} asosida ishlaymiz.",
-                "risk_reversal": "Birinchi bosqichda kelishilgan KPI/standart bajarilmasa, keyingi bosqich to'lovi olinmaydi yoki bepul qayta ishlanadi.",
+                "risk_reversal": "[KAFOLAT SHARTI: faqat shartnomangizda bor bo'lsa, masalan kelishilgan standart bajarilmasa bepul qayta ishlash]",
                 "cta": "Shartnoma shartlari va real mijozlar natijasini ko'rish",
             },
         },
         {
             "segment_id": "S2_URGENT_FAST_RESULT",
-            "segment_name": "2-Segment: 'Vaqt tig'iz — tez va tayyor yechim kerak' (Speed & Convenience — ~25% bozor)",
+            "segment_name": "2-Segment: 'Vaqt tig'iz — tez va tayyor yechim kerak' (Speed & Convenience)",
             "jtbd_functional": f"Ortiqcha bosh og'riqsiz va uzoq kutmasdan {clean_prod} natijasini olish.",
             "jtbd_emotional": "Vaqtni tejash va jarayonni mutaxassislarga to'liq topshirish (Done-For-You).",
             "hidden_objection": "Bunga mening vaqtim yo'q, jarayon juda uzoq va murakkab bo'lsa kerak.",
@@ -1006,31 +1044,31 @@ def analyze_audience_competitors_and_offers(
             "andromeda_creative_signal": "Video 0-3s da 'Qanday qilib X vaqtda ortiqcha ovoragarchiliksiz...' + tayyor 'kalitgacha' (turnkey) jarayon.",
             "matched_offer_type": "FAST_TRACK_DFY_OFFER",
             "tailored_offer": {
-                "offer_headline": f"Tayyor '{clean_prod}' paketi — 24 soat ichida ishga tushiramiz",
+                "offer_headline": f"Tayyor '{clean_prod}' paketi: [MUDDAT] ichida boshlaymiz",
                 "core_hook": f"{problem_solved} bilan o'zingiz kurashib vaqt yo'qotmang: {unique_mechanism} orqali barcha texnik ishni o'zimiz bajaramiz.",
-                "speed_bonus": "Bugun murojaat qilganlarga 15 daqiqalik tezkor audit / ekspress-diagnostika bepul.",
-                "cta": "Tayyor paket va muddatni 2 daqiqada hisoblatish",
+                "speed_bonus": "[BONUS: faqat haqiqatan berilsa, masalan 15 daqiqalik bepul tekshiruv]",
+                "cta": "Paket narxi va muddatini bilish",
             },
         },
         {
             "segment_id": "S3_CASHFLOW_BNPL_SMART",
-            "segment_name": "3-Segment: 'Ehtiyoji kuchli, lekin birvarakayiga katta to'lovga ikkilanadi' (Smart Cash-Flow / BNPL — ~25% bozor)",
+            "segment_name": "3-Segment: 'Ehtiyoji kuchli, lekin birvarakayiga katta to'lovga ikkilanadi' (Smart Cash-Flow / BNPL)",
             "jtbd_functional": f"Byudjetni qiynamasdan hoziroq {clean_prod} dan foydalanishni boshlash.",
             "jtbd_emotional": "Sifatdan voz kechmasdan oylik kichik to'lov bilan maqsadga erishish.",
             "hidden_objection": f"{fmt_price} ni bitta to'lovda chiqarish hozirgi byudjetimga og'irlik qiladi.",
             "schwartz_awareness": "Most Aware (Mahsulotni xohlaydi, faqat to'lov sharti to'xtatib turibdi)",
-            "andromeda_creative_signal": f"Video va bannerda yirik {fmt_price} o'rniga 'Oyiga atigi {monthly_bnpl} dan ({bnpl_methods})' langari.",
+            "andromeda_creative_signal": f"Video va bannerda to'liq narx ({fmt_price}) yonida oylik summa: {monthly_bnpl} dan {pay_plan}.",
             "matched_offer_type": "PAYMENT_STRUCTURED_OR_DIAGNOSTIC_ENTRY_OFFER",
             "tailored_offer": {
-                "offer_headline": f"{clean_prod} — boshlang'ich to'lovsiz oyiga {monthly_bnpl} dan ({bnpl_methods})",
-                "core_hook": f"To'liq summani hozir to'lash shart emas: {clean_prod} ni bugun boshlang va {bnpl_methods} orqali qulay bo'lib to'lang.",
-                "entry_step": "Bepul dastlabki hisob-kitob va individual to'lov grafigi.",
+                "offer_headline": f"{clean_prod}: oyiga {monthly_bnpl} dan {pay_plan}",
+                "core_hook": f"To'liq summani hozir to'lash shart emas: {clean_prod} uchun bo'lib to'lash bor {pay_plan}.",
+                "entry_step": "Oldindan hisob-kitob va to'lov jadvali.",
                 "cta": "Oylik to'lov jadvalini Telegramda olish",
             },
         },
         {
             "segment_id": "S4_VIP_PRESTIGE_QUALITY",
-            "segment_name": "4-Segment: 'Premium sifat, status va maksimal e'tibor' (VIP / High-LTV — ~15% bozor, lekin 50%+ foyda)",
+            "segment_name": "4-Segment: 'Premium sifat, status va maksimal e'tibor' (VIP / High-LTV)",
             "jtbd_functional": f"Bozordagi eng ishonchli, individual yondashuvli {clean_prod} yechimini olish.",
             "jtbd_emotional": "Status, xotirjamlik va eng kuchli mutaxassis bilan bevosita ishlash.",
             "hidden_objection": "Arzon ommaviy xizmatlarda sifat va shaxsiy nazorat bo'lmaydi.",
@@ -1038,9 +1076,9 @@ def analyze_audience_competitors_and_offers(
             "andromeda_creative_signal": "Founder / Bosh ekspert yuzi bilan chuqur tahliliy video, yuqori estetika, CHEGIRMA SO'ZI YO'Q (chegirma VIP mijozni cho'chitadi).",
             "matched_offer_type": "VIP_CONCIERGE_VALUE_STACK_OFFER",
             "tailored_offer": {
-                "offer_headline": f"{clean_prod} VIP Individual Dasturi (Oyiga faqat cheklangan mijozlar uchun)",
+                "offer_headline": f"{clean_prod}: individual dastur [JOY SONI: faqat haqiqiy cheklov bo'lsa]",
                 "core_hook": f"Standart shablonlar sizning darajangizga to'g'ri kelmaydi: bosh ekspert nazorati ostidagi {clean_prod} tizimi.",
-                "vip_bonus_stack": "Shaxsiy menejer + ustuvor xizmat + yopiq audit va 90 kunlik kuzatuv.",
+                "vip_bonus_stack": "[VIP TARKIBI: haqiqatan beriladigan xizmatlar, masalan shaxsiy menejer, ustuvor navbat]",
                 "cta": "VIP konsultatsiya uchun bo'sh vaqtni band qilish",
             },
         },
@@ -1067,18 +1105,18 @@ def analyze_audience_competitors_and_offers(
             },
             {
                 "weakness": "3. Lid tushgach sekin va skriptsiz sotuv (>30 daqiqa kutish)",
-                "why_they_lose": "Mijoz raqam qoldirgach 15 daqiqa ichida sovib ketadi yoki boshqa raqobatchidan oladi.",
+                "why_they_lose": "Kutib qolgan mijoz qiziqishini yo'qotadi yoki boshqa sotuvchidan oladi.",
                 "our_counter_wedge": "Lid tushgan soniyada Telegram/WhatsApp orqali 45s video-keyslar yuborish va <5 daqiqada diagnostik qo'ng'iroq qilish.",
             },
             {
                 "weakness": "4. Barcha auditoriyaga bitta umumiy reklama aylantirish",
-                "why_they_lose": "Meta Andromeda algoritmi bitta umumiy reklamani faqat eng arzon segmentga ko'rsatadi.",
+                "why_they_lose": "Bitta umumiy matn hech bir segmentning aniq savoliga javob bermaydi (gipoteza, testda tekshiring).",
                 "our_counter_wedge": "Yuqoridagi 4 ta segment (Skeptik, Shoshilinch, BNPL/Bo'lib to'lov, VIP) uchun 4 xil alohida Hook va Offer ishlatish.",
             },
         ],
         "competitor_ad_longevity_rule": (
-            "Meta Ad Library'da raqobatchining qaysi reklamasi 30+ kundan beri o'chirilmasdan aylanayotgan bo'lsa — "
-            "o'sha kreativ ularga pul keltiryapti. Uning so'zlarini ko'chirmang: uning Hook strukturasi va Offer kuchini tahlil qilib, undan kuchliroq Proof bering."
+            "Meta Ad Library'da 30+ kundan beri aylanayotgan reklama ishlayotgan bo'lishi mumkin (sarf va daromad u yerda ko'rinmaydi, bu faqat belgi). "
+            "So'zlarini ko'chirmang: hook tuzilishi va taklifini tahlil qilib, o'zingizning haqiqiy isbotingiz bilan javob bering."
         ),
     }
 
@@ -1087,16 +1125,16 @@ def analyze_audience_competitors_and_offers(
         "framework": "Alex Hormozi Value Equation: (Dream Outcome x Perceived Likelihood) / (Time Delay x Effort & Sacrifice)",
         "1_core_promise": f"{clean_prod} orqali {problem_solved} muammosini {unique_mechanism} yordamida hal qilish.",
         "2_proof_and_likelihood_booster": f"Quruq gap emas: {proof_point} (jonli keyslar, shartnoma va shaffof jarayon).",
-        "3_speed_first_win_lever": "Murojaat qilgan kuniyoq (24 soat ichida) dastlabki diagnostika / 1-bosqich natijasini ko'rsatish (Time Delay -> minimal).",
+        "3_speed_first_win_lever": "[BIRINCHI NATIJA MUDDATI: real imkoniyatingizga qarab] ichida dastlabki tekshiruv yoki 1-bosqichni ko'rsatish (Time Delay -> minimal).",
         "4_effort_reduction_lever": "Mijozdan minimal harakat talab qilinadigan 'Tayyor Tizim' (Done-For-You / shaxsiy kuzatuv).",
         "5_bonus_stack": [
-            f"Bonus #1 (Boshlang'ich to'siqni yechish): Bepul dastlabki audit / shaxsiy reja ({mloc.format_currency(round(price * 0.25, 2), currency)} qiymatida — bugun murojaat qilganlarga 0).",
-            "Bonus #2 (Tezlikni oshirish): Tayyor shablonlar / tekshiruv ro'yxati / ekspress yo'riqnoma.",
-            "Bonus #3 (Xavfsizlik): 30 kunlik qo'llab-quvvatlash va sifat nazorati.",
+            "Bonus g'oyasi #1 (birinchi to'siqni oladi): dastlabki tekshiruv yoki shaxsiy reja. Qiymatini faqat uni alohida sotsangiz yozing.",
+            "Bonus g'oyasi #2 (tezlashtiradi): tayyor shablon, tekshiruv ro'yxati yoki qisqa yo'riqnoma.",
+            "Bonus g'oyasi #3 (xotirjamlik): xariddan keyingi qo'llab-quvvatlash [MUDDAT].",
         ],
-        "6_risk_reversal_guarantee": "Shartli Natija Kafolati: Kelishilgan standart va muddat bajarilmasa, kamchilik o'z hisobimizdan bepul bartaraf etiladi.",
-        "7_honest_scarcity": "Sifatni saqlash uchun har haftada jamoa sig'imiga qarab cheklangan miqdordagi mijozlar qabul qilinadi (soxta taymerlarsiz).",
-        "8_price_and_payment_anchor": f"To'liq qiymat: {fmt_price} | Qulay kirish varianti: oyiga {monthly_bnpl} dan ({bnpl_methods}).",
+        "6_risk_reversal_guarantee": "[KAFOLAT SHARTI: faqat mijoz yozma tasdiqlagan bo'lsa, masalan kelishilgan standart bajarilmasa kamchilik bepul tuzatiladi]",
+        "7_honest_scarcity": "[HAFTALIK SIG'IM: haqiqiy son bo'lsa yozing; soxta taymer va soxta cheklov ishlatilmaydi]",
+        "8_price_and_payment_anchor": f"To'liq narx: {fmt_price} | Oyiga {monthly_bnpl} dan {pay_plan}.",
     }
 
     return {
@@ -1109,6 +1147,9 @@ def analyze_audience_competitors_and_offers(
         "1_audience_jtbd_and_4_segments": audience_segments,
         "2_competitor_teardown_and_gaps": competitor_teardown,
         "3_master_grand_slam_offer": master_grand_slam_offer,
+        "not_provided": not_provided,
+        "before_publishing": "Matn qoralama. `[...]` joylarni mijoz tasdiqlagan haqiqiy ma'lumot bilan to'ldiring; bo'lmasa o'sha jumlani olib tashlang.",
+        "basis": "HEURISTIC_PRIOR_MODEL (segmentlar gipoteza, o'lchangan ulush emas)",
     }
 
 
@@ -1116,16 +1157,17 @@ def build_launch_blueprint(
     product: str,
     niche: str = "ecom",
     daily_budget: float = 50.0,
-    aov: float = 100.0,
-    margin_pct: float = 40.0,
-    lead_to_sale_cvr: float = 15.0,
+    aov: float | None = None,
+    margin_pct: float | None = None,
+    lead_to_sale_cvr: float | None = None,
     country: str = "UZ",
     language: str = "uz",
     currency: str = "USD",
-    problem_solved: str = "Reklama byudjeti kuyishi va sifatsiz lidlar",
-    proof_point: str = "30 kunda 3.2x ROAS va 240+ tasdiqlangan sotuv",
+    problem_solved: str = "",
+    proof_point: str = "",
     video_format: str = "pas",
     ad_account_id: str = "",
+    usd_rate: float | None = None,
 ) -> dict:
     """Turnkey 10-Point Result-Maximizer Launch Blueprint (0 LLM tokens).
 
@@ -1133,16 +1175,18 @@ def build_launch_blueprint(
     30s 9:16 Video Script, AI-Tell-Free Ad Copy, Anti-Junk-Lead Conversion Gate, and 7-Day Kill/Scale Protocol.
     """
     clean_prod = (product or "Premium Offer").strip()
+    economics_known = aov is not None and margin_pct is not None
     arch = build_architecture(
         niche=niche,
         daily_budget=daily_budget,
         geo=country,
         currency=currency,
-        aov=aov,
-        margin_pct=margin_pct,
-        lead_to_sale_cvr=lead_to_sale_cvr,
+        aov=aov if economics_known else None,
+        margin_pct=margin_pct if economics_known else None,
+        lead_to_sale_cvr=lead_to_sale_cvr if economics_known else None,
         has_pixel=True,
         has_crm=True,
+        usd_rate=usd_rate,
     )
     mte = importlib.import_module("meta-targeting-engine")
     targeting_rep = mte.search_and_validate_targeting(
@@ -1179,8 +1223,19 @@ def build_launch_blueprint(
         price=aov,
         currency=currency,
     )
-    target_cpa = arch.get("unit_economics", {}).get("derived_target_cpa") or round(aov * (margin_pct / 100.0) * 0.5, 2)
-    kill_cpa = round(float(target_cpa) * 1.5, 2)
+    # Maqsadli narx faqat chek va marjadan chiqadi (lid->sotuv foizi berilsa, bitta lid uchun). Aks holda noma'lum.
+    target_cpa = arch["estimated_target_cpa"] if economics_known else None
+    kill_x = importlib.import_module("ad-export-analyzer").KILL_ZERO_X  # to'xtatish chegarasi butun tizimda bitta
+    kill_cpa = mloc.round_currency(target_cpa * kill_x, currency) if target_cpa else None
+    per = "lid" if lead_to_sale_cvr is not None else "sotuv"
+    if target_cpa:
+        target_txt, kill_txt = mloc.format_currency(target_cpa, currency), mloc.format_currency(kill_cpa, currency)
+        stop_rule = (f"Ad set {kill_txt} (maqsadli {per} narxining {kill_x:g} barobari) sarflab 0 ta {per} bersa, to'xtatishni taklif qiling: "
+                     f"aslida maqsadli narxda ishlayotgan ad setda bunday natija 100 tadan {math.exp(-kill_x) * 100:.0f} marta chiqadi. Undan kam sarfda hukm shoshqaloq.")
+        scale_rule = f"Bitta {per} narxi <= {target_txt} bo'lgan ad set byudjetini"
+    else:
+        stop_rule = "Maqsadli narx noma'lum: o'rtacha chek (`--aov`) va marja (`--margin-pct`) berilmagan. Ular bo'lmasa to'xtatish chegarasi hisoblanmaydi."
+        scale_rule = "Maqsadli narx aniqlangach, undan arzon ishlayotgan ad set byudjetini"
 
     lead_quality_gate = {
         "why_junk_leads_happen": (
@@ -1191,7 +1246,7 @@ def build_launch_blueprint(
             "1. FORM FRICTION GATE: Instant Form turini 'Higher Intent' (Review screen bilan) ga o'tkazing va 2 ta saralovchi savol (byudjet / muddat) qo'shing.",
             "2. CAPI DOWN-FUNNEL SIGNAL: Xom 'Lead' emas, CRM yoki Telegram botda tasdiqlangan 'QualifiedLead' va 'Purchase' hodisasini Meta CAPI v26.0 orqali (EMQ >= 8.0) qaytarib yuboring.",
             "3. CREATIVE PRICE/SOLVENTNOST ANCHOR: Video va matnning birinchi 5 soniyasida narx diapazoni yoki minimal paket shartini ochiq ayting — bepulchilar o'zi bosmaydi (UTIS filtr).",
-            "4. 5-MINUTE SPEED-TO-LEAD SLA: Lid tushgach < 5 daqiqada qo'ng'iroq qiling va qo'ng'iroqqacha Telegram/WhatsApp orqali 45 soniyalik isbot videosini avto-yuboring (ko'tarish foizi 35% dan 75%+ ga oshadi).",
+            "4. 5-MINUTE SPEED-TO-LEAD SLA: Lid tushgach < 5 daqiqada qo'ng'iroq qiling va qo'ng'iroqqacha Telegram/WhatsApp orqali 45 soniyalik isbot videosini avto-yuboring.",
         ],
     }
 
@@ -1206,11 +1261,11 @@ def build_launch_blueprint(
         },
         {
             "days": "5-kun (Stop-Loss / Kill Darvozasi)",
-            "rule": f"Agar biror Ad Set yoki reklama ${kill_cpa} (1.5x Target CPA) sarflab 0 ta sifatli konversiya bersa, darhol o'chiring va byudjetni g'olib Entity ID kontseptsiyasiga o'tkazing.",
+            "rule": stop_rule,
         },
         {
             "days": "7-kun (Spend-Guard Scaling + More/Better/New)",
-            "rule": f"CPA <= ${target_cpa} bo'lgan g'olib Ad Set byudjetini har 48–72 soatda maksimal +20% ga oshiring (Spend-Guard qoidasi) va g'olib hook atrofida 3 ta yangi 'More/Better/New' variatsiya chiqaring.",
+            "rule": f"{scale_rule} har 48–72 soatda maksimal +20% ga oshiring (Spend-Guard qoidasi) va g'olib hook atrofida 3 ta yangi 'More/Better/New' variatsiya chiqaring.",
         },
     ]
 
@@ -1227,19 +1282,22 @@ def build_launch_blueprint(
             "margin_pct": margin_pct,
             "lead_to_sale_cvr_pct": lead_to_sale_cvr,
             "target_cpa": target_cpa,
+            "target_cpa_per": per if target_cpa else None,
+            "target_cpa_basis": arch["evidence_and_assumptions"]["cpa_derivation"] if target_cpa else "UNKNOWN: aov va margin_pct berilmagan",
             "stop_loss_kill_cpa": kill_cpa,
             "max_safe_budget_step_pct": 20.0,
         },
         "2_audience_architecture_and_meta_2026_stack": {
-            "recommended_structure": arch.get("recommended_structure"),
-            "audience_layers": arch.get("audience_layers"),
-            "mandatory_exclusions": arch.get("mandatory_exclusions"),
-            "meta_2026_ai_stack": arch.get("meta_2026_ai_stack_and_value_rules"),
+            "recommended_structure": arch["recommended_structure"],
+            "audience_layers": arch["audience_layers"],
+            "mandatory_exclusions": arch["exclusion_matrix"],
+            "meta_2026_ai_stack": arch["meta_2026_ai_stack_and_value_rules"],
         },
         "3_detailed_targeting_and_ads_manager_setup": {
-            "verification_mode": targeting_rep.get("targetologist_report", {}).get("1_overview", {}).get("verification_mode"),
-            "recommended_packs": targeting_rep.get("targetologist_report", {}).get("7_recommended_targeting_packs"),
-            "practitioner_ads_manager_playbook": targeting_rep.get("targetologist_report", {}).get("9_practitioner_ads_manager_playbook"),
+            "verification_mode": targeting_rep["live_check_status"]["status"],
+            "recommended_packs": targeting_rep["recommended_audience_combinations"],
+            "unverified_ideas": [i["candidate_term"] for i in targeting_rep["related_unverified_ideas"][:8]],
+            "practitioner_ads_manager_playbook": targeting_rep["targetologist_report"]["9_practitioner_ads_manager_playbook"],
         },
         "4_andromeda_pda_creative_diversity": pda_plan,
         "5_ready_to_shoot_video_script_9x16": video_script,
@@ -1262,7 +1320,7 @@ def build_launch_blueprint(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="meta-audience.py",
-        description="Tyrion v10.0 Meta Ads Audience & Detailed Targeting Accuracy Engine",
+        description="Tyrion v10.1 Meta Ads Audience & Detailed Targeting Accuracy Engine",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -1272,6 +1330,7 @@ def main(argv: list[str] | None = None) -> int:
     p_arch.add_argument("--geo", default="global", help="Any ISO 3166 country/region/city (e.g. DE, US, GB, UZ, Berlin, Tashkent)")
     p_arch.add_argument("--currency", default="USD", help="ISO 4217 currency code (USD, EUR, GBP, JPY, UZS, etc.)")
     p_arch.add_argument("--market", default="", help="Market pack override")
+    p_arch.add_argument("--usd-rate", type=tcore.positive_float, default=None, help="1 dollar necha birlik (UZS kabi valyutada tuzilma chegaralari uchun)")
     p_arch.add_argument("--target-cpa", type=tcore.positive_float, default=None, help="Foydalanuvchi maqsad qilgan CPA (goal)")
     p_arch.add_argument("--measured-cpa", type=tcore.positive_float, default=None, help="Akkauntda haqiqatda o'lchangan tarixiy CPA")
     p_arch.add_argument("--aov", type=tcore.positive_float, default=None, help="O'rtacha chek (>0) — unit-ekonomikadan CPA chiqarish uchun")
@@ -1279,7 +1338,7 @@ def main(argv: list[str] | None = None) -> int:
     p_arch.add_argument("--lead-to-sale-cvr", type=tcore.finite_float, default=None, help="Liddan sotuvga o'tish konversiyasi (0 < cvr <= 100)")
     p_arch.add_argument("--has-pixel", action="store_true")
     p_arch.add_argument("--has-crm", action="store_true")
-    p_arch.add_argument("--ig-followers", type=int, default=5000)
+    p_arch.add_argument("--ig-followers", type=int, default=None)
     p_arch.add_argument("--json", action="store_true")
 
     p_int = sub.add_parser("interests", help="Nisha bo'yicha qidiruv urug'lari (`RELATED_UNVERIFIED`) va live Graph API tekshiruvi")
@@ -1329,10 +1388,10 @@ def main(argv: list[str] | None = None) -> int:
     p_sat.add_argument("--json", action="store_true")
 
     p_ret = sub.add_parser("retargeting", help="Dinamik Retargeting oynalari (3d/7d/14d/30d/180d) va byudjet hisobi")
-    p_ret.add_argument("--aov", type=tcore.positive_float, default=100.0)
-    p_ret.add_argument("--daily-visitors", type=int, default=300)
-    p_ret.add_argument("--ig-engagers", type=int, default=5000)
-    p_ret.add_argument("--video-viewers", type=int, default=8000)
+    p_ret.add_argument("--aov", type=tcore.positive_float, default=None, help="O'rtacha chek (sotuv sikli uzunligi uchun)")
+    p_ret.add_argument("--daily-visitors", type=int, default=None, help="Saytga kunlik tashrif")
+    p_ret.add_argument("--ig-engagers", type=int, default=None, help="Instagram faollari, 30 kun")
+    p_ret.add_argument("--video-viewers", type=int, default=None, help="Video ko'rganlar, 14 kun")
     p_ret.add_argument(
         "--has-telegram-bot",
         dest="has_telegram_bot",
@@ -1361,25 +1420,26 @@ def main(argv: list[str] | None = None) -> int:
     p_diag = sub.add_parser("diagnose", help="Meta Ads metrikalar zanjiridan (CPM->CTR->CVR->Sale) tor joyni topish")
     p_diag.add_argument("--cpm", type=tcore.positive_float, required=True)
     p_diag.add_argument("--ctr", type=tcore.finite_float, required=True)
-    p_diag.add_argument("--cpc", type=tcore.positive_float, default=0.35)
+    p_diag.add_argument("--cpc", type=tcore.positive_float, default=None, help="Berilmasa CPM va CTR dan hisoblanadi")
     p_diag.add_argument("--lp-cvr", type=tcore.finite_float, required=True)
-    p_diag.add_argument("--lead-to-sale", type=tcore.finite_float, default=10.0)
-    p_diag.add_argument("--frequency", type=tcore.finite_float, default=1.6)
-    p_diag.add_argument("--ftir", type=tcore.finite_float, default=72.0)
+    p_diag.add_argument("--lead-to-sale", type=tcore.finite_float, default=None)
+    p_diag.add_argument("--frequency", type=tcore.finite_float, default=None)
+    p_diag.add_argument("--ftir", type=tcore.finite_float, default=None)
     p_diag.add_argument("--json", action="store_true")
 
     p_bp = sub.add_parser("launch-blueprint", help="10-bandlik tayyor Result-Maximizer Launch Blueprint (Targeting + Video Script + Ad Copy + Lead Quality Gate + 7-Day Protocol)")
     p_bp.add_argument("--product", required=True, help="Mahsulot yoki xizmat nomi")
     p_bp.add_argument("--niche", choices=list(NICHE_TAXONOMY.keys()), default="ecom")
     p_bp.add_argument("--daily-budget", type=tcore.positive_float, default=50.0)
-    p_bp.add_argument("--aov", type=tcore.positive_float, default=100.0)
-    p_bp.add_argument("--margin-pct", type=tcore.non_negative_float, default=40.0)
-    p_bp.add_argument("--lead-to-sale-cvr", type=tcore.finite_float, default=15.0)
+    p_bp.add_argument("--aov", type=tcore.positive_float, default=None, help="O'rtacha chek (marja bilan birga maqsadli narxni beradi)")
+    p_bp.add_argument("--margin-pct", type=tcore.positive_float, default=None, help="Yalpi marja foizi")
+    p_bp.add_argument("--lead-to-sale-cvr", type=tcore.positive_float, default=None, help="Liddan sotuvga o'tish foizi")
     p_bp.add_argument("--country", default="UZ")
     p_bp.add_argument("--language", default="uz")
     p_bp.add_argument("--currency", default="USD")
-    p_bp.add_argument("--problem", default="Reklama byudjeti kuyishi va sifatsiz lidlar")
-    p_bp.add_argument("--proof", default="30 kunda 3.2x ROAS va 240+ tasdiqlangan sotuv")
+    p_bp.add_argument("--usd-rate", type=tcore.positive_float, default=None, help="1 dollar necha birlik (UZS kabi valyutada tuzilma chegaralari uchun)")
+    p_bp.add_argument("--problem", default="", help="Mijoz muammosi, o'z so'zi bilan")
+    p_bp.add_argument("--proof", default="", help="Haqiqiy isbot: raqam, davr, manba")
     p_bp.add_argument("--format", default="pas", choices=["ugc_testimonial", "founder_story", "pas", "greenscreen", "split_screen", "street_interview", "faceless_broll"])
     p_bp.add_argument("--account-id", default="")
     p_bp.add_argument("--json", action="store_true")
@@ -1388,13 +1448,13 @@ def main(argv: list[str] | None = None) -> int:
     p_mi.add_argument("--product", required=True, help="Mahsulot yoki xizmat nomi")
     p_mi.add_argument("--niche", choices=list(NICHE_TAXONOMY.keys()), default="ecom")
     p_mi.add_argument("--competitor", action="append", default=[], help="Raqobatchi nomi (bir nechta berish mumkin)")
-    p_mi.add_argument("--price", type=tcore.positive_float, default=100.0, help="Mahsulot narxi / o'rtacha chek")
+    p_mi.add_argument("--price", type=tcore.positive_float, default=None, help="Mahsulot narxi / o'rtacha chek")
     p_mi.add_argument("--country", default="UZ")
     p_mi.add_argument("--language", default="uz_latin")
     p_mi.add_argument("--currency", default="USD")
-    p_mi.add_argument("--problem", default="Vaqt va pul yo'qotish, natija kafolati yo'qligi")
-    p_mi.add_argument("--mechanism", default="Bosqichma-bosqich shaffof tizim va shartnomaviy kafolat")
-    p_mi.add_argument("--proof", default="30 kunda 240+ tasdiqlangan mijoz natijasi")
+    p_mi.add_argument("--problem", default="", help="Mijoz muammosi, o'z so'zi bilan")
+    p_mi.add_argument("--mechanism", default="", help="Qanday ishlaysiz: boshqalardan farqi")
+    p_mi.add_argument("--proof", default="", help="Haqiqiy isbot: raqam, davr, manba")
     p_mi.add_argument("--json", action="store_true")
 
     args = parser.parse_args(argv)
@@ -1408,11 +1468,14 @@ def main(argv: list[str] | None = None) -> int:
                 has_pixel=args.has_pixel,
                 has_crm=args.has_crm,
                 ig_followers=args.ig_followers,
+                currency=args.currency,
+                market=args.market,
                 target_cpa=args.target_cpa,
                 measured_cpa=args.measured_cpa,
                 aov=args.aov,
                 margin_pct=args.margin_pct,
                 lead_to_sale_cvr=args.lead_to_sale_cvr,
+                usd_rate=args.usd_rate,
             )
         elif args.command == "interests":
             res = get_interests(
@@ -1478,6 +1541,7 @@ def main(argv: list[str] | None = None) -> int:
                 proof_point=args.proof,
                 video_format=args.format,
                 ad_account_id=args.account_id,
+                usd_rate=args.usd_rate,
             )
         elif args.command == "market-intel":
             res = analyze_audience_competitors_and_offers(
@@ -1503,7 +1567,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print("=" * 66)
-    print(f"  🎯 TYRION v10.0 META AUDIENCE ENGINE — {args.command.upper()}")
+    print(f"  🎯 TYRION v10.1 META AUDIENCE ENGINE — {args.command.upper()}")
     print("=" * 66)
     for k, v in res.items():
         if isinstance(v, list):

@@ -20,7 +20,13 @@ const PLUGIN_ROOT = process.env.CLAUDE_PLUGIN_ROOT
   ? path.resolve(process.env.CLAUDE_PLUGIN_ROOT)
   : path.resolve(__dirname, "..");
 
-const PROFILE = (process.env.TYRION_HOOK_PROFILE || "standard").trim().toLowerCase();
+// Plugin settings (userConfig) arrive as CLAUDE_PLUGIN_OPTION_*; an explicit TYRION_* variable wins.
+// The resolved profile is passed on, so the Python hooks and the spend gate see the same value.
+const PROFILE = (process.env.TYRION_HOOK_PROFILE || process.env.CLAUDE_PLUGIN_OPTION_HOOK_PROFILE || "standard").trim().toLowerCase();
+process.env.TYRION_HOOK_PROFILE = PROFILE;
+const HOOKS_ENABLED = !["false", "0", "no", "off"].includes(
+  (process.env.CLAUDE_PLUGIN_OPTION_HOOKS_ENABLED || "true").trim().toLowerCase()
+);
 const IS_STRICT = PROFILE === "strict";
 const IS_DEV = process.env.TYRION_DEV === "1" || process.env.TYRION_DEV === "true";
 
@@ -157,6 +163,11 @@ function liveModeQuick() {
   } catch (_) {
     return "off";
   }
+}
+// hooks_enabled=false turns every hook off, except the spend gate while live execution is on:
+// that mode lets approved changes reach a paid account, so its gate is not optional.
+if (!HOOKS_ENABLED && !(hookMode.startsWith("spend") && liveModeQuick() === "approve")) {
+  process.exit(0);
 }
 if (hookMode === "spend-post" && liveModeQuick() !== "approve") {
   process.exit(0);

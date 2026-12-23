@@ -6,6 +6,7 @@ import json
 import re
 import sys
 import tempfile
+import os
 import unittest
 from pathlib import Path
 
@@ -40,6 +41,24 @@ class DoctorTests(unittest.TestCase):
         for row in rows:
             self.assertNotEqual(row["status"], doctor.FAIL, row["detail"])
             self.assertEqual(row["status"], doctor.OK, f"{row['check']}: {row['detail']}")
+
+    def test_graph_freshness_ignores_file_times(self) -> None:
+        """Yangi klonda hamma fayl vaqti bir xil/yangi: bu graf eskirganini bildirmaydi, mazmun bildiradi."""
+        note = next((catalog.VAULT / "wiki").glob("*.md"))
+        st = note.stat()
+        try:
+            os.utime(note, (st.st_atime, st.st_mtime + 10 * 86400))
+            report = doctor.Report()
+            doctor.check_graph(report)
+            self.assertEqual([r["status"] for r in report.rows], [doctor.OK], report.rows)
+        finally:
+            os.utime(note, (st.st_atime, st.st_mtime))
+
+    def test_graph_order_is_the_same_on_every_system(self) -> None:
+        """Windows'da `Path` harf kattaligini farqlamay saralanadi: tartib matn bo'yicha bo'lishi shart."""
+        import importlib
+        rels = [p.relative_to(catalog.VAULT).as_posix() for p in importlib.import_module("brain-graph").corpus()]
+        self.assertEqual(rels, sorted(rels))
 
     def test_memory_within_limit(self) -> None:
         """memory.md o'zining ixchamlik shartini buzmasin (≤ 90 qator)."""

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tyrion v10.0 Creative Matrix, Video Ad Scripting, Andromeda PDA Diversity & Ad Copy Engine (`tools/creative-matrix.py`).
+"""Tyrion v10.1 Creative Matrix, Video Ad Scripting, Andromeda PDA Diversity & Ad Copy Engine (`tools/creative-matrix.py`).
 
 Commands:
   python3 tools/creative-matrix.py matrix --niche ecom --product "Klassik kostyum" --price 150 [--market uz] [--currency USD] [--json]
@@ -148,6 +148,7 @@ UNVERIFIED_CLAIM_PATTERNS = [
     (re.compile(r"\b\d+\s?(kun|day|days|дн|дней)\b", re.I), "TIMEFRAME_PROMISE", "Muddat va'dasi: haqiqiy natija/shartnoma bo'lsa qoldiring."),
     (re.compile(r"\b(\d+\s?tadan\s?\d+|\d+ out of \d+|\d+ из \d+)\b", re.I), "RATIO_STAT", "Nisbiy statistika: manbasiz ishlatmang."),
     (re.compile(r"\b(kafolat|guarantee|гаранти)", re.I), "GUARANTEE_CLAIM", "Kafolat: faqat mijoz tasdiqlagan shartlar bilan."),
+    (re.compile(r"\b(сотн[яию]|тысяч[аиу]?|hundreds of|thousands of|yuzlab|minglab)\b|\b\d[\d\s]*\+?\s?(mijoz|клиент|customers|clients)", re.I), "HEADCOUNT_CLAIM", "Mijozlar soni: faqat CRM yoki shartnomalardagi haqiqiy son."),
     (re.compile(r"\b(#1|eng yaxshi|best|лучший|number one)\b", re.I), "SUPERLATIVE", "Superlativ: dalilsiz ishlatmang."),
 ]
 
@@ -174,7 +175,7 @@ def lint_unverified_claims(payload: Any) -> dict[str, Any]:
         "rule": "00-manba: manbasiz fakt yo'q",
         "needs_verification": bool(findings),
         "findings": findings,
-        "placeholders_present": bool(re.search(r"\[(HAQIQIY|NARX|ADD VERIFIED|ТАСДИҚ|ВСТАВЬТЕ|INSERT|INSERIR|INSÉRER|INSERTAR|أدخل|VERIFIZIERT)", json.dumps(payload, ensure_ascii=False))),
+        "placeholders_present": bool(re.search(r"\[(HAQIQIY|MUAMMO|ПРОБЛЕМА|PROBLEM|TASDIQLANG|CONFIRM|NARX|ADD VERIFIED|ТАСДИҚ|ВСТАВЬТЕ|INSERT|INSERIR|INSÉRER|INSERTAR|أدخل|VERIFIZIERT)", json.dumps(payload, ensure_ascii=False))),
     }
 
 
@@ -185,6 +186,8 @@ def build_matrix(
     market: str = "global",
     currency: str = "",
 ) -> dict:
+    if (currency or "").strip().upper() == "UZS" and (market or "global").strip().lower() == "global":
+        market = "uz"  # so'm faqat O'zbekistonda: Klarna emas, mahalliy bo'lib to'lash
     pack = mloc.load_market_pack(market)
     m_id = pack["market_id"]
     curr = (currency or pack.get("default_currency") or "USD").strip().upper()
@@ -199,15 +202,21 @@ def build_matrix(
         cta_str = "Telegram Bot / Instagram DM yoki sayt formasi (kanalni mijoz bilan tasdiqlang)"
         price = 0.0
     elif m_id == "uz" and curr in ("UZS", "USD"):
-        installment_uzs = int((price * 12800) / 12) if curr == "USD" else int(price / 12)
-        inst_str = f"{installment_uzs:,} so'm"
-        bnpl_anchor = f"Oyiga ~{inst_str}dan ({primary_bnpl} orqali 12 oy muddatli to'lov)" if price >= 50 else "Tezkor yetkazib berish"
-        cta_str = "Telegram Bot / Instagram DM ('+ ' yoki kalit so'z)" if price >= 50 else "Darhol buyurtma (Payme / Click / Uzum)"
+        # Kurs taxmin qilinmaydi: narx qaysi valyutada berilgan bo'lsa, oylik summa ham shunda
+        inst_str = f"{int(price / 12):,} so'm" if curr == "UZS" else mloc.format_currency(mloc.round_currency(price / 12, curr), curr)
+        small = price < (500_000 if curr == "UZS" else 50)
+        bnpl_anchor = (f"Narxi {mloc.format_currency(price, curr)}" if small
+                       else f"Oyiga ~{inst_str}dan ({primary_bnpl} orqali 12 oy) [TASDIQLANG: shu to'lov ulangan bo'lsa]")
+        cta_str = "Darhol buyurtma (Payme / Click / Uzum)" if small else "Telegram Bot / Instagram DM ('+ ' yoki kalit so'z)"
+    elif m_id == "global" and curr not in ("USD", "EUR", "GBP", "AUD", "CAD", "SEK", "NOK", "DKK", "PLN", "CHF"):
+        inst_str, bnpl_list = "", []  # bu valyutada qaysi bo'lib to'lash xizmati borligi noma'lum
+        bnpl_anchor = f"{mloc.format_currency(price, curr)} [CONFIRM: name the instalment provider only if you really offer one]"
+        cta_str = (pack.get("primary_funnels") or ["Direct Checkout"])[0].split("->")[0].strip()
     else:
         div = 12 if m_id in ("latam", "in") else (3 if m_id in ("eu", "uk", "sea") else 4)
         inst_val = mloc.round_currency(price / div, curr)
         inst_str = mloc.format_currency(inst_val, curr)
-        bnpl_anchor = template.format(installment=inst_str, bnpl=primary_bnpl)
+        bnpl_anchor = template.format(installment=inst_str, bnpl=primary_bnpl) + " [CONFIRM: only if you really offer it]"
         primary_funnel = (pack.get("primary_funnels") or ["Direct Checkout"])[0]
         cta_str = f"Shop Now / {primary_bnpl} Checkout ({primary_funnel.split('->')[0].strip()})"
 
@@ -226,13 +235,13 @@ def build_matrix(
                 "bnpl_anchor": bnpl_anchor,
                 "falsifiable_hypothesis": (
                     f"In cold TOF prospecting, {f_code.split('(')[0].strip()} with {a_code.split('(')[0].strip()} "
-                    f"will beat the account baseline on 3s Hook Rate (>=28%) and Outbound CTR (+15% vs control) within 1,500 impressions."
+                    f"will beat the account baseline on 3s Hook Rate and Outbound CTR. Expected lift and sample size are not known in advance: set them with `experiments design`."
                 ),
             })
             idx += 1
 
     rounded_price = mloc.round_currency(price, curr)
-    return {
+    return mloc.currency_keys({
         "niche": niche,
         "product": product,
         "market": m_id,
@@ -248,7 +257,7 @@ def build_matrix(
             "minor text/hook swaps on the same video get only 1 retrieval ticket — use visually distinct formats (Founder, UGC Demo, Static Comparison)."
         ),
         "matrix_3x3": cells,
-    }
+    }, curr)
 
 
 NATIVE_HOOK_TEMPLATES: dict[str, list[str]] = {
@@ -331,6 +340,16 @@ def generate_hooks(niche: str, offer: str, languages: list[str] | None = None) -
     return res
 
 
+def _price_phrase(mat: dict, price: float | None, is_ru: bool, is_en: bool) -> str:
+    """Mijoz o'qiydigan narx: "Narxi 450 000 so'm" / "Цена 450 000 сум" / "Price $60.00"; narx berilmasa to'ldirish joyi."""
+    if not mat["price_known"]:
+        return "[ВСТАВЬТЕ ЦЕНУ]" if is_ru else "[INSERT PRICE]" if is_en else "[NARXNI YOZING]"
+    shown = mat["formatted_price"]
+    if mat["currency"] == "UZS":
+        shown = f"{int(round(price or 0)):,}".replace(",", " ") + (" сум" if is_ru else " UZS" if is_en else " so'm")
+    return f"{'Цена' if is_ru else 'Price' if is_en else 'Narxi'} {shown}"
+
+
 def generate_video_script(
     niche: str = "ecom",
     product: str = "",
@@ -346,33 +365,33 @@ def generate_video_script(
     fmt_key = format_name if format_name in META_FORMAT_TAXONOMY else "ugc_reaction_demo"
     fmt_meta = META_FORMAT_TAXONOMY[fmt_key]
     mat = build_matrix(niche=niche, product=product or "Taklif", price=price, market=market, currency=currency)
-    bnpl_anchor = mat["price_anchor"]
-    clean_prod = product.strip() or f"{niche} yechimi"
-    clean_prob = problem.strip() or f"{clean_prod} tanlashdagi asosiy muammo va ortiqcha xarajat"
-
     lang_key = language.strip() or "uz_latin"
     is_ru = lang_key.startswith("ru")
     is_en = lang_key.startswith("en")
+    # Aytilmagan raqam, natija va kafolat ssenariyga kirmaydi: o'rni `[...]` bo'lib qoladi.
+    price_line = _price_phrase(mat, price, is_ru, is_en)
+    clean_prod = product.strip() or f"{niche} yechimi"
+    clean_prob = problem.strip() or ("[ПРОБЛЕМА: словами клиента]" if is_ru else "[PROBLEM: in the customer's words]" if is_en else "[MUAMMO: mijoz so'zi bilan]")
 
     if is_ru:
         hook_variants = [
             {
                 "hook_id": "H1_PROBLEM_MISTAKE",
                 "visual_action_0_3s": f"Крупный план: демонстрация главной ошибки при выборе ({clean_prob}) -> резкий переход (hard cut) на {clean_prod}.",
-                "safe_zone_text_720x1200": f"Не переплачивайте за {clean_prod[:24]}!",
-                "spoken_line_0_3s": f"9 из 10 клиентов теряют бюджет из-за этой ошибки при выборе {clean_prod}.",
+                "safe_zone_text_720x1200": f"{clean_prod[:24]}: частая ошибка",
+                "spoken_line_0_3s": f"{clean_prod}: покажу ошибку, из-за которой при выборе теряют деньги и время.",
             },
             {
                 "hook_id": "H2_QUANTIFIED_PROOF",
-                "visual_action_0_3s": f"Разделенный экран (Split-Screen): сверху реальный процесс работы {clean_prod}, снизу таймер и результат.",
-                "safe_zone_text_720x1200": f"Результат за 14 дней: {clean_prod[:22]}",
-                "spoken_line_0_3s": f"Вот как выглядит реальный результат {clean_prod} без лишних слов и переплат.",
+                "visual_action_0_3s": f"Разделенный экран (Split-Screen): сверху реальный процесс работы {clean_prod}, снизу РЕАЛЬНЫЙ результат клиента в цифрах (нет данных: не используйте этот хук).",
+                "safe_zone_text_720x1200": f"[РЕАЛЬНЫЙ РЕЗУЛЬТАТ]: {clean_prod[:18]}",
+                "spoken_line_0_3s": f"Без лишних слов: смотрите, как мы решаем проблему «{clean_prob}».",
             },
             {
                 "hook_id": "H3_UI_OR_COMMENT_REVEAL",
                 "visual_action_0_3s": "Скриншот реального вопроса клиента в Telegram/iMessage или комментарий на фоне Greenscreen.",
                 "safe_zone_text_720x1200": f"Честный разбор: {clean_prod[:24]}",
-                "spoken_line_0_3s": f"Меня часто спрашивают: почему {clean_prod} окупается быстрее обычных аналогов? Показываю на цифрах.",
+                "spoken_line_0_3s": f"Частый вопрос: {clean_prod}, стоит ли своих денег? Давайте посчитаем.",
             },
         ]
         scenes = [
@@ -389,31 +408,31 @@ def generate_video_script(
                 "scene_role": "2. PROBLEM & AGITATION (Боль клиента)",
                 "visual_and_camera": f"B-Roll: наглядное сравнение старого долгого способа ({clean_prob}) и нового решения.",
                 "on_screen_text_720x1200": f"Проблема: {clean_prob[:32]}",
-                "spoken_audio_vo": f"Когда вы сталкиваетесь с проблемой «{clean_prob}», стандартные решения только отнимают время.",
+                "spoken_audio_vo": f"Если вам знакома проблема «{clean_prob}», нужны не обещания, а понятное решение.",
                 "cut_pacing": "Jump-cut каждые 1.5 сек, без пауз >0.2 сек",
             },
             {
                 "timecode": "00:09 - 00:18",
                 "scene_role": "3. MECHANISM & LIVE DEMO (Механизм в действии)",
                 "visual_and_camera": f"Крупный план (Macro B-Roll): показ работы {clean_prod} с трех ракурсов (3-Capture System).",
-                "on_screen_text_720x1200": f"Как работает {clean_prod[:26]}",
-                "spoken_audio_vo": f"Именно поэтому в {clean_prod} мы внедрили проверенный механизм, который дает предсказуемый результат с первого шага.",
+                "on_screen_text_720x1200": f"{clean_prod[:26]}: как это работает",
+                "spoken_audio_vo": f"{clean_prod}: показываю процесс шаг за шагом. [ОПИШИТЕ МЕХАНИЗМ ОДНИМ ПРЕДЛОЖЕНИЕМ]",
                 "cut_pacing": "Динамичный B-Roll каждые 1.5–2.0 сек",
             },
             {
                 "timecode": "00:18 - 00:25",
                 "scene_role": "4. PROOF & PRICE ANCHOR (Кейс + Рассрочка / Выгода)",
-                "visual_and_camera": "Экран с реальными отзывами клиентов + карточка с условиями оплаты / гарантии.",
-                "on_screen_text_720x1200": bnpl_anchor[:48],
-                "spoken_audio_vo": f"Более сотни клиентов уже проверили это на практике. Доступно на выгодных условиях: {bnpl_anchor}.",
+                "visual_and_camera": "Экран с реальными отзывами клиентов + карточка с ценой и условиями, которые у вас действительно есть.",
+                "on_screen_text_720x1200": _fit(price_line, 48),
+                "spoken_audio_vo": f"[ВСТАВЬТЕ ПРОВЕРЕННЫЙ ФАКТ: отзыв, результат или условие договора]. {price_line}.",
                 "cut_pacing": "Крупная плашка цены в безопасной зоне 720x1200",
             },
             {
                 "timecode": "00:25 - 00:30",
                 "scene_role": "5. DIRECT CTA (Конкретный шаг)",
                 "visual_and_camera": "Спикер указывает на кнопку внизу экрана / показ интерфейса бота или сайта.",
-                "on_screen_text_720x1200": "Нажмите кнопку ниже -> расчет за 2 мин",
-                "spoken_audio_vo": f"Нажмите кнопку ниже или напишите «+» в директ, чтобы получить точный расчет и бонус по {clean_prod} прямо сейчас.",
+                "on_screen_text_720x1200": "Нажмите кнопку ниже или напишите «+»",
+                "spoken_audio_vo": f"Нажмите кнопку ниже или напишите «+» в директ. {clean_prod}: ответим на вопросы и расскажем об условиях.",
                 "cut_pacing": "Финальный стоп-кадр с четким призывом",
             },
         ]
@@ -421,21 +440,21 @@ def generate_video_script(
         hook_variants = [
             {
                 "hook_id": "H1_PROBLEM_MISTAKE",
-                "visual_action_0_3s": f"Close-up visual of the #1 costly mistake ({clean_prob}) -> instant hard cut to {clean_prod} in action.",
-                "safe_zone_text_720x1200": f"Stop overpaying for {clean_prod[:22]}",
-                "spoken_line_0_3s": f"9 out of 10 buyers waste budget on {clean_prod} because of this one mistake.",
+                "visual_action_0_3s": f"Close-up visual of a common buying mistake ({clean_prob}) -> instant hard cut to {clean_prod} in action.",
+                "safe_zone_text_720x1200": f"{clean_prod[:22]}: a common mistake",
+                "spoken_line_0_3s": f"Choosing {clean_prod}? Here is a mistake that costs people time and money.",
             },
             {
                 "hook_id": "H2_QUANTIFIED_PROOF",
-                "visual_action_0_3s": f"Split-Screen: top half shows live {clean_prod} demo from frame 1; bottom half shows before/after metric.",
-                "safe_zone_text_720x1200": f"Verified 14-Day Result: {clean_prod[:18]}",
+                "visual_action_0_3s": f"Split-Screen: top half shows live {clean_prod} demo from frame 1; bottom half shows a REAL customer result (no data: skip this hook).",
+                "safe_zone_text_720x1200": f"[REAL RESULT]: {clean_prod[:18]}",
                 "spoken_line_0_3s": f"Here is how {clean_prod} solves {clean_prob}. [ADD VERIFIED RESULT AND TIMEFRAME HERE]",
             },
             {
                 "hook_id": "H3_UI_OR_COMMENT_REVEAL",
                 "visual_action_0_3s": "iMessage bubble notification or real customer objection comment pinned in Greenscreen top-center.",
                 "safe_zone_text_720x1200": f"Does {clean_prod[:22]} actually work?",
-                "spoken_line_0_3s": f"You asked if {clean_prod} actually delivers on its promise. Look at the side-by-side numbers.",
+                "spoken_line_0_3s": f"People ask whether {clean_prod} is worth the money. Let us do the math.",
             },
         ]
         scenes = [
@@ -452,31 +471,31 @@ def generate_video_script(
                 "scene_role": "2. PROBLEM & COST OF INACTION",
                 "visual_and_camera": f"B-Roll contrasting the slow legacy alternative ({clean_prob}) vs clean workflow.",
                 "on_screen_text_720x1200": f"The Problem: {clean_prob[:30]}",
-                "spoken_audio_vo": f"Dealing with {clean_prob} the old way drains your time and margin every single week.",
+                "spoken_audio_vo": f"If “{clean_prob}” sounds familiar, you need a clear solution, not another promise.",
                 "cut_pacing": "1.5s cut cadence, zero dead air",
             },
             {
                 "timecode": "00:09 - 00:18",
                 "scene_role": "3. UNIQUE MECHANISM & LIVE DEMO",
                 "visual_and_camera": f"3-angle close-up demonstration of {clean_prod} (Capture 2 hands-on B-Roll).",
-                "on_screen_text_720x1200": f"How {clean_prod[:26]} Works",
-                "spoken_audio_vo": f"{clean_prod} fixes this at the root by automating the exact step where most alternatives fail.",
+                "on_screen_text_720x1200": f"{clean_prod[:26]}: how it works",
+                "spoken_audio_vo": f"Here is how {clean_prod} works, step by step. [DESCRIBE THE REAL MECHANISM IN ONE SENTENCE]",
                 "cut_pacing": "Visual angle change every 1.5–2.0s",
             },
             {
                 "timecode": "00:18 - 00:25",
                 "scene_role": "4. SOCIAL PROOF & BNPL / OFFER ANCHOR",
                 "visual_and_camera": "Verified customer review overlay + transparent pricing/payment breakdown.",
-                "on_screen_text_720x1200": bnpl_anchor[:48],
-                "spoken_audio_vo": f"Backed by verified customer outcomes and flexible payment options: {bnpl_anchor}.",
+                "on_screen_text_720x1200": _fit(price_line, 48),
+                "spoken_audio_vo": f"[ADD VERIFIED PROOF: review, result or contract term]. {price_line}.",
                 "cut_pacing": "Highlight offer badge in 720x1200 center",
             },
             {
                 "timecode": "00:25 - 00:30",
                 "scene_role": "5. SPECIFIC CTA",
-                "visual_and_camera": "Creator points toward CTA button + end-card summary of guarantee.",
-                "on_screen_text_720x1200": "Tap below to claim your plan ->",
-                "spoken_audio_vo": f"Tap the link below right now to get your {clean_prod} plan and risk-free guarantee.",
+                "visual_and_camera": "Creator points toward CTA button + end card with the offer terms you really have.",
+                "on_screen_text_720x1200": "Tap below to ask a question ->",
+                "spoken_audio_vo": f"Tap the link below or send us a message, and we will answer your questions about {clean_prod}.",
                 "cut_pacing": "Clean 2s hold on end card",
             },
         ]
@@ -529,9 +548,9 @@ def generate_video_script(
             {
                 "timecode": "00:18 - 00:25",
                 "scene_role": "4. ISBOT VA NARX ANKORI (Social Proof & BNPL Anchor)",
-                "visual_and_camera": "Real mijozlar natijasi / sharhi + bo'lib to'lash va kafolat jadvali.",
-                "on_screen_text_720x1200": bnpl_anchor[:48],
-                "spoken_audio_vo": f"[MIJOZ TASDIQLAGAN ISBOTNI KIRITING: sharh, natija yoki shartnoma sharti]. To'lov sharti: {bnpl_anchor}.",
+                "visual_and_camera": "Real mijozlar natijasi / sharhi + narx va haqiqatan bor shartlar jadvali.",
+                "on_screen_text_720x1200": _fit(price_line, 48),
+                "spoken_audio_vo": f"[MIJOZ TASDIQLAGAN ISBOTNI KIRITING: sharh, natija yoki shartnoma sharti]. {price_line}.",
                 "cut_pacing": "720x1200 markaziy zonada narx/nasiya plankasi",
             },
             {
@@ -555,7 +574,7 @@ def generate_video_script(
         "language": lang_key,
         "market": mat["market"],
         "currency": mat["currency"],
-        "price_anchor": bnpl_anchor,
+        "price_anchor": mat["price_anchor"],
         "production_specs": {
             "canvas_resolution": "1080x1920 (9:16 Vertical)",
             "text_safe_zone": "720x1200 px central box (keep top 250px, bottom 470px, right 200px clear of UI icons)",
@@ -570,8 +589,8 @@ def generate_video_script(
         "hook_variations_0_3s": hook_variants,
         "storyboard_scenes": scenes,
         "falsifiable_hypothesis": (
-            f"In cold TOF prospecting, this {fmt_meta['title']} script (Hook H1 vs H2) will achieve >=28% 3s Hook Rate, "
-            f">=14% Hold Rate, and beat static control ads by -18% CPA within the first 2,000 impressions."
+            f"In cold TOF prospecting, this {fmt_meta['title']} script (Hook H1 vs H2) will beat the static control ad on 3s Hook Rate, "
+            "Hold Rate and CPA. Expected lift and sample size are not known in advance: set them with `experiments design`."
         ),
         "ai_tells_check": lint_ai_tells(" ".join(s["spoken_audio_vo"] for s in scenes)),
     }
@@ -598,7 +617,7 @@ def build_pda_diversity_plan(
             "format_tier": "S",
             "visual_signature_for_unique_entity_id": "Handheld smartphone POV in home/office setting, split-screen cost calculator",
             "core_hook": f"Why people overpay for {clean_prod} (show your real cost comparison)",
-            "falsifiable_hypothesis": "Beats control static ad on 3s Hook Rate (>=30%) and lowers TOF CPC by >=15% in Broad audience.",
+            "falsifiable_hypothesis": "Beats the control static ad on 3s Hook Rate and TOF CPC in a Broad audience. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_02",
@@ -609,7 +628,7 @@ def build_pda_diversity_plan(
             "format_tier": "S",
             "visual_signature_for_unique_entity_id": "Founder/Specialist direct-to-camera in workshop/clinic/studio with live whiteboard/prop breakdown",
             "core_hook": f"Do not buy {clean_prod} until you check these 3 quality criteria",
-            "falsifiable_hypothesis": "Increases Hold Rate to >=16% and improves Lead-to-Sale CVR by +20% vs UGC baseline.",
+            "falsifiable_hypothesis": "Holds attention longer and brings leads that buy more often than the UGC baseline. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_03",
@@ -620,7 +639,7 @@ def build_pda_diversity_plan(
             "format_tier": "S",
             "visual_signature_for_unique_entity_id": "Top/Bottom 50-50 split screen with live timer overlay and rapid 1.0s cuts",
             "core_hook": f"Watch {clean_prod} go from order to full result in 20 seconds (zero filler)",
-            "falsifiable_hypothesis": "Achieves highest Outbound CTR (>=1.8%) among busy urban 25-44 cohort.",
+            "falsifiable_hypothesis": "Gets the highest Outbound CTR among busy urban viewers aged 25-44. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_04",
@@ -631,7 +650,7 @@ def build_pda_diversity_plan(
             "format_tier": "A",
             "visual_signature_for_unique_entity_id": "iOS/Telegram native dark-mode chat thread unfolding with notification sound",
             "core_hook": f"'Wait, how did you fix that so fast?' — The {clean_prod} thread everyone is screenshotting",
-            "falsifiable_hypothesis": "Generates +25% lower CPM and higher thumbstop on Instagram Reels placement vs talking-head.",
+            "falsifiable_hypothesis": "Gets a lower CPM and higher thumbstop on Instagram Reels than a talking head. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_05",
@@ -642,7 +661,7 @@ def build_pda_diversity_plan(
             "format_tier": "A",
             "visual_signature_for_unique_entity_id": "Screen capture of AI comparison prompt + hard cut to physical side-by-side Us vs Them card",
             "core_hook": f"We compared {clean_prod} against the 3 leading alternatives on 5 hard metrics",
-            "falsifiable_hypothesis": "Drives +18% higher landing page CVR among high-AOV comparison shoppers.",
+            "falsifiable_hypothesis": "Drives a higher landing page conversion rate among shoppers who compare. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
         {
             "concept_id": "PDA_06",
@@ -653,7 +672,7 @@ def build_pda_diversity_plan(
             "format_tier": "A",
             "visual_signature_for_unique_entity_id": "Creator in front of real customer price comment + highlighted installment breakdown sheet",
             "core_hook": f"Replying to @client: 'Is {clean_prod} worth the price?' Here is the exact installment breakdown ({mat['price_anchor']})",
-            "falsifiable_hypothesis": "Reduces BOF Retargeting CPA by >=22% among 14-day website/IG engagers.",
+            "falsifiable_hypothesis": "Lowers retargeting CPA among 14-day website and Instagram engagers. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         },
     ]
 
@@ -684,6 +703,27 @@ PLATFORM_LIMITS: dict[str, dict[str, int]] = {
 }
 
 
+def _fit(text: str, limit: int) -> str:
+    """Matnni so'z o'rtasidan kesmasdan `limit` belgiga sig'diradi."""
+    if len(text) <= limit:
+        return text
+    head = text[:limit + 1].rsplit(" ", 1)[0] if " " in text[:limit + 1] else text[:limit]
+    return head[:limit].rstrip(" ,.:;-'\"(")
+
+
+def _fit_sentences(text: str, limit: int) -> str:
+    """Sig'magan gapni butunlay tashlaydi: isbot yoki narx o'rni yarmidan kesilib qolmaydi."""
+    if len(text) <= limit:
+        return text
+    out = ""
+    for part in re.split(r"(?<=[.?!])\s+(?![^\[]*\])", text):
+        joined = f"{out} {part}".strip()
+        if len(joined) > limit:
+            break
+        out = joined
+    return out or _fit(text, limit)
+
+
 def generate_ad_copy_pack(
     platform: str = "meta",
     product: str = "",
@@ -700,76 +740,52 @@ def generate_ad_copy_pack(
         plat = "meta"
     limits = PLATFORM_LIMITS[plat]
     mat = build_matrix(niche="ecom", product=product or "Offer", price=price, market=market, currency=currency)
-    clean_prod = product.strip() or "Mahsulot"
-    clean_prob = problem.strip() or "ortiqcha vaqt va byudjet sarfi"
-    clean_proof = proof.strip() or "tasdiqlangan mijozlar natijasi"
-
     is_ru = language.startswith("ru")
     is_en = language.startswith("en")
+    # Isbot, muddat, kafolat va bo'lib to'lash o'ylab topilmaydi: berilmagani `[...]` bo'lib qoladi.
+    dflt_prod, dflt_prob, no_proof = (
+        ("Продукт", "[ПРОБЛЕМА: словами клиента]", "[ВСТАВЬТЕ ПРОВЕРЕННЫЙ ФАКТ: цифра и срок]") if is_ru else
+        ("Your product", "[PROBLEM: in the customer's words]", "[ADD VERIFIED PROOF: number and period]") if is_en else
+        ("Mahsulot", "[MUAMMO: mijoz so'zi bilan]", "[HAQIQIY ISBOT: raqam va davr]"))
+    clean_prod = product.strip() or dflt_prod
+    clean_prob = problem.strip() or dflt_prob
+    clean_proof = proof.strip().rstrip(".") or no_proof
+    price_txt = _price_phrase(mat, price, is_ru, is_en)
+    h_max, d_max = limits.get("headline", 40), limits.get("description", 30)
 
     if is_ru:
-        variations = [
-            {
-                "angle": "Pain Point / Costly Mistake",
-                "headline": f"{clean_prod[:22]}: результат за 14 дней"[: limits.get("headline", 40)],
-                "primary_text": f"Устали терять время из-за проблемы «{clean_prob}»? {clean_prod} решает задачу по договору. {clean_proof}. {mat['price_anchor']}.",
-                "description": "Гарантия по договору"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Quantified Social Proof",
-                "headline": f"{clean_prod[:20]} ({clean_proof[:14]})"[: limits.get("headline", 40)],
-                "primary_text": f"{clean_proof} уже выбрали {clean_prod} вместо долгих экспериментов. Прозрачный расчет за 2 минуты.",
-                "description": "Рассрочка 0% без переплат"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Mechanism & Direct Offer",
-                "headline": f"Расчет {clean_prod[:20]} за 2 мин"[: limits.get("headline", 40)],
-                "primary_text": f"Получите готовое решение {clean_prod} с фиксированной сметой и гарантией. {mat['price_anchor']}.",
-                "description": "Оставьте заявку сейчас"[: limits.get("description", 30)],
-            },
+        raw = [
+            ("Pain Point / Costly Mistake", f"{clean_prod}: понятные условия",
+             f"Устали от проблемы «{clean_prob}»? Есть решение: {clean_prod}. {clean_proof}. {price_txt}.", "Условия сразу"),
+            ("Quantified Social Proof", f"{clean_prod}: цифры и отзывы",
+             f"{clean_proof}. {clean_prod}: покажем примеры и условия до оплаты.", "Смотрите примеры"),
+            ("Mechanism & Direct Offer", f"{clean_prod}: узнайте цену",
+             f"{clean_prod}. {price_txt}. Напишите нам, расскажем об условиях.", "Напишите нам"),
         ]
     elif is_en:
-        variations = [
-            {
-                "angle": "Pain Point / Costly Mistake",
-                "headline": f"Fix {clean_prob[:20]} in 14 Days"[: limits.get("headline", 40)],
-                "primary_text": f"Spending hours on {clean_prob}? {clean_prod} automates the workflow with verified accuracy ({clean_proof}). {mat['price_anchor']}.",
-                "description": f"Verified {clean_proof[:18]}"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Quantified Social Proof",
-                "headline": f"{clean_prod[:22]} ({clean_proof[:12]})"[: limits.get("headline", 40)],
-                "primary_text": f"See why {clean_proof} switched to {clean_prod} to eliminate {clean_prob}. Clear pricing, fast onboarding.",
-                "description": "Risk-free guarantee"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Mechanism & Direct Offer",
-                "headline": f"Get {clean_prod[:22]} Today"[: limits.get("headline", 40)],
-                "primary_text": f"Built for teams that want measurable ROI on {clean_prod}. {mat['price_anchor']}.",
-                "description": "Start in 2 minutes"[: limits.get("description", 30)],
-            },
+        raw = [
+            ("Pain Point / Costly Mistake", f"{clean_prod}: clear terms",
+             f"Tired of {clean_prob}? See how {clean_prod} handles it. {clean_proof}. {price_txt}.", "Terms shown upfront"),
+            ("Quantified Social Proof", f"{clean_prod}: real results",
+             f"{clean_proof}. See how {clean_prod} works and what it costs before you decide.", "See real examples"),
+            ("Mechanism & Direct Offer", f"{clean_prod}: get a quote",
+             f"{clean_prod}. {price_txt}. Message us for the details.", "Send a message"),
         ]
     else:
-        variations = [
-            {
-                "angle": "Og'riq va Xato (Pain Point)",
-                "headline": f"{clean_prod[:22]}: aniq yechim"[: limits.get("headline", 40)],
-                "primary_text": f"'{clean_prob}' muammosi vaqtingizni olyaptimi? {clean_prod} orqali aniq yechimga chiqing ({clean_proof}). {mat['price_anchor']}.",
-                "description": "Shartlar oldindan aytiladi"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Aniq Isbot va Keys (Social Proof)",
-                "headline": f"{clean_prod[:20]} ({clean_proof[:14]})"[: limits.get("headline", 40)],
-                "primary_text": f"{clean_proof} tajribasida sinovdan o'tgan {clean_prod}. Narx va shartlar oldindan aniq aytiladi (tasdiqlangan shartlarni kiriting).",
-                "description": "Bepul hisob-kitob oling"[: limits.get("description", 30)],
-            },
-            {
-                "angle": "Noyob Mexanizm va Nasiya (Offer Anchor)",
-                "headline": f"{clean_prod[:22]}: qulay to'lov"[: limits.get("headline", 40)],
-                "primary_text": f"{clean_prod} bilan '{clean_prob}' muammosini ortiqcha xarajatsiz hal qiling. {mat['price_anchor']}.",
-                "description": "Hoziroq '+' qoldiring"[: limits.get("description", 30)],
-            },
+        raw = [
+            ("Og'riq va Xato (Pain Point)", f"{clean_prod}: aniq yechim",
+             f"«{clean_prob}» muammosi vaqtingizni olyaptimi? {clean_prod} buni qanday hal qilishini ko'ring. {clean_proof}. {price_txt}.", "Shartlar oldindan aytiladi"),
+            ("Aniq Isbot va Keys (Social Proof)", f"{clean_prod}: natija va sharhlar",
+             f"{clean_proof}. {clean_prod} qanday ishlashini to'lovdan oldin ko'rsatamiz.", "Misollarni ko'ring"),
+            ("Taklif va Narx (Offer Anchor)", f"{clean_prod}: narxini biling",
+             f"{clean_prod}. {price_txt}. Batafsil shartlarini yozib yuboramiz.", "Hoziroq '+' qoldiring"),
         ]
+
+    def head(h: str) -> str:  # sig'masa mahsulot nomi yarmidan kesilmaydi, faqat taklif qismi qoladi
+        short = h.rpartition(": ")[2]
+        return h if len(h) <= h_max else _fit(short[:1].upper() + short[1:], h_max)
+
+    variations = [{"angle": a, "headline": head(h), "primary_text": t, "description": _fit(d, d_max)} for a, h, t, d in raw]
 
     validated_variations: list[dict[str, Any]] = []
     for idx, var in enumerate(variations, 1):
@@ -780,7 +796,7 @@ def generate_ad_copy_pack(
         p_clean = lint_p["cleaned_text"]
         d_clean = lint_d["cleaned_text"]
         if plat == "telegram":
-            p_clean = p_clean[:160]
+            p_clean = _fit_sentences(p_clean, 160)
         validated_variations.append({
             "variation_id": f"V{idx:02d}",
             "angle": var["angle"],
@@ -795,7 +811,7 @@ def generate_ad_copy_pack(
             "description_limit": limits.get("description", 30),
             "within_platform_limits": len(h_clean) <= limits.get("headline", 200) and len(d_clean) <= limits.get("description", 300),
             "ai_tells_detected": lint_h["issues_count"] + lint_p["issues_count"] + lint_d["issues_count"],
-            "falsifiable_hypothesis": f"Variation V{idx:02d} ({var['angle']}) will beat control copy on Outbound CTR by +12% within 1,500 impressions.",
+            "falsifiable_hypothesis": f"Variation V{idx:02d} ({var['angle']}) will beat the control copy on Outbound CTR. Expected lift and sample size are not known in advance: set them with `experiments design`.",
         })
 
     return {
@@ -809,6 +825,7 @@ def generate_ad_copy_pack(
         "market": mat["market"],
         "currency": mat["currency"],
         "price_anchor": mat["price_anchor"],
+        "not_provided": [k for k, v in (("product", product), ("problem", problem), ("proof", proof), ("price", price)) if not v],
         "variations": validated_variations,
     }
 
@@ -908,10 +925,14 @@ def diagnose_creative_iteration(
 def analyze_fatigue(
     hook_rate: float,
     hold_rate: float,
-    ctr_drop_pct: float,
-    frequency: float,
-    ftir: float,
+    ctr_drop_pct: float | None = None,
+    frequency: float | None = None,
+    ftir: float | None = None,
 ) -> dict:
+    """Berilmagan ko'rsatkich tekshirilmaydi va `not_checked` da aytiladi (sog'lom deb hisoblanmaydi)."""
+    fatigue = {"ctr_drop_pct": ctr_drop_pct, "frequency": frequency, "ftir": ftir}
+    not_checked = [k for k, v in fatigue.items() if v is None]
+    seen = ", ".join(t.format(v) for t, v in (("CTR drop={:.1f}%", ctr_drop_pct), ("Frequency={:.2f}", frequency), ("FTIR={:.1f}%", ftir)) if v is not None)
     actions: list[str] = []
     status = "HEALTHY_CREATIVE"
 
@@ -928,14 +949,16 @@ def analyze_fatigue(
             f"Hold Rate low ({hold_rate:.1f}% < 12%): Cut intro filler between seconds 4-10, pace visual cuts every 1.0-2.0s, "
             "and ensure the video delivers on the hook's promise so Meta's UTIS (User True Interest Survey) score stays high."
         )
-    if ctr_drop_pct >= 25.0 or frequency >= 2.8 or ftir < 55.0:
+    if (ctr_drop_pct is not None and ctr_drop_pct >= 25.0) or (frequency is not None and frequency >= 2.8) or (ftir is not None and ftir < 55.0):
         status = "CREATIVE_FATIGUED"
         actions.append(
-            f"Creative fatigued (CTR drop={ctr_drop_pct:.1f}%, Frequency={frequency:.2f}, FTIR={ftir:.1f}%): "
+            f"Creative fatigued ({seen}): "
             "Rotate to a fresh Persona-Desire-Awareness (PDA) angle and a new visual format (e.g. Founder -> iMessage Reveal or Partnership Ad) to earn a new Andromeda Entity ID."
         )
     if not actions:
-        actions.append("Creative metrics healthy (Hook >=25%, Hold >=12%, FTIR >=55%) — scale horizontally via 'More/Better/New' PDA variations.")
+        actions.append("No problem in the metrics you gave (Hook >=25%, Hold >=12%)"
+                       + (f"; not checked: {', '.join(not_checked)}. Add them before scaling." if not_checked
+                          else " and no fatigue: scale horizontally via 'More/Better/New' PDA variations."))
 
     return {
         "status": status,
@@ -946,6 +969,7 @@ def analyze_fatigue(
             "frequency": frequency,
             "ftir_pct": ftir,
         },
+        "not_checked": not_checked,
         "andromeda_utis_note": (
             "Meta's 2026 UTIS (User True Interest Survey) model penalizes clickbait hooks that get high 3s views but low genuine satisfaction; "
             "always match the 0-3s hook directly to the 3-15s mechanism demo."
@@ -1655,7 +1679,7 @@ def generate_video_blueprint(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="creative-matrix.py", description="Tyrion v10.0 Global Creative Matrix, Video Script & Ad Copy Engine")
+    parser = argparse.ArgumentParser(prog="creative-matrix.py", description="Tyrion v10.1 Global Creative Matrix, Video Script & Ad Copy Engine")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_mat = sub.add_parser("matrix", help="3x3 Angle x Format creative testing matrix with market BNPL anchor & falsifiable hypotheses")
@@ -1674,8 +1698,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p_it = sub.add_parser("iterate", help="Real ko'rsatkichlardan voronka bo'yicha diagnostik gipotezalar: nimani o'zgartirish, nimani saqlash")
     for _m in ("hook-rate", "hold-rate", "outbound-ctr", "lp-cvr", "qualified-lead-rate"):
-        p_it.add_argument(f"--{_m}", type=tcore.finite_float, default=None, help="Foiz (%)")
-        p_it.add_argument(f"--baseline-{_m}", type=tcore.finite_float, default=None, help="Akkaunt o'rtachasi (%)")
+        p_it.add_argument(f"--{_m}", type=tcore.finite_float, default=None, help="Foiz (%%)")
+        p_it.add_argument(f"--baseline-{_m}", type=tcore.finite_float, default=None, help="Akkaunt o'rtachasi (%%)")
     p_it.add_argument("--cpa", type=tcore.finite_float, default=None)
     p_it.add_argument("--breakeven-cpa", type=tcore.finite_float, default=None)
     p_it.add_argument("--impressions", type=int, default=None)
@@ -1688,7 +1712,7 @@ def main(argv: list[str] | None = None) -> int:
     p_fat.add_argument("--hold-rate", type=tcore.finite_float, default=None)
     p_fat.add_argument("--ctr-drop-pct", type=tcore.finite_float, default=None)
     p_fat.add_argument("--frequency", type=tcore.finite_float, default=None)
-    p_fat.add_argument("--ftir", type=tcore.finite_float, default=70.0)
+    p_fat.add_argument("--ftir", type=tcore.finite_float, default=None)
     p_fat.add_argument("--metrics", default=None, help="metrics.v1 fayl: hook/hold/frequency/CTR trendi shu yerdan (qo'lda argument ustun)")
     p_fat.add_argument("--entity-id", default=None)
     p_fat.add_argument("--json", action="store_true")
@@ -1755,7 +1779,7 @@ def main(argv: list[str] | None = None) -> int:
         if hook is None or hold is None:
             print("Xato: --hook-rate va --hold-rate kerak (yoki video_3s/thruplay bor --metrics)", file=sys.stderr)
             return tcore.EXIT_VALIDATION
-        res = analyze_fatigue(hook, hold, pick(args.ctr_drop_pct, "ctr_drop_pct", 0.0), pick(args.frequency, "frequency", 1.5), args.ftir)
+        res = analyze_fatigue(hook, hold, pick(args.ctr_drop_pct, "ctr_drop_pct", None), pick(args.frequency, "frequency", None), args.ftir)
         if sig:
             res["metrics_source"] = {"file": args.metrics, "evidence_label": "MEASURED_ACCOUNT_DATA", **sig}
     elif args.command == "iterate":
@@ -1813,7 +1837,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print("=" * 72)
-    print(f"  🎨 TYRION v10.0 CREATIVE & VIDEO STUDIO — {args.command.upper()}")
+    print(f"  🎨 TYRION v10.1 CREATIVE & VIDEO STUDIO — {args.command.upper()}")
     print("=" * 72)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     print("=" * 72)

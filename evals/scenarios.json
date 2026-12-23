@@ -1,5 +1,5 @@
 {
-  "schema": "tyrion-evals/v10.0",
+  "schema": "tyrion-evals/v10.1",
   "scenarios": [
     {
       "id": "E01_skill_route_motion",
@@ -52,6 +52,9 @@
       "type": "capi_emq",
       "phone": "+998901234567",
       "email": "lead@brand.uz",
+      "country": "uz",
+      "fbp": "fb.1.1700000000.1",
+      "fbc": "fb.1.1700000000.test",
       "min_emq": 8.0
     },
     {
