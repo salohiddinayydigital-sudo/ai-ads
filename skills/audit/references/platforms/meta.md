@@ -54,7 +54,7 @@ missing inputs, and recovery hints through the common JSON contracts.
 - **Struktura katalogi:**
   * **1-5-5 Strukturasi:** 1 kampaniya, 5 ad set (har biri alohida angle/avatar), har birida 5 ta xilma-xil kreativ. $1k-$20k/kun uchun oltin standart (`meta-kampaniya-tuzilmalari.md`).
   * **Testing vs Scaling Split:** Sinovlanmagan kreativ hech qachon scaling kampaniyasiga kiritilmaydi. Yangi g'oyalar ABO sandbox'da sinovdan o'tadi, g'oliblar CBO yoki Advantage+ ga o'tkaziladi.
-  * **Advantage+ Shopping / Leads (ASC/ALL):** Meta avtomatik optimallashtiradi; mavjud mijozlar chegarasi (Existing Customer Cap) 25-30% qilib belgilanadi (aks holda byudjetning 40-50% retargetingga ketib qoladi).
+  * **Advantage+ Shopping / Leads (ASC/ALL):** Meta avtomatik optimallashtiradi; mavjud mijozlar ulushi alohida tekshiriladi. Eski Existing Customer Budget Cap yangi kampaniyalarda yo'q ([Meta hujjati](https://developers.facebook.com/documentation/ads-commerce/marketing-api/advantage-campaigns), 2026-12-23 da tekshirilgan): o'rniga ikki ad set, biri faqat mavjud mijozlarga (sarf chegarasi bilan), ikkinchisi ularni istisno qilgan holda keng auditoriyaga.
   * **Duplication Scaling:** G'olib ad setni 100% nusxalash (duplication) orqali vertikal masshtablash — o'rganish fazasi barqaror qoladi.
 - **Learning Phase qat'iy chegaralari:**
   * Har bir ad set uchun haftasiga $\ge 50$ ta konversiya talab qilinadi.

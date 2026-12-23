@@ -33,7 +33,7 @@ tyrion_run meta-audience saturation --audience-size <hajm> --daily-budget <byudj
 1. **Uydirma Interest Taqiqlanadi:** Hech qachon tasdiqlanmagan AI taxminini yoki statik lug'atni (`RELATED_UNVERIFIED`) Meta Ads Manager'da mavjud (`VERIFIED_AVAILABLE`) deb ko'rsatmang.
 2. **Solventnost Gipotezasi:** `iPhone`, `Frequent International Travelers`, `Page Admin` kabi signallar daromad kafolati emas, balki sinovdan o'tkaziladigan marketing gipotezasidir (`MARKETING_HYPOTHESIS`).
 3. **Geo-Split va Til Izolyatsiyasi:** Toshkent shahri va Viloyatlar bitta CBO kampaniyada aralashtirilmaydi; O'zbek (lotin/kirill) va Rus tilidagi kreativlar alohida ad setlarga bo'linadi.
-4. **Exclusion Matritsasi:** Barcha sovuq (TOF) ad setlardan `Purchase_180d`, `CRM_Active_Clients` va `LeadForm_Submitted_90d` istisno qilinadi; ASC da `Existing Customer Cap = 25%`.
+4. **Exclusion Matritsasi:** Barcha sovuq (TOF) ad setlardan `Purchase_180d`, `CRM_Active_Clients` va `LeadForm_Submitted_90d` istisno qilinadi; Advantage+ savdo kampaniyasida mavjud mijozlar alohida, sarfi cheklangan ad setga ajratiladi (eski Existing Customer Cap olib tashlangan).
 
 ## 3. Natija Format
 

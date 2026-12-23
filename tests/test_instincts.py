@@ -24,7 +24,7 @@ class InstinctsTests(unittest.TestCase):
     def test_list_by_domain(self) -> None:
         proc = self._run("list", "--domain", "meta")
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("meta-asc-existing-cap-25", proc.stdout)
+        self.assertIn("meta-asc-existing-split", proc.stdout)
 
     def test_add_dry_run_changes_nothing(self) -> None:
         manifest = VAULT / "manifests" / "instincts.json"
@@ -61,7 +61,7 @@ class InstinctsPluginModeTests(unittest.TestCase):
             listed = _run_tool_inproc("instincts.py", "list", "--json")
             ids = [i["id"] for i in json.loads(listed.stdout)]
             self.assertIn("proj-lesson-x", ids)
-            self.assertIn("meta-asc-existing-cap-25", ids)  # shipped lessons still visible
+            self.assertIn("meta-asc-existing-split", ids)  # shipped lessons still visible
             prom = _run_tool_inproc("instincts.py", "promote", "proj-lesson-x")
             self.assertEqual(prom.returncode, 0, prom.stdout + prom.stderr)
             own = json.loads((Path(ws) / ".tyrion" / "instincts.json").read_text(encoding="utf-8"))

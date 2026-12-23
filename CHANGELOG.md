@@ -18,6 +18,7 @@ Maqsad: ishlatganda qoqiladigan joylar qolmasin. Har bir asbob oddiy foydalanuvc
 - **Bilim qidiruvi.** "lid" so'zi "va**lid**ate" ichidan topilardi, natijaga sinov savollari chiqardi. Endi so'z boshidan qidiradi, ruscha va inglizcha so'zni o'zbekcha tengdoshi bilan ham topadi: 30 ta sinov savolidan 29 tasida kerakli qayd birinchi uchtada (avval 26).
 - **Google hisobotidagi maslahat.** Qidiruv va PMax kampaniyasiga "Hook'ni yangilang" deyilardi, brend kampaniyasini ko'paytirish tavsiya qilinardi. Endi so'rovlar, kanal va tovarlarni tekshirish aytiladi, brend alohida tushuntiriladi.
 - **Hujjatdagi buyruqlar.** 27 faylda `meta-audience architect --budget` kabi yo'q bayroq yozilgan edi. `tests/test_documented_commands.py` endi hujjatdagi har bir buyruqni haqiqiy asbob bilan solishtiradi.
+- **Eskirgan Meta maslahati.** Tyrion Advantage+ savdo kampaniyasida "Existing Customer Budget Cap 25–30%" qo'yishni aytardi, Meta esa bu sozlamani olib tashlagan. Endi mavjud mijozlarni alohida, sarfi cheklangan ad setga ajratish tavsiya qilinadi (rasmiy hujjat havolasi bilan).
 - **`launch-pack` va `intel`** Python yozuvi o'rniga o'qiladigan ro'yxat chiqaradi. MCP asbobi yetishmagan maydonni nomi bilan aytadi.
 
 ## [10.1.0] — 2026-12-23 — "Halol raqam"
