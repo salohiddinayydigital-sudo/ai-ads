@@ -72,6 +72,18 @@ class RouterReplyTests(unittest.TestCase):
             self.assertEqual(ss.route_task(query, load=False, context_mode="manifest")["primary_agent"], "daily-optimizer", query)
         self.assertEqual(ss.route_task("kecha 40 dollarga kitob oldim", load=False, context_mode="manifest")["status"], "out_of_scope")
 
+    def test_everyday_short_complaints_reach_a_specialist(self) -> None:
+        """Bir-uch so'zli shikoyat "mavzudan tashqari" deb qaytmasin; oddiy turmush gapi esa ichkariga kirmasin."""
+        for query, agent in (("мало заявок с сайта", "funnel-cro-doctor"), ("saytdan ariza kam", "funnel-cro-doctor"), ("website gets traffic but no orders", "funnel-cro-doctor"),
+                             ("нет продаж", "funnel-cro-doctor"), ("сайт посещают но не покупают", "funnel-cro-doctor"), ("lid yo'q", "daily-optimizer"),
+                             ("заявки перестали идти", "daily-optimizer"), ("orders dropped this week", "daily-optimizer"), ("chastota baland", "daily-optimizer"),
+                             ("reklama aylanmayapti", "daily-optimizer"), ("pul ketyapti natija yo'q", "daily-optimizer"), ("direktga hech kim yozmayapti", "daily-optimizer"),
+                             ("мало просмотров рилс", "content-planner"), ("kursga o'quvchi yig'ish", "strategist"), ("нужны пациенты в стоматологию", "strategist"),
+                             ("сколько тратить на рекламу", "budget-analyst")):
+            self.assertEqual(ss.route_task(query, load=False, context_mode="manifest")["primary_agent"], agent, query)
+        for query in ("choy yo'q", "нет времени", "мало сна", "uyda odam yo'q", "suv kelmayapti", "температура высокая", "the bus is not coming"):
+            self.assertNotEqual(ss.route_task(query, load=False, context_mode="manifest")["status"], "ready", query)
+
     def test_specialist_gets_its_own_tool(self) -> None:
         for agent, names in ss.AGENT_TOOLS.items():
             self.assertTrue((ss.VAULT / "agents" / f"{agent}.md").is_file(), agent)

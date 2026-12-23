@@ -26,7 +26,7 @@ class NoPythonTests(unittest.TestCase):
                               capture_output=True, text=True, encoding="utf-8", timeout=60)
 
     def test_brief_prints_install_instruction(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             res = self._run("brief", tmp)
             self.assertEqual(res.returncode, 0, res.stderr)
             out = res.stdout
@@ -37,7 +37,7 @@ class NoPythonTests(unittest.TestCase):
             self.assertIn("not found", out)       # inglizcha
 
     def test_other_hooks_stay_non_blocking(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             res = self._run("guard", tmp)
             self.assertEqual(res.returncode, 0)
 

@@ -72,7 +72,7 @@ V: dict[str, str] = {
     "caller": r"menejer|менеджер|manager|sotuvchi|продав|sales ?(rep|person|team|man)|operator|оператор|otdel prodaj|отдел\w* продаж",
     "call": r"qongir|telefonda|zvonok|звон[ок]|\bcall|созвон|обзвон|телефону",
     "objection": r"etiroz|возражен|objection|qimmat de|oylab kor|подумаю|\bдорого\b|expensive",
-    "dm": r"direct|директ\w*|\bdm\b|\bdms\b|whats ?app|ватсап|вотсап|telegram(da)? (bot|yoz)|\bbot(i|da|ga)?\b|\bбот|chatbot|чат-?бот|avtojavob|автоответ|auto ?repl",
+    "dm": r"dire[ck]t|директ\w*|\bdm\b|\bdms\b|whats ?app|ватсап|вотсап|telegram(da)? (bot|yoz)|\bbot(i|da|ga)?\b|\bбот|chatbot|чат-?бот|avtojavob|автоответ|auto ?repl",
     "form": r"lead ?form|lid ?form|лид[ -]?форм|instant form|\bforma(?!t)|анкет|quiz|kviz|квиз",
     "policy": r"qonun|закон|legal|\blaw|compliance|qoidalar|правил\w|polic|политик\w рекл|mumkinmi|можно ли|разреш\w* ли|запрещ|taqiq|allowed|can i (advertis|run|promot)|bolad?imi\b|litsenziya|лиценз|\bgdpr\b|maxsus toifa|special ad categor",
     "sensitive": r"tibb|dori|лекарств|medic|\bbad\b|\bбад|klinik|клиник|kredit|кредит|loan|qarz|займ|crypto|kripto|крипт|alkogol|алкогол|tamaki|vape|вейп|gambl|kazino|казино|bukmeker|ozdir|похуде|weight loss|slimming|supplement|siyosiy|политическ|onlyfans|adult",
@@ -82,6 +82,10 @@ V: dict[str, str] = {
     "write": r"\byoz|\bnapishi|напиши|\bwrite|придумай|generatsiya|сгенер|generate|yarat|создай|ga? kerak|\bkerak\b|\bнуж[енн]|variant|вариант|\bidea|goya|иде[яи]|taklif qil",
     "calc": r"hisobla|посчита|рассчит|расч[её]т|calculat|compute|qancha|сколько|how much|nech(a|ta|pul)|nisbat|foyda|прибыл|profit|окуп|rentabel",
     "many": r"\bplan|\bреж[аи]|\breja|план|strategi|стратег|strategy",
+    # qisqa shikoyatlar: kim/nima + "yo'q, kam, tushib ketdi, to'xtadi"
+    "want": r"\blid|\blead|лид\w*|заявк|заявок|ariza|buyurtma|заказ|\borders?\b|murojaat|savdo|sotuv|продаж|\bsales\b|zapis|записей",
+    "people": r"mijoz|klient|клиент|xaridor|покупател|customer|client|bemor|пациент|patient|oquvchi|talaba|ученик|учащи|студент|student|mehmon|гостей|guests?\b|abituriyent|\bodam(lar)? kel",
+    "few": r"\byoq\b|\bkam\b|kamay|\bozay|\btushib|\btushdi|\btushmay|kelmay|kelmadi|\btoxta|мало|\bнет\b|\bнету\b|ноль|перестал|упал|меньше|снизил|пропал|\bno\b|\bfew\b|\bzero\b|dropped|stopped|declin|went down|not coming|slow",
     "bad": r"ishlamay|yomon|past\b|tushib|tushdi|не работа|плох|not work|underperform|nega|нима учун|nima uchun|почему|\bwhy\b|sababi|xato|muammo|проблем|problem|ошибк",
 }
 
@@ -93,6 +97,10 @@ class Rule(NamedTuple):
     skill: str
     all_of: tuple[str, ...]
     none_of: tuple[str, ...] = ()
+    max_words: int = 0  # 0: cheklovsiz; qisqa shikoyat qoidasi uzun, tafsilotli savolni tortib ketmasin
+
+
+SHORT = 7
 
 
 def _p(token: str) -> str:
@@ -194,9 +202,9 @@ RULES: tuple[Rule, ...] = (
     R(62, "audience", "audience-architect", "audience", ("@audience",), (r"@competitor|@report|strategi|стратег|strategy|qanday reklama|@negative|@budget.*qancha", "telegram kanal")),
     R(62, "customer_exclusion", "audience-architect", "audience", (r"exclude .{0,20}(customer|buyer|client)|исключ\w* .{0,20}(клиент|покупател)|(mijoz|xaridor)\w* (chiqarib tashla|istisno)",)),
     # byudjet va matematika
-    R(61, "unit_math", "budget-analyst", "budget", (r"\bmer\b|\bncac\b|\bcac\b|\bltv\b|\broi\b|\broas\b.*(margin|marja|profit|break|безуб|hisob|рассч|yaxshi|good|foyda)|(break[- ]?even|безубыт|zararsiz)|payback|окупа|unit ?[- ]?(ekonom|econom|iqtisod)|юнит|marja|маржа|margin|tannarx|себестоим",), ("@report", "@tracking")),
+    R(61, "unit_math", "budget-analyst", "budget", (r"\bmer\b|\bncac\b|\bcac\b|\bltv\b|\broi\b|\broas\b.*(margin|marja|profit|break|безуб|hisob|рассч|yaxshi|good|foyda)|(break[- ]?even|безубыт|zararsiz)|payback|(?<!п)окупа|unit ?[- ]?(ekonom|econom|iqtisod)|юнит|marja|маржа|margin|tannarx|себестоим",), ("@report", "@tracking")),
     R(61, "client_cost", "budget-analyst", "budget", ("@client|@lead|xaridor|заявк|покупател", r"(necha|qancha|сколько|how much)\W+(\w+\W+){0,2}(pul|som|tush|dollar|стои|cost|обход)"), ("@blogger", "@text", "@objection")),
-    R(60, "ad_money", "budget-analyst", "budget", ("@ad|маркетинг|marketing", r"(qancha|necha|сколько|how much) (pul|пул|mablag|денег|стоит|money|kerak|sarfla|надо|нужно|потрат)|қанча"), ("@blogger", "telegram kanal|kanalga", "@report", "@check")),
+    R(60, "ad_money", "budget-analyst", "budget", ("@ad|маркетинг|marketing", r"(qancha|necha|сколько|how much) (pul|пул|mablag|денег|стоит|money|kerak|sarfla|надо|нужно|потрат|тратить|вложить|to spend)|қанча"), ("@blogger", "telegram kanal|kanalga", "@report", "@check")),
     R(60, "price_of_lead", "budget-analyst", "budget", ("@lead|@client|cpa|cpl|sotuv|заказ|buyurtma", r"(qancha|necha|сколько|how much).{0,30}(tola|olaman|keladi|plat|плат|стоит|pay|cost|получ|get|lid)|qancha .{0,14}(cpa|cpl)|foyda(da)? qol"), ("@blogger",)),
     R(62, "profit_or_loss", "budget-analyst", "budget", (r"foyda\w* (bormi|kor|qil).{0,20}(zarar|yoq)?|zarar(ga|da|mi)|в (минус|убыток)|(в|на) (плюс|ноль) (выш|уход)|qayt(di|ib kel)\w*(mi)?\b.{0,8}|losing money|making (a )?(profit|money)|tikdim|вложил", r"@ad|@budget|pul|деньг|money|som|\\d"), ("@tracking", "@client.*yoz", "@negative", "@keyword", "@audience")),
     R(59, "budget_plan", "budget-analyst", "budget", ("@budget", r"@calc|taqsim|bol(ish|ib|sam)|распредел|allocat|split|qanday bol|какой|oylik|месяц|oshirs|увелич|increase|scale|masshtab|масштаб|barobar|yetadimi|хватит|enough|test|need"), ("@client.*(kondir|xabar)|mijozim", r"strategi|стратег|strategy|reklama reja|marketing plan", "nima qilamiz|что делаем|yandex|яндекс", "@creative.*(tuz|yoz)")),
@@ -215,6 +223,16 @@ RULES: tuple[Rule, ...] = (
     R(50, "strategy", "strategist", "strategy", (r"strategi|стратег|strategy|marketing (reja|plan)|маркетинг\w* план|go[- ]to[- ]market|position|pozitsiya|позицион|\bicp\b|media ?plan|медиаплан",), ("@content|@post", r"\bseo\b", "@video", "@competitor.*@ad")),
     R(49, "offer", "strategist", "strategy", (r"\boffer|\bофф?ер|aksiya|акци[юия]|lead magnet|лид-?магнит|chegirma|скидк|promo ?(kod|code)|bonus|utp\b|\bутп\b|\busp\b",), ("@competitor", "@creative|@text", "@video", "@dm", "@email")),
     R(48, "season_campaign", "strategist", "strategy", (r"ramazon|рамадан|ramadan|navro.?z|навруз|yangi yil|новый год|new year|black friday|ч[её]рная пятниц|qora juma|8[- ]?mart|8 марта|14[- ]?fevral|valentin|maktab mavsum|back to school|hayit|mavsum|сезон|season",), ("@text|@creative|@video|@post",)),
+    # qisqa kundalik shikoyatlar (bir-uch so'z): yuqoridagi aniq qoidalar mos kelmasa
+    R(53, "site_no_orders", "funnel-cro-doctor", "funnel", (r"@landing|traffic|трафик|trafik", r"@want|@people|не прода|не покупа|sotma|not (sell|convert|buy)", r"@few|не прода|не покупа|не приводит|sotma|olib kelma|not (sell|convert|buy)|but no"), ("@tracking", r"\bseo\b|\bсео\b", "@budget.*@calc", "@keyword"), max_words=SHORT),
+    R(53, "ads_no_delivery", "daily-optimizer", "pulse", (r"@ad", r"aylanm|korsatilma|chiqmay|yurmay|не показыва|не крут|не откруч|нет показов|not (showing|running|deliver|spending)|no impressions"), ("@tracking",), max_words=SHORT),
+    R(53, "frequency_high", "daily-optimizer", "pulse", (r"chastota|частот|frequency", r"baland|yuqori|osh(di|ib|gan|yap)|kotaril|высок|вырос|больш|уже \d|high|\d"), ("@report", r"nima (degani|bu)|что такое|what is"), max_words=SHORT),
+    R(53, "nobody_writes", "daily-optimizer", "pulse", ("@dm", r"hech kim|никто не|nobody|no one", r"yoz|пиш|writ|messag|dm"), (r"javob|отвеча|repl",), max_words=SHORT),
+    R(53, "views_low", "content-planner", "content", (r"korish|просмотр|\bviews?\b|qamrov|охват|\breach\b|obunachi|подписчик|followers?", "@few"), ("@ad", "@budget", "@report"), max_words=SHORT),
+    R(52, "money_no_result", "daily-optimizer", "pulse", (r"\bpul\b|деньг|money|\d+\s?(\$|dol|som|ming|mln|million|сум|тыс|долл?ар|usd|руб|₽)|\$\s?\d+", r"ket(di|yap|ib|moqda)|yedi|yeb|sarfla|потрат|слил|уходят|ушл|spent|burn|wast|gone", r"natija|foyda|nafi|result|результат|ничего|nothing|толку|\bnol\b|yoq|\bнет\b"), ("@tracking", "@competitor"), max_words=SHORT),
+    R(46, "orders_no_sales", "funnel-cro-doctor", "funnel", (r"sotuv|savdo|продаж|\bsales\b", "@few"), ("@report", "@competitor", "@text|@creative|@video|@post", "@script"), max_words=SHORT),
+    R(46, "leads_dropped", "daily-optimizer", "pulse", ("@want", "@few"), ("@report", "@competitor", "@text|@creative|@video|@post", "@script", "@tracking|@crm", "@audience"), max_words=SHORT),
+    R(46, "few_customers", "strategist", "strategy", ("@people", r"@few|kerak|yigish|yigib|topish|topib|jalb|набрать|набор|привлеч|нужн|\bneed\b|\bfind\b|attract|\bmore\b"), ("@report", "@competitor", "@text|@creative|@video|@post", "@script", "@tracking|@crm", "@audience", "@dm", r"javob|отвеча|repl"), max_words=SHORT),
     R(47, "business_goal", "strategist", "strategy", (r"(uchun|для|for) .{0,28}(@lead|reklama|реклам|marketing|маркетинг|\bads?\b|target|таргет)|(@lead|mijoz|клиент\w*|xaridor|sotuv).{0,8} (kerak|нужны|topib|привлеч|kopaytir)|qanday reklama|nima qilamiz|что делаем|нужн\w* (заявк|лид|клиент|продаж)|need (more )?(leads|customers|sales|clients)|get more (leads|customers|sales|clients)|filial ochya|открываем", ), ("@creative|@text|@video|@post|@content", "@tracking", "@audience", "@competitor", "@check", "@landing", "@bad", "@budget.*@calc", "@script")),
 )
 
@@ -233,7 +251,10 @@ _COMPILED = [
 def match(query: str) -> dict[str, Any] | None:
     """Eng yuqori ustuvorlikdagi mos qoidani qaytaradi: {rule, agent, skill, matched[]} yoki None."""
     text = normalize(query)
+    words = len(str(query or "").split())
     for rule, need, ban in _COMPILED:
+        if rule.max_words and words > rule.max_words:
+            continue
         hits = []
         for rx in need:
             m = rx.search(text)
