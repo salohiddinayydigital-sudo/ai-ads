@@ -148,6 +148,7 @@ UNVERIFIED_CLAIM_PATTERNS = [
     (re.compile(r"\b\d+\s?(kun|day|days|дн|дней)\b", re.I), "TIMEFRAME_PROMISE", "Muddat va'dasi: haqiqiy natija/shartnoma bo'lsa qoldiring."),
     (re.compile(r"\b(\d+\s?tadan\s?\d+|\d+ out of \d+|\d+ из \d+)\b", re.I), "RATIO_STAT", "Nisbiy statistika: manbasiz ishlatmang."),
     (re.compile(r"\b(kafolat|guarantee|гаранти)", re.I), "GUARANTEE_CLAIM", "Kafolat: faqat mijoz tasdiqlagan shartlar bilan."),
+    (re.compile(r"\b(сотн[яию]|тысяч[аиу]?|hundreds of|thousands of|yuzlab|minglab)\b|\b\d[\d\s]*\+?\s?(mijoz|клиент|customers|clients)", re.I), "HEADCOUNT_CLAIM", "Mijozlar soni: faqat CRM yoki shartnomalardagi haqiqiy son."),
     (re.compile(r"\b(#1|eng yaxshi|best|лучший|number one)\b", re.I), "SUPERLATIVE", "Superlativ: dalilsiz ishlatmang."),
 ]
 
@@ -339,6 +340,16 @@ def generate_hooks(niche: str, offer: str, languages: list[str] | None = None) -
     return res
 
 
+def _price_phrase(mat: dict, price: float | None, is_ru: bool, is_en: bool) -> str:
+    """Mijoz o'qiydigan narx: "Narxi 450 000 so'm" / "Цена 450 000 сум" / "Price $60.00"; narx berilmasa to'ldirish joyi."""
+    if not mat["price_known"]:
+        return "[ВСТАВЬТЕ ЦЕНУ]" if is_ru else "[INSERT PRICE]" if is_en else "[NARXNI YOZING]"
+    shown = mat["formatted_price"]
+    if mat["currency"] == "UZS":
+        shown = f"{int(round(price or 0)):,}".replace(",", " ") + (" сум" if is_ru else " UZS" if is_en else " so'm")
+    return f"{'Цена' if is_ru else 'Price' if is_en else 'Narxi'} {shown}"
+
+
 def generate_video_script(
     niche: str = "ecom",
     product: str = "",
@@ -354,33 +365,33 @@ def generate_video_script(
     fmt_key = format_name if format_name in META_FORMAT_TAXONOMY else "ugc_reaction_demo"
     fmt_meta = META_FORMAT_TAXONOMY[fmt_key]
     mat = build_matrix(niche=niche, product=product or "Taklif", price=price, market=market, currency=currency)
-    bnpl_anchor = mat["price_anchor"]
-    clean_prod = product.strip() or f"{niche} yechimi"
-    clean_prob = problem.strip() or "[MUAMMO: mijoz so'zi bilan]"
-
     lang_key = language.strip() or "uz_latin"
     is_ru = lang_key.startswith("ru")
     is_en = lang_key.startswith("en")
+    # Aytilmagan raqam, natija va kafolat ssenariyga kirmaydi: o'rni `[...]` bo'lib qoladi.
+    price_line = _price_phrase(mat, price, is_ru, is_en)
+    clean_prod = product.strip() or f"{niche} yechimi"
+    clean_prob = problem.strip() or ("[ПРОБЛЕМА: словами клиента]" if is_ru else "[PROBLEM: in the customer's words]" if is_en else "[MUAMMO: mijoz so'zi bilan]")
 
     if is_ru:
         hook_variants = [
             {
                 "hook_id": "H1_PROBLEM_MISTAKE",
                 "visual_action_0_3s": f"Крупный план: демонстрация главной ошибки при выборе ({clean_prob}) -> резкий переход (hard cut) на {clean_prod}.",
-                "safe_zone_text_720x1200": f"Не переплачивайте за {clean_prod[:24]}!",
-                "spoken_line_0_3s": f"9 из 10 клиентов теряют бюджет из-за этой ошибки при выборе {clean_prod}.",
+                "safe_zone_text_720x1200": f"{clean_prod[:24]}: частая ошибка",
+                "spoken_line_0_3s": f"{clean_prod}: покажу ошибку, из-за которой при выборе теряют деньги и время.",
             },
             {
                 "hook_id": "H2_QUANTIFIED_PROOF",
-                "visual_action_0_3s": f"Разделенный экран (Split-Screen): сверху реальный процесс работы {clean_prod}, снизу таймер и результат.",
-                "safe_zone_text_720x1200": f"Результат за 14 дней: {clean_prod[:22]}",
-                "spoken_line_0_3s": f"Вот как выглядит реальный результат {clean_prod} без лишних слов и переплат.",
+                "visual_action_0_3s": f"Разделенный экран (Split-Screen): сверху реальный процесс работы {clean_prod}, снизу РЕАЛЬНЫЙ результат клиента в цифрах (нет данных: не используйте этот хук).",
+                "safe_zone_text_720x1200": f"[РЕАЛЬНЫЙ РЕЗУЛЬТАТ]: {clean_prod[:18]}",
+                "spoken_line_0_3s": f"Без лишних слов: смотрите, как мы решаем проблему «{clean_prob}».",
             },
             {
                 "hook_id": "H3_UI_OR_COMMENT_REVEAL",
                 "visual_action_0_3s": "Скриншот реального вопроса клиента в Telegram/iMessage или комментарий на фоне Greenscreen.",
                 "safe_zone_text_720x1200": f"Честный разбор: {clean_prod[:24]}",
-                "spoken_line_0_3s": f"Меня часто спрашивают: почему {clean_prod} окупается быстрее обычных аналогов? Показываю на цифрах.",
+                "spoken_line_0_3s": f"Частый вопрос: {clean_prod}, стоит ли своих денег? Давайте посчитаем.",
             },
         ]
         scenes = [
@@ -397,31 +408,31 @@ def generate_video_script(
                 "scene_role": "2. PROBLEM & AGITATION (Боль клиента)",
                 "visual_and_camera": f"B-Roll: наглядное сравнение старого долгого способа ({clean_prob}) и нового решения.",
                 "on_screen_text_720x1200": f"Проблема: {clean_prob[:32]}",
-                "spoken_audio_vo": f"Когда вы сталкиваетесь с проблемой «{clean_prob}», стандартные решения только отнимают время.",
+                "spoken_audio_vo": f"Если вам знакома проблема «{clean_prob}», нужны не обещания, а понятное решение.",
                 "cut_pacing": "Jump-cut каждые 1.5 сек, без пауз >0.2 сек",
             },
             {
                 "timecode": "00:09 - 00:18",
                 "scene_role": "3. MECHANISM & LIVE DEMO (Механизм в действии)",
                 "visual_and_camera": f"Крупный план (Macro B-Roll): показ работы {clean_prod} с трех ракурсов (3-Capture System).",
-                "on_screen_text_720x1200": f"Как работает {clean_prod[:26]}",
-                "spoken_audio_vo": f"Именно поэтому в {clean_prod} мы внедрили проверенный механизм, который дает предсказуемый результат с первого шага.",
+                "on_screen_text_720x1200": f"{clean_prod[:26]}: как это работает",
+                "spoken_audio_vo": f"{clean_prod}: показываю процесс шаг за шагом. [ОПИШИТЕ МЕХАНИЗМ ОДНИМ ПРЕДЛОЖЕНИЕМ]",
                 "cut_pacing": "Динамичный B-Roll каждые 1.5–2.0 сек",
             },
             {
                 "timecode": "00:18 - 00:25",
                 "scene_role": "4. PROOF & PRICE ANCHOR (Кейс + Рассрочка / Выгода)",
-                "visual_and_camera": "Экран с реальными отзывами клиентов + карточка с условиями оплаты / гарантии.",
-                "on_screen_text_720x1200": bnpl_anchor[:48],
-                "spoken_audio_vo": f"Более сотни клиентов уже проверили это на практике. Доступно на выгодных условиях: {bnpl_anchor}.",
+                "visual_and_camera": "Экран с реальными отзывами клиентов + карточка с ценой и условиями, которые у вас действительно есть.",
+                "on_screen_text_720x1200": _fit(price_line, 48),
+                "spoken_audio_vo": f"[ВСТАВЬТЕ ПРОВЕРЕННЫЙ ФАКТ: отзыв, результат или условие договора]. {price_line}.",
                 "cut_pacing": "Крупная плашка цены в безопасной зоне 720x1200",
             },
             {
                 "timecode": "00:25 - 00:30",
                 "scene_role": "5. DIRECT CTA (Конкретный шаг)",
                 "visual_and_camera": "Спикер указывает на кнопку внизу экрана / показ интерфейса бота или сайта.",
-                "on_screen_text_720x1200": "Нажмите кнопку ниже -> расчет за 2 мин",
-                "spoken_audio_vo": f"Нажмите кнопку ниже или напишите «+» в директ, чтобы получить точный расчет и бонус по {clean_prod} прямо сейчас.",
+                "on_screen_text_720x1200": "Нажмите кнопку ниже или напишите «+»",
+                "spoken_audio_vo": f"Нажмите кнопку ниже или напишите «+» в директ. {clean_prod}: ответим на вопросы и расскажем об условиях.",
                 "cut_pacing": "Финальный стоп-кадр с четким призывом",
             },
         ]
@@ -429,21 +440,21 @@ def generate_video_script(
         hook_variants = [
             {
                 "hook_id": "H1_PROBLEM_MISTAKE",
-                "visual_action_0_3s": f"Close-up visual of the #1 costly mistake ({clean_prob}) -> instant hard cut to {clean_prod} in action.",
-                "safe_zone_text_720x1200": f"Stop overpaying for {clean_prod[:22]}",
-                "spoken_line_0_3s": f"9 out of 10 buyers waste budget on {clean_prod} because of this one mistake.",
+                "visual_action_0_3s": f"Close-up visual of a common buying mistake ({clean_prob}) -> instant hard cut to {clean_prod} in action.",
+                "safe_zone_text_720x1200": f"{clean_prod[:22]}: a common mistake",
+                "spoken_line_0_3s": f"Choosing {clean_prod}? Here is a mistake that costs people time and money.",
             },
             {
                 "hook_id": "H2_QUANTIFIED_PROOF",
-                "visual_action_0_3s": f"Split-Screen: top half shows live {clean_prod} demo from frame 1; bottom half shows before/after metric.",
-                "safe_zone_text_720x1200": f"Verified 14-Day Result: {clean_prod[:18]}",
+                "visual_action_0_3s": f"Split-Screen: top half shows live {clean_prod} demo from frame 1; bottom half shows a REAL customer result (no data: skip this hook).",
+                "safe_zone_text_720x1200": f"[REAL RESULT]: {clean_prod[:18]}",
                 "spoken_line_0_3s": f"Here is how {clean_prod} solves {clean_prob}. [ADD VERIFIED RESULT AND TIMEFRAME HERE]",
             },
             {
                 "hook_id": "H3_UI_OR_COMMENT_REVEAL",
                 "visual_action_0_3s": "iMessage bubble notification or real customer objection comment pinned in Greenscreen top-center.",
                 "safe_zone_text_720x1200": f"Does {clean_prod[:22]} actually work?",
-                "spoken_line_0_3s": f"You asked if {clean_prod} actually delivers on its promise. Look at the side-by-side numbers.",
+                "spoken_line_0_3s": f"People ask whether {clean_prod} is worth the money. Let us do the math.",
             },
         ]
         scenes = [
@@ -460,31 +471,31 @@ def generate_video_script(
                 "scene_role": "2. PROBLEM & COST OF INACTION",
                 "visual_and_camera": f"B-Roll contrasting the slow legacy alternative ({clean_prob}) vs clean workflow.",
                 "on_screen_text_720x1200": f"The Problem: {clean_prob[:30]}",
-                "spoken_audio_vo": f"Dealing with {clean_prob} the old way drains your time and margin every single week.",
+                "spoken_audio_vo": f"If “{clean_prob}” sounds familiar, you need a clear solution, not another promise.",
                 "cut_pacing": "1.5s cut cadence, zero dead air",
             },
             {
                 "timecode": "00:09 - 00:18",
                 "scene_role": "3. UNIQUE MECHANISM & LIVE DEMO",
                 "visual_and_camera": f"3-angle close-up demonstration of {clean_prod} (Capture 2 hands-on B-Roll).",
-                "on_screen_text_720x1200": f"How {clean_prod[:26]} Works",
-                "spoken_audio_vo": f"{clean_prod} fixes this at the root by automating the exact step where most alternatives fail.",
+                "on_screen_text_720x1200": f"{clean_prod[:26]}: how it works",
+                "spoken_audio_vo": f"Here is how {clean_prod} works, step by step. [DESCRIBE THE REAL MECHANISM IN ONE SENTENCE]",
                 "cut_pacing": "Visual angle change every 1.5–2.0s",
             },
             {
                 "timecode": "00:18 - 00:25",
                 "scene_role": "4. SOCIAL PROOF & BNPL / OFFER ANCHOR",
                 "visual_and_camera": "Verified customer review overlay + transparent pricing/payment breakdown.",
-                "on_screen_text_720x1200": bnpl_anchor[:48],
-                "spoken_audio_vo": f"Backed by verified customer outcomes and flexible payment options: {bnpl_anchor}.",
+                "on_screen_text_720x1200": _fit(price_line, 48),
+                "spoken_audio_vo": f"[ADD VERIFIED PROOF: review, result or contract term]. {price_line}.",
                 "cut_pacing": "Highlight offer badge in 720x1200 center",
             },
             {
                 "timecode": "00:25 - 00:30",
                 "scene_role": "5. SPECIFIC CTA",
-                "visual_and_camera": "Creator points toward CTA button + end-card summary of guarantee.",
-                "on_screen_text_720x1200": "Tap below to claim your plan ->",
-                "spoken_audio_vo": f"Tap the link below right now to get your {clean_prod} plan and risk-free guarantee.",
+                "visual_and_camera": "Creator points toward CTA button + end card with the offer terms you really have.",
+                "on_screen_text_720x1200": "Tap below to ask a question ->",
+                "spoken_audio_vo": f"Tap the link below or send us a message, and we will answer your questions about {clean_prod}.",
                 "cut_pacing": "Clean 2s hold on end card",
             },
         ]
@@ -537,9 +548,9 @@ def generate_video_script(
             {
                 "timecode": "00:18 - 00:25",
                 "scene_role": "4. ISBOT VA NARX ANKORI (Social Proof & BNPL Anchor)",
-                "visual_and_camera": "Real mijozlar natijasi / sharhi + bo'lib to'lash va kafolat jadvali.",
-                "on_screen_text_720x1200": bnpl_anchor[:48],
-                "spoken_audio_vo": f"[MIJOZ TASDIQLAGAN ISBOTNI KIRITING: sharh, natija yoki shartnoma sharti]. To'lov sharti: {bnpl_anchor}.",
+                "visual_and_camera": "Real mijozlar natijasi / sharhi + narx va haqiqatan bor shartlar jadvali.",
+                "on_screen_text_720x1200": _fit(price_line, 48),
+                "spoken_audio_vo": f"[MIJOZ TASDIQLAGAN ISBOTNI KIRITING: sharh, natija yoki shartnoma sharti]. {price_line}.",
                 "cut_pacing": "720x1200 markaziy zonada narx/nasiya plankasi",
             },
             {
@@ -563,7 +574,7 @@ def generate_video_script(
         "language": lang_key,
         "market": mat["market"],
         "currency": mat["currency"],
-        "price_anchor": bnpl_anchor,
+        "price_anchor": mat["price_anchor"],
         "production_specs": {
             "canvas_resolution": "1080x1920 (9:16 Vertical)",
             "text_safe_zone": "720x1200 px central box (keep top 250px, bottom 470px, right 200px clear of UI icons)",
@@ -732,17 +743,14 @@ def generate_ad_copy_pack(
     is_ru = language.startswith("ru")
     is_en = language.startswith("en")
     # Isbot, muddat, kafolat va bo'lib to'lash o'ylab topilmaydi: berilmagani `[...]` bo'lib qoladi.
-    dflt_prod, dflt_prob, no_proof, no_price, price_word = (
-        ("Продукт", "[ПРОБЛЕМА: словами клиента]", "[ВСТАВЬТЕ ПРОВЕРЕННЫЙ ФАКТ: цифра и срок]", "[ВСТАВЬТЕ ЦЕНУ]", "Цена") if is_ru else
-        ("Your product", "[PROBLEM: in the customer's words]", "[ADD VERIFIED PROOF: number and period]", "[INSERT PRICE]", "Price") if is_en else
-        ("Mahsulot", "[MUAMMO: mijoz so'zi bilan]", "[HAQIQIY ISBOT: raqam va davr]", "[NARXNI YOZING]", "Narxi"))
+    dflt_prod, dflt_prob, no_proof = (
+        ("Продукт", "[ПРОБЛЕМА: словами клиента]", "[ВСТАВЬТЕ ПРОВЕРЕННЫЙ ФАКТ: цифра и срок]") if is_ru else
+        ("Your product", "[PROBLEM: in the customer's words]", "[ADD VERIFIED PROOF: number and period]") if is_en else
+        ("Mahsulot", "[MUAMMO: mijoz so'zi bilan]", "[HAQIQIY ISBOT: raqam va davr]"))
     clean_prod = product.strip() or dflt_prod
     clean_prob = problem.strip() or dflt_prob
     clean_proof = proof.strip().rstrip(".") or no_proof
-    shown = mat["formatted_price"]
-    if mat["currency"] == "UZS" and mat["price_known"]:  # mijoz ko'radigan yozilish: 450 000 so'm
-        shown = f"{int(round(price or 0)):,}".replace(",", " ") + (" сум" if is_ru else " UZS" if is_en else " so'm")
-    price_txt = f"{price_word} {shown}" if mat["price_known"] else no_price
+    price_txt = _price_phrase(mat, price, is_ru, is_en)
     h_max, d_max = limits.get("headline", 40), limits.get("description", 30)
 
     if is_ru:

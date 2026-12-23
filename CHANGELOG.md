@@ -16,6 +16,7 @@ Maqsad: siz aytmagan raqam yoki va'da hech qachon tayyor javob bo'lib chiqmasin.
 - **So'mdagi byudjet.** `meta-audience architect` 300 000 so'mni 300 000 dollar deb qabul qilib, kichik byudjetga katta hisob tuzilmasini tavsiya qilardi. Endi kurs berilmasa (`--usd-rate`) eng sodda tuzilmani oladi va buni aytadi; so'mli natijada `_usd` maydonlari yo'q. `client-workspace new` ga `--currency` qo'shildi.
 - **Arzon mahsulot.** Lid narxi maqsadi $0.50 dan past chiqsa, asbob uni $0.50 ga ko'tarib qo'yardi va zararli narx "maqsad" bo'lib ko'rinardi. Endi hisobdagi raqam o'zgarmaydi.
 - **Reklama matni.** Telegram'ning 160 belgisiga sig'magan matn so'z yoki isbot o'rni yarmidan kesilardi, endi sig'magan gap butunlay tushadi. So'mdagi narx `450 000 so'm` deb yoziladi, "Klarna" taklif qilinmaydi. Muammo aytilmasa uning o'rni `[MUAMMO: ...]` bo'lib qoladi.
+- **Ruscha va inglizcha video ssenariylar** "9 из 10 клиентов теряют бюджет", "Более сотни клиентов уже проверили", "14-Day Result", "risk-free guarantee" deb gapirardi. Endi o'zbekchasi kabi: isbot o'rni bo'sh turadi, narx mijoz tilida yoziladi. Tekshiruvchi "сотни клиентов", "500+ mijoz" kabi sonlarni ham belgilaydi.
 - **Ishga tushirish rejasidagi bo'sh bo'limlar.** Istisnolar, targeting holati va tavsiya etilgan to'plamlar doim `None` chiqardi, endi to'ladi.
 - **Gipotezalar.** "1 500 ko'rsatuvda CTR +12%" kabi manbasiz va'dalar olib tashlandi: kutilgan farq va hajm `experiments design` bilan hisoblanadi.
 - **Windows.** Bilim grafi fayllarni boshqa tartibda qurib, `doctor` uni doim "eskirgan" derdi.

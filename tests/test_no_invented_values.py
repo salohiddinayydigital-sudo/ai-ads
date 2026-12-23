@@ -193,6 +193,17 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("450 000 сум", cm.generate_ad_copy_pack(product="Духи", price=450_000, currency="UZS", language="ru")["variations"][0]["primary_text"])
         self.assertNotIn("Klarna", json.dumps(cm.build_matrix("ecom", "Духи", price=9000, currency="RUB")))
 
+    def test_video_scripts_in_every_language_carry_no_invented_claim(self) -> None:
+        """Ruscha va inglizcha ssenariy "9 из 10 клиентов", "сотни клиентов", "14-Day Result" deb gapirardi."""
+        for lang in ("uz_latin", "ru", "en"):
+            for fmt in cm.META_FORMAT_TAXONOMY:
+                script = cm.generate_video_script(product="Atir", problem="hid tez uchadi", format_name=fmt, price=450_000, currency="UZS", language=lang)
+                shown = [[s["spoken_audio_vo"], s["on_screen_text_720x1200"], s["visual_and_camera"]] for s in script["storyboard_scenes"]]
+                lint = cm.lint_unverified_claims([shown, script["hook_variations_0_3s"]])
+                self.assertEqual(lint["findings"], [], f"{lang} {fmt}")
+                self.assertIn({"uz_latin": "Narxi 450 000 so'm", "ru": "Цена 450 000 сум", "en": "Price 450 000 UZS"}[lang], json.dumps(shown, ensure_ascii=False))
+        self.assertEqual({f["code"] for f in cm.lint_unverified_claims("9 из 10 клиентов. Сотни клиентов")["findings"]}, {"RATIO_STAT", "HEADCOUNT_CLAIM"})
+
     def test_hypothesis_does_not_promise_a_lift(self) -> None:
         for obj in (cm.build_matrix("ecom", "Atir"), cm.generate_video_script(product="Atir"), cm.build_pda_diversity_plan(product="Atir"), cm.generate_ad_copy_pack(product="Atir")):
             for h in re.findall(r'"falsifiable_hypothesis": "([^"]*)"', json.dumps(obj)):
