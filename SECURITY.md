@@ -4,7 +4,7 @@
 
 | Version | Status | Architecture Inventory |
 |---|---|---|
-| **10.1.x** | Supported (Current Global Release) | **22 agents**, **22 skills**, **51 slash commands**, **39 CLI tools**, 100 wiki notes |
+| **10.2.x** | Supported (Current Global Release) | **22 agents**, **22 skills**, **51 slash commands**, **39 CLI tools**, 100 wiki notes |
 | **5.0.x** | Maintenance | Single-Root ECC (Uzbekistan default) |
 
 ## 2. Reporting a Vulnerability

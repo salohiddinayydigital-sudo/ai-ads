@@ -175,11 +175,21 @@ def _labels(synthetic: bool) -> tuple[str, bool]:
     return ("UNVERIFIED", True) if synthetic else ("MEASURED_ACCOUNT_DATA", False)
 
 
+def account_key(platform: str, account_id: Any) -> str:
+    """Bitta hisob bitta yozuvda: "2000000003" va "act_2000000003" (Meta), "123-456-7890" va "1234567890" (Google) bir xil."""
+    acc = str(account_id or "").strip()
+    if platform == "meta" and acc.isdigit():
+        return f"act_{acc}"
+    if platform == "google" and re.fullmatch(r"\d{3}-\d{3}-\d{4}", acc):
+        return acc.replace("-", "")
+    return acc or "unknown"
+
+
 def _base_row(*, date: str, platform: str, account_id: str, level: str, entity_id: str, entity_name: str,
               spend: float, currency: str, source: str, synthetic: bool) -> dict[str, Any]:
     label, syn = _labels(synthetic)
     return {
-        "date": date, "platform": platform, "account_id": account_id, "level": level,
+        "date": date, "platform": platform, "account_id": account_key(platform, account_id), "level": level,
         "entity_id": entity_id, "entity_name": entity_name, "spend": _num_str(round(spend, 6)),
         "currency": currency, "source": source, "evidence_label": label, "synthetic": syn,
     }
@@ -260,18 +270,23 @@ def _mcp_rows(raw: Any, *, level: str | None, account_id: str | None, currency: 
     if hints["level"] != "ad" and any(isinstance(r, dict) and r.get("id") and r.get(parent) and str(r[parent]) != str(r["id"]) for r in rows):
         raise NormalizeError(f"meta_mcp: javobdagi qatorlar {hints['level']} emas, undan pastki daraja ({parent} boshqa ID). MCP so'rovidagi level'ni bering")
     hints["currency"] = currency or hints.get("account_currency") or hints.get("currency")
-    acc = str(account_id or hints.get("ad_account_id") or hints.get("account_id") or "")
-    hints["account_id"] = f"act_{acc}" if acc.isdigit() else acc or None
-    since, until = (default_date, date_end) if default_date else hints.get("window") or (None, None)
-    if until and since and until < since:
-        raise NormalizeError(f"meta_mcp: --date-end ({until}) --date ({since}) dan oldin bo'lolmaydi")
+    hints["account_id"] = account_id or hints.get("ad_account_id") or hints.get("account_id")
+    if default_date and date_end and date_end < default_date:
+        raise NormalizeError(f"meta_mcp: --date-end ({date_end}) --date ({default_date}) dan oldin bo'lolmaydi")
     unmapped: set[str] = set()
     out: list[Any] = []
     no_spend = 0
     for r in rows:
         if not isinstance(r, dict):
             continue
+        page = r.get(mcp_reader.PAGE_KEY) or {}
+        r = {k: v for k, v in r.items() if k != mcp_reader.PAGE_KEY}
+        since, until = (default_date, date_end) if default_date else page.get("window") or hints.get("window") or (None, None)
         g = mcp_reader.entity_to_graph(r, unmapped, since)
+        for key, value in (("account_id", account_id or page.get("ad_account_id") or page.get("account_id")),
+                           ("account_currency", currency or page.get("account_currency") or page.get("currency"))):
+            if value and not g.get(key):
+                g[key] = value
         extra = g.get("_mcp")
         if extra is not None:
             if "spend" not in g:  # so'ralgan, lekin yetkazilmagan entity: Meta sarf maydonini umuman qaytarmaydi
@@ -744,13 +759,27 @@ def _sum_same_name(rows: list[dict]) -> tuple[list[dict], int]:
 
 # --------------------------------------------------------------------------- dispatcher
 def _row_key(r: dict) -> tuple:
-    return (r.get("date"), r.get("period_end"), r.get("platform"), r.get("account_id"), r.get("level"), r.get("entity_id"),
+    return (r.get("date"), r.get("period_end"), r.get("platform"), r.get("account_id"), r.get("level"), r.get("entity_id"), r.get("currency"),
             tuple(sorted((r.get("breakdown") or {}).items())))
 
 
 def _grain(rows: list[dict]) -> set[str]:
     """Qatorlar nimani bildiradi: kun, davr jamlamasi yoki bo'linma. Turli xili bitta tarixga qo'shilmaydi."""
     return {"bo'linma: " + ", ".join(sorted(r["breakdown"])) if r.get("breakdown") else "davr jamlamasi" if r.get("period_end") else "kunlik" for r in rows}
+
+
+def _same_accounts(rows: list[dict]) -> list[dict]:
+    """Hisob ID'siz saqlangan qatorga o'sha obyektning ma'lum hisobi yoziladi: aks holda bir kunlik sarf ikki marta sanaladi."""
+    rows = [{**r, "account_id": account_key(str(r.get("platform")), r.get("account_id"))} for r in rows]
+    known: dict[tuple, set[str]] = {}
+    for r in rows:
+        if r["account_id"] != "unknown":
+            known.setdefault((r.get("platform"), r.get("level"), r.get("entity_id")), set()).add(r["account_id"])
+    for r in rows:
+        owners = known.get((r.get("platform"), r.get("level"), r.get("entity_id")), set())
+        if r["account_id"] == "unknown" and len(owners) == 1:
+            r["account_id"] = next(iter(owners))
+    return rows
 
 
 def merge_metrics(old_doc: Any, new_doc: dict) -> dict:
@@ -761,8 +790,7 @@ def merge_metrics(old_doc: Any, new_doc: dict) -> dict:
     if was and now and was != now:
         raise NormalizeError(f"tarix fayli {' + '.join(sorted(was))}, yangi ma'lumot esa {' + '.join(sorted(now))}: qo'shilsa sarf ikki marta sanaladi. "
                              "Yangi ma'lumotni alohida faylga yozing (--out boshqa nom bilan)")
-    merged = {_row_key(r): r for r in rows_of(old_doc)}
-    merged.update({_row_key(r): r for r in new_doc.get("rows", [])})
+    merged = {_row_key(r): r for r in _same_accounts([*rows_of(old_doc), *new_doc.get("rows", [])])}  # keyingisi (yangisi) ustun
     rows = sorted(merged.values(), key=lambda r: (str(r.get("date")), str(r.get("level")), str(r.get("entity_id"))))
     out = _finish(rows, set(new_doc.get("unmapped_columns", [])), skipped=new_doc.get("skipped_rows", 0))
     for k in ("warnings", "pagination_incomplete"):

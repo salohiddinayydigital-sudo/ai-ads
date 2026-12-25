@@ -106,12 +106,12 @@ MCP_TOOLS = [
                 "competitors": {"type": "array", "items": {"type": "string"}},
                 "niche": {"type": "string", "description": "One of: ecom, edu, real-estate, medical, b2b, beauty, auto, local (or a common UZ/RU/EN word for it). An unknown niche is an error."},
                 "daily_budget": {"type": "number", "description": "In `currency`. Real planned amount; ask if unknown. Not needed for market-intel."},
-                "geo": {"type": "string", "description": "Country code or city, e.g. UZ or Tashkent"},
+                "geo": {"type": "string", "description": "Country code, e.g. UZ, KZ, DE. architect also takes a city or region"},
                 "target_cpa": {"type": "number"},
                 "measured_cpa": {"type": "number"},
                 "aov": {"type": "number"},
                 "margin_pct": {"type": "number", "description": "Percent, 40 means 40%"},
-                "lead_to_sale_cvr": {"type": "number", "description": "Percent, 25 means 25% of leads buy"},
+                "lead_to_sale_cvr": {"type": ["number", "string"], "description": "Percent, 25 means 25% of leads buy. Below 1% send it as text: \"0.5%\""},
                 "usd_rate": {"type": "number", "description": "Units of currency per 1 USD (for UZS etc.)"},
                 "currency": {"type": "string", "default": "USD"},
                 "problem": {"type": "string"}, "mechanism": {"type": "string"},
@@ -339,6 +339,9 @@ def _fit_router_reply(build: Any, mode: str) -> dict[str, Any]:
     return reply
 
 
+_MONEY_FIELDS = ("daily_budget", "geo", "target_cpa", "measured_cpa", "aov", "margin_pct", "lead_to_sale_cvr", "usd_rate", "currency")
+_OFFER_FIELDS = ("product", "competitors", "aov", "geo", "currency", "problem", "mechanism", "proof")
+AUDIENCE_FIELDS = {"architect": _MONEY_FIELDS, "market-intel": _OFFER_FIELDS, "launch-blueprint": (*_MONEY_FIELDS, *_OFFER_FIELDS)}
 PERCENT_ARGS = frozenset({"margin_pct", "lead_to_sale_cvr"})
 LIST_FROM_TEXT = frozenset({"queries", "competitors", "languages"})  # "a, b" ham ro'yxat; `args` uchun emas (so'z chegarasi yo'qoladi)
 ANSWERS_MISSING = frozenset({"tyrion_spend_guard"})  # tushib qolgan limitga `passed: false` va sabab qaytaradi
@@ -347,7 +350,11 @@ _JSON_TYPES = {"array": list, "object": dict, "boolean": bool, "string": str}
 
 def _coerce(tool: str, key: str, spec: dict[str, Any], value: Any) -> Any:
     """Ba'zi mijozlar ro'yxat, obyekt va mantiqiy qiymatni matn qilib yuboradi: o'qib olinadi, o'qilmasa aytiladi (jim tashlanmaydi)."""
-    kind = spec.get("type")
+    kind = props_type = spec.get("type")
+    if isinstance(kind, list):  # foiz: "0.5%" deb yozilsa, 0.5 foiz ekani aniq
+        if isinstance(value, str) and value.strip().endswith("%"):
+            return tcore.require_number(value.strip()[:-1], key, min_val=0.0)
+        kind = "number"
     if kind in ("array", "object", "boolean") and isinstance(value, str):
         text = value.strip()
         try:
@@ -368,7 +375,8 @@ def _coerce(tool: str, key: str, spec: dict[str, Any], value: Any) -> Any:
         if value not in spec["enum"]:
             raise ValueError(f"{tool}: '{key}' = {value!r} noma'lum. Mumkin: {', '.join(spec['enum'])}")
     if key in PERCENT_ARGS and 0 < tcore.safe_float(value, default=0.0) < 1:
-        raise ValueError(f"{tool}: '{key}' foizda yoziladi: 40% uchun 40 (keldi: {value})")
+        raise ValueError(f"{tool}: '{key}' foizda yoziladi: 40% uchun 40 (keldi: {value})"
+                         + (f". Haqiqatan ham {value} foiz bo'lsa, \"{value}%\" deb yuboring" if isinstance(props_type, list) else ""))
     return value
 
 
@@ -383,7 +391,8 @@ def checked_args(name: str, args: Any) -> dict[str, Any]:
         near = {k: difflib.get_close_matches(k, props, n=1, cutoff=0.5) for k in unknown}
         raise ValueError(f"{name}: noma'lum maydon: " + ", ".join(k + (f" ('{near[k][0]}' demoqchimisiz?)" if near[k] else "") for k in unknown)
                          + f". Mumkin: {', '.join(props)}")
-    out = {k: _coerce(name, k, props[k], v) for k, v in args.items() if v is not None}
+    blank_is_default = {k for k, p in props.items() if "enum" in p or p.get("type") in ("number", "integer", "boolean")} - set(schema.get("required", []))
+    out = {k: _coerce(name, k, props[k], v) for k, v in args.items() if v is not None and not (v == "" and k in blank_is_default)}
     missing = [k for k in schema.get("required", []) if out.get(k) in (None, "")]
     if missing and name not in ANSWERS_MISSING:
         raise ValueError(f"{name}: majburiy maydon berilmadi: {', '.join(missing)}")
@@ -462,7 +471,9 @@ def _dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         )
     if name == "tyrion_meta_audience":
         ma = importlib.import_module("meta-audience")
+        mloc = importlib.import_module("market_locale")
         mode = str(args.get("mode", "architect")).strip().lower()
+        ignored = [k for k in args if k not in {"mode", "niche", *AUDIENCE_FIELDS[mode]}]
         niche = tcore.resolve_niche(args["niche"])
         if mode != "market-intel" and args.get("daily_budget") in (None, ""):
             raise ValueError("tyrion_meta_audience: majburiy maydon berilmadi: daily_budget (haqiqiy kunlik byudjet; noma'lum bo'lsa foydalanuvchidan so'rang)")
@@ -471,37 +482,44 @@ def _dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         margin_pct = tcore.require_number(args["margin_pct"], "margin_pct", min_val=0.01, max_val=100.0) if args.get("margin_pct") is not None else None
         usd_rate = tcore.require_number(args["usd_rate"], "usd_rate", min_val=0.0001) if args.get("usd_rate") is not None else None
         cvr = tcore.require_number(args["lead_to_sale_cvr"], "lead_to_sale_cvr", min_val=0.01, max_val=100.0) if args.get("lead_to_sale_cvr") is not None else None
+        comp_list = [str(c) for c in args["competitors"]] if isinstance(args.get("competitors"), list) else None
+        target_cpa = tcore.require_number(args["target_cpa"], "target_cpa", min_val=0.01) if args.get("target_cpa") is not None else None
+        measured_cpa = tcore.require_number(args["measured_cpa"], "measured_cpa", min_val=0.01) if args.get("measured_cpa") is not None else None
+
+        def reply(res: dict[str, Any]) -> dict[str, Any]:
+            return {**res, "ignored_args": {"fields": ignored, "note": f"'{mode}' rejimi bu maydonlarni ishlatmaydi: natijaga ta'sir qilmadi"}} if ignored else res
+
         if mode == "market-intel":
-            comp_raw = args.get("competitors")
-            comp_list = [str(c) for c in comp_raw] if isinstance(comp_raw, list) else None
-            return ma.analyze_audience_competitors_and_offers(
+            return reply(ma.analyze_audience_competitors_and_offers(
                 product=str(args.get("product", "") or f"{niche} offer"),
                 niche=niche,
                 competitors=comp_list,
                 price=aov,
-                country=str(args.get("geo", "UZ")),
+                country=mloc.country_code(args.get("geo", "")),
                 currency=str(args.get("currency", "") or "USD"),
                 problem_solved=str(args.get("problem", "")),
                 unique_mechanism=str(args.get("mechanism", "")),
                 proof_point=str(args.get("proof", "")),
-            )
+            ))
         if mode == "launch-blueprint":
-            return ma.build_launch_blueprint(
+            return reply(ma.build_launch_blueprint(
                 product=str(args.get("product", "") or f"{niche} offer"),
                 niche=niche,
                 daily_budget=budget,
                 aov=aov,
                 margin_pct=margin_pct,
                 lead_to_sale_cvr=cvr,
-                country=str(args.get("geo", "UZ")),
+                country=mloc.country_code(args.get("geo", "")),
                 currency=str(args.get("currency", "") or "USD"),
                 problem_solved=str(args.get("problem", "")),
+                unique_mechanism=str(args.get("mechanism", "")),
                 proof_point=str(args.get("proof", "")),
+                competitors=comp_list,
+                target_cpa=target_cpa,
+                measured_cpa=measured_cpa,
                 usd_rate=usd_rate,
-            )
-        target_cpa = tcore.require_number(args["target_cpa"], "target_cpa", min_val=0.01) if args.get("target_cpa") is not None else None
-        measured_cpa = tcore.require_number(args["measured_cpa"], "measured_cpa", min_val=0.01) if args.get("measured_cpa") is not None else None
-        return ma.build_architecture(
+            ))
+        return reply(ma.build_architecture(
             niche=niche,
             daily_budget=budget,
             geo=str(args.get("geo", "") or "global"),
@@ -512,7 +530,7 @@ def _dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             lead_to_sale_cvr=cvr,
             currency=str(args.get("currency", "") or "USD"),
             usd_rate=usd_rate,
-        )
+        ))
     if name == "tyrion_meta_live_insights":
         mis = importlib.import_module("meta-insights-sync")
         raw_json_arg = str(args.get("from_raw_json", "")).strip()
@@ -621,6 +639,8 @@ def _dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "tyrion_spend_guard":
         sg = importlib.import_module("spend-guard")
         new_launch = bool(args.get("new_launch", False))
+        if new_launch and args.get("current_daily") not in (None, "", 0):
+            raise ValueError("tyrion_spend_guard: new_launch=true va current_daily birga kelmaydi. Kampaniya ishlayotgan bo'lsa new_launch'ni olib tashlang: 20% qoidasi tekshiriladi")
         if not new_launch and args.get("current_daily") in (None, ""):
             raise ValueError("tyrion_spend_guard: current_daily berilmadi. Yangi kampaniya bo'lsa (oldingi byudjet yo'q) new_launch=true yuboring")
         curr = None if new_launch else tcore.require_number(args.get("current_daily"), "current_daily", min_val=0.01)
@@ -716,7 +736,7 @@ def process_raw_line(raw_line: str) -> dict[str, Any] | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v10.1.1 Native STDIO MCP Server")
+    parser = argparse.ArgumentParser(prog="tyrion-mcp-server.py", description="Tyrion v10.2.0 Native STDIO MCP Server")
     parser.add_argument("--list-tools", action="store_true", help="Mavjud MCP tool'lar ro'yxatini JSON formatda chiqarish")
     args = parser.parse_args(argv)
     if args.list_tools:

@@ -33,6 +33,8 @@ class CrmBridgeTests(unittest.TestCase):
     def test_two_numbers_in_one_cell_become_two_hashes(self) -> None:
         for raw in ("90 123 45 67, 97 700 11 22", "+998901234567; +998977001122", "+998901234567 +998977001122", "901234567 / 977001122\n901234567"):
             self.assertEqual(crm.phone_numbers(raw), ["998901234567", "998977001122"], raw)
+        for raw in ("90/123/45/67", "90/123-45-67", "90,123,45,67", "998/90/1234567", "+998 (90) 123-45-67", "(90) 123/45/67"):
+            self.assertEqual(crm.phone_numbers(raw), ["998901234567"], raw)
         for raw in ("", "9,98901E+11", "yo'q", "12", "1" * 20):
             self.assertEqual(crm.phone_numbers(raw), [], raw)
         lead = {"lead_id": "L9", "canon": "Lead", "event_time": 1766600000, "phone": "901234567, 977001122"}

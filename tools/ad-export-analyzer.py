@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tyrion v10.1 Ad Export Analyzer & Breakdown Effect Engine (0 token).
+"""Tyrion v10.2 Ad Export Analyzer & Breakdown Effect Engine (0 token).
 
 Yangi imkoniyatlar (Audit #1 va #2 yechimi):
 1. `account_currency` va ko'p valyutali (`USD`, `UZS`, `EUR`, `KZT`) aniqlik — valyutani ko'r-ko'rona USD deb belgilamaydi.
@@ -302,10 +302,12 @@ def _is_total_row(row: dict) -> bool:
 
 def summary_row(rows: list[dict], spend_col: str, name_cols: list[str]) -> dict | None:
     """Meta "summary row": nom ustunlari bo'sh, sarf esa qolganlarning yig'indisi. Qo'shilsa sarf ikki baravar chiqadi."""
-    blank = [r for r in rows if not any(str(r.get(c) or "").strip() for c in name_cols)] if name_cols and len(rows) > 2 else []
+    blank = [r for r in rows if not any(str(r.get(c) or "").strip() for c in name_cols)] if name_cols and len(rows) > 1 else []
     if len(blank) != 1:
         return None
     rest = sum(_num(r.get(spend_col)) for r in rows if r is not blank[0])
+    if len(rows) == 2 and round(_num(blank[0].get(spend_col)), 2) != round(rest, 2):  # bitta kampaniya: jami aynan teng bo'lishi kerak
+        return None
     return blank[0] if rest > 0 and abs(_num(blank[0].get(spend_col)) - rest) <= max(0.02 * rest, 0.05) else None
 
 
@@ -644,8 +646,8 @@ def metrics_to_raw_rows(rows: list[dict]) -> list[dict]:
     """metrics.v1 qatorlarini (sana x entity) entity bo'yicha jamlab, eksport-ko'rinishidagi xom qatorlarga aylantiradi."""
     header = {"ad": "Ad name", "adset": "Ad set name", "campaign": "Campaign name"}
     agg: dict[tuple, dict] = {}
-    for r in rows:
-        key = (r.get("platform"), r.get("level"), r.get("entity_id"))
+    for r in ge.one_level(rows):
+        key = (r.get("platform"), r.get("account_id"), r.get("currency"), r.get("level"), r.get("entity_id"))
         a = agg.setdefault(key, {
             "level": r.get("level") or "campaign", "name": r.get("entity_name") or r.get("entity_id"), "currency": r.get("currency"),
             "parents": {lv: r.get(f"{lv}_name") for lv in ("campaign", "adset") if r.get(f"{lv}_name")},
@@ -694,9 +696,16 @@ def metrics_to_raw_rows(rows: list[dict]) -> list[dict]:
     return out
 
 
+_LEVELS_NOTE = {
+    "uz": "Faylda bir nechta daraja bor (kampaniya va uning ichidagi reklamalar): bitta pul ikki marta sanalmasligi uchun eng yuqori daraja olindi.",
+    "ru": "В файле несколько уровней (кампания и её объявления): чтобы не считать одни деньги дважды, взят верхний уровень.",
+    "en": "The file holds several levels (a campaign and its own ads): the top level is used so the same money is not counted twice.",
+}
+
+
 def metrics_segments(rows: list[dict]) -> dict | None:
     """Kesimli metrics.v1 (yosh, viloyat, joylashuv ...) uchun segment jadvali."""
-    split = [r for r in rows if r.get("breakdown")]
+    split = ge.one_level([r for r in rows if r.get("breakdown")])
     event = ge.pick_event(split, None)[0]
     owner = ge.assign(split, event)
     parts = [(_family_from_action(str(owner[ge.entity(r)] or "").lower()) or "UNSPECIFIED", " / ".join(str(v) for v in r["breakdown"].values()),
@@ -1259,7 +1268,7 @@ def analyze_breakdown_effect(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ad-export-analyzer.py", description="Tyrion v10.1 CSV/JSON Ad Export & Breakdown Effect Analyzer")
+    parser = argparse.ArgumentParser(prog="ad-export-analyzer.py", description="Tyrion v10.2 CSV/JSON Ad Export & Breakdown Effect Analyzer")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_an = sub.add_parser("analyze", help="Meta/Google/Telegram CSV yoki JSON eksportni tahlil qilish")
@@ -1320,6 +1329,8 @@ def main(argv: list[str] | None = None) -> int:
             return tcore.EXIT_VALIDATION
         if mrows is not None:
             res["segments"] = metrics_segments(mrows)
+            if len(ge.one_level(mrows)) < len(mrows):
+                res["warnings"].append(_LEVELS_NOTE[args.lang])
         if window:
             res["window"] = window
     elif args.command == "breakdown-effect":

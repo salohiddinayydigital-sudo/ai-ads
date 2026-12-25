@@ -1010,7 +1010,7 @@ def analyze_audience_competitors_and_offers(
         f"{niche.upper()} bozoridagi odatiy arzon/shablon o'yinchilar",
         f"{niche.upper()} sohasidagi qimmat, lekin kafolatsiz brendlar",
     ]
-    c_code = (country or "UZ").strip().upper()
+    c_code = mloc.country_code(country)
     q_encoded = urllib.parse.quote(clean_prod)
     mkt_info = mloc.detect_market(text=f"{clean_prod} {c_code}", explicit_market=c_code.lower() if c_code.lower() in ("uz", "us", "eu", "uk", "mena", "latam", "sea", "in") else None, currency=currency)
     bnpl_methods = ", ".join(mkt_info.get("payment_methods", [])[:3]) or "Bo'lib to'lash (0% muddatli to'lov)"
@@ -1089,8 +1089,8 @@ def analyze_audience_competitors_and_offers(
     # 2. Competitor Teardown & Counter-Positioning Matrix
     competitor_teardown = {
         "official_ad_spy_links": {
-            "meta_ad_library_url": f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country={c_code}&q={q_encoded}",
-            "google_ads_transparency_url": f"https://adstransparency.google.com/?region={c_code}&query={q_encoded}",
+            "meta_ad_library_url": f"https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country={'ALL' if c_code == 'GLOBAL' else c_code}&q={q_encoded}",
+            "google_ads_transparency_url": f"https://adstransparency.google.com/?region={'anywhere' if c_code == 'GLOBAL' else c_code}&query={q_encoded}",
             "tiktok_creative_center_url": "https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/en",
         },
         "analyzed_competitors": comp_list,
@@ -1170,6 +1170,10 @@ def build_launch_blueprint(
     video_format: str = "pas",
     ad_account_id: str = "",
     usd_rate: float | None = None,
+    target_cpa: float | None = None,
+    measured_cpa: float | None = None,
+    unique_mechanism: str = "",
+    competitors: list[str] | None = None,
 ) -> dict:
     """Turnkey 10-Point Result-Maximizer Launch Blueprint (0 LLM tokens).
 
@@ -1177,6 +1181,7 @@ def build_launch_blueprint(
     30s 9:16 Video Script, AI-Tell-Free Ad Copy, Anti-Junk-Lead Conversion Gate, and 7-Day Kill/Scale Protocol.
     """
     niche = tcore.resolve_niche(niche)
+    country = mloc.country_code(country)
     clean_prod = (product or "Premium Offer").strip()
     economics_known = aov is not None and margin_pct is not None
     arch = build_architecture(
@@ -1190,6 +1195,8 @@ def build_launch_blueprint(
         has_pixel=True,
         has_crm=True,
         usd_rate=usd_rate,
+        target_cpa=target_cpa,
+        measured_cpa=measured_cpa,
     )
     mte = importlib.import_module("meta-targeting-engine")
     targeting_rep = mte.search_and_validate_targeting(
@@ -1226,11 +1233,12 @@ def build_launch_blueprint(
         price=aov,
         currency=currency,
     )
-    # Maqsadli narx faqat chek va marjadan chiqadi (lid->sotuv foizi berilsa, bitta lid uchun). Aks holda noma'lum.
-    target_cpa = arch["estimated_target_cpa"] if economics_known else None
+    # Maqsadli narx foydalanuvchidan yoki chek va marjadan chiqadi (lid->sotuv foizi berilsa, bitta lid uchun). Aks holda noma'lum.
+    user_target = target_cpa is not None
+    target_cpa = target_cpa if user_target else arch["estimated_target_cpa"] if economics_known else None
     kill_x = importlib.import_module("ad-export-analyzer").KILL_ZERO_X  # to'xtatish chegarasi butun tizimda bitta
     kill_cpa = mloc.round_currency(target_cpa * kill_x, currency) if target_cpa else None
-    per = "lid" if lead_to_sale_cvr is not None else "sotuv"
+    per = "natija" if user_target else "lid" if lead_to_sale_cvr is not None else "sotuv"
     if target_cpa:
         target_txt, kill_txt = mloc.format_currency(target_cpa, currency), mloc.format_currency(kill_cpa, currency)
         stop_rule = (f"Ad set {kill_txt} (maqsadli {per} narxining {kill_x:g} barobari) sarflab 0 ta {per} bersa, to'xtatishni taklif qiling: "
@@ -1286,7 +1294,8 @@ def build_launch_blueprint(
             "lead_to_sale_cvr_pct": lead_to_sale_cvr,
             "target_cpa": target_cpa,
             "target_cpa_per": per if target_cpa else None,
-            "target_cpa_basis": arch["evidence_and_assumptions"]["cpa_derivation"] if target_cpa else "UNKNOWN: aov va margin_pct berilmagan",
+            **({"measured_cpa": measured_cpa} if measured_cpa is not None else {}),
+            "target_cpa_basis": "foydalanuvchi bergan maqsad" if user_target else arch["evidence_and_assumptions"]["cpa_derivation"] if target_cpa else "UNKNOWN: aov va margin_pct berilmagan",
             "stop_loss_kill_cpa": kill_cpa,
             "max_safe_budget_step_pct": 20.0,
         },
@@ -1310,11 +1319,13 @@ def build_launch_blueprint(
         "9_audience_competitor_and_offer_matrix": analyze_audience_competitors_and_offers(
             product=clean_prod,
             niche=niche,
+            competitors=competitors,
             price=aov,
             country=country,
             language=lang_code,
             currency=currency,
             problem_solved=problem_solved,
+            unique_mechanism=unique_mechanism,
             proof_point=proof_point,
         ),
     }
@@ -1355,12 +1366,12 @@ def _print_tree(node: Any, indent: int) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="meta-audience.py",
-        description="Tyrion v10.1 Meta Ads Audience & Detailed Targeting Accuracy Engine",
+        description="Tyrion v10.2 Meta Ads Audience & Detailed Targeting Accuracy Engine",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_arch = sub.add_parser("architect", help="4-qatlamli Meta Ads auditoriya arxitekturasi va Exclusion matritsasi")
-    p_arch.add_argument("--niche", choices=list(NICHE_TAXONOMY.keys()), default="ecom")
+    p_arch.add_argument("--niche", type=tcore.niche_arg, default="ecom", help="Nisha: " + ", ".join(NICHE_TAXONOMY))
     p_arch.add_argument("--daily-budget", "--budget", type=tcore.positive_float, required=True)
     p_arch.add_argument("--geo", default="global", help="Any ISO 3166 country/region/city (e.g. DE, US, GB, UZ, Berlin, Tashkent)")
     p_arch.add_argument("--currency", default="USD", help="ISO 4217 currency code (USD, EUR, GBP, JPY, UZS, etc.)")
@@ -1377,7 +1388,7 @@ def main(argv: list[str] | None = None) -> int:
     p_arch.add_argument("--json", action="store_true")
 
     p_int = sub.add_parser("interests", help="Nisha bo'yicha qidiruv urug'lari (`RELATED_UNVERIFIED`) va live Graph API tekshiruvi")
-    p_int.add_argument("--niche", choices=list(NICHE_TAXONOMY.keys()), default="ecom")
+    p_int.add_argument("--niche", type=tcore.niche_arg, default="ecom", help="Nisha: " + ", ".join(NICHE_TAXONOMY))
     p_int.add_argument("--query", default="")
     p_int.add_argument("--product", default="", help="Mahsulot yoki xizmat tavsifi")
     p_int.add_argument("--customer-profile", default="", help="Maqsadli mijoz profili")
@@ -1388,7 +1399,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_dt = sub.add_parser("detailed-targeting", help="6-statusli Detailed Targeting Accuracy Engine hisoboti")
     p_dt.add_argument("--product", default="")
-    p_dt.add_argument("--niche", choices=list(NICHE_TAXONOMY.keys()), default="ecom")
+    p_dt.add_argument("--niche", type=tcore.niche_arg, default="ecom", help="Nisha: " + ", ".join(NICHE_TAXONOMY))
     p_dt.add_argument("--customer-profile", default="")
     p_dt.add_argument("--problem", "--problem-solved", dest="problem_solved", default="")
     p_dt.add_argument("--needs", "--customer-needs", dest="customer_needs", default="")
@@ -1464,11 +1475,13 @@ def main(argv: list[str] | None = None) -> int:
 
     p_bp = sub.add_parser("launch-blueprint", help="10-bandlik tayyor Result-Maximizer Launch Blueprint (Targeting + Video Script + Ad Copy + Lead Quality Gate + 7-Day Protocol)")
     p_bp.add_argument("--product", required=True, help="Mahsulot yoki xizmat nomi")
-    p_bp.add_argument("--niche", choices=list(NICHE_TAXONOMY.keys()), default="ecom")
+    p_bp.add_argument("--niche", type=tcore.niche_arg, default="ecom", help="Nisha: " + ", ".join(NICHE_TAXONOMY))
     p_bp.add_argument("--daily-budget", type=tcore.positive_float, default=50.0)
     p_bp.add_argument("--aov", type=tcore.positive_float, default=None, help="O'rtacha chek (marja bilan birga maqsadli narxni beradi)")
     p_bp.add_argument("--margin-pct", type=tcore.positive_float, default=None, help="Yalpi marja foizi")
     p_bp.add_argument("--lead-to-sale-cvr", type=tcore.positive_float, default=None, help="Liddan sotuvga o'tish foizi")
+    p_bp.add_argument("--target-cpa", type=tcore.positive_float, default=None, help="Bitta natija uchun maqsadingiz (berilsa, chek va marja shart emas)")
+    p_bp.add_argument("--measured-cpa", type=tcore.positive_float, default=None, help="Hisobda o'lchangan natija narxi")
     p_bp.add_argument("--country", default="UZ")
     p_bp.add_argument("--language", default="uz")
     p_bp.add_argument("--currency", default="USD")
@@ -1481,7 +1494,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_mi = sub.add_parser("market-intel", help="Chuqur Auditoriya (4 JTBD segment), Raqobatchilar tahlili (Ad Library + Counter-Wedge) va Segmentga mos Offer generatori")
     p_mi.add_argument("--product", required=True, help="Mahsulot yoki xizmat nomi")
-    p_mi.add_argument("--niche", choices=list(NICHE_TAXONOMY.keys()), default="ecom")
+    p_mi.add_argument("--niche", type=tcore.niche_arg, default="ecom", help="Nisha: " + ", ".join(NICHE_TAXONOMY))
     p_mi.add_argument("--competitor", action="append", default=[], help="Raqobatchi nomi (bir nechta berish mumkin)")
     p_mi.add_argument("--price", type=tcore.positive_float, default=None, help="Mahsulot narxi / o'rtacha chek")
     p_mi.add_argument("--country", default="UZ")
@@ -1577,6 +1590,8 @@ def main(argv: list[str] | None = None) -> int:
                 video_format=args.format,
                 ad_account_id=args.account_id,
                 usd_rate=args.usd_rate,
+                target_cpa=args.target_cpa,
+                measured_cpa=args.measured_cpa,
             )
         elif args.command == "market-intel":
             res = analyze_audience_competitors_and_offers(
@@ -1602,7 +1617,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print("=" * 66)
-    print(f"  🎯 TYRION v10.1 META AUDIENCE ENGINE — {args.command.upper()}")
+    print(f"  🎯 TYRION v10.2 META AUDIENCE ENGINE — {args.command.upper()}")
     print("=" * 66)
     for k, v in res.items():
         if isinstance(v, (dict, list)) and v:

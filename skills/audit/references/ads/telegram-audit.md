@@ -9,8 +9,8 @@ This reference specifies evidence controls, account structures, targeting models
 Telegram Ads is a privacy-first, direct-response and channel-growth advertising platform operating on public Telegram channels and bots.
 
 Before auditing or recommending Telegram Ads:
-- Identify account currency (TON, Telegram Stars, or EUR via Fragment/authorized resellers).
-- Identify campaign destination (`t.me/channel`, `t.me/bot`, specific `t.me/post`, or external web URL).
+- Identify account currency (Gram, formerly Toncoin, funded through Fragment; or EUR through an authorised reseller). Telegram Stars only pay for ads of your own channel or bot.
+- Identify campaign destination (`t.me/channel`, `t.me/bot`, specific `t.me/post`, or external web URL; official pages disagree on external sites, so confirm in the ad account first).
 - Confirm daily budget cap, maximum CPM bid, target language, and geographic target.
 
 ---
@@ -36,7 +36,8 @@ Before auditing or recommending Telegram Ads:
 - **T05 — Content Moderation & Policy Compliance:**
   - **No Clickbait:** Exclamatory sensationalism ("SHOCKING", "YOU WON'T BELIEVE") triggers immediate rejection.
   - **Capitalization:** ALL CAPS words are prohibited unless they are registered trademarks or standard acronyms (e.g., B2B, AI, CRM).
-  - **Emoji Policy:** Max 1 emoji per ad, strictly relevant to context; no repetitive or flashy emoji sequences.
+  - **Emoji:** official rule bans excessive or gimmicky emoji without a number; house limit is 1.
+  - **Layout:** line breaks, bullet points and numbered lists are not allowed (https://ads.telegram.org/guidelines, section 2).
   - **Truth in Advertising:** No unverifiable claims, income guarantees ("Earn $10k/month"), or exaggerated superlatives ("The #1 best in the world").
 
 ### Conversational Funnel & Telemetry

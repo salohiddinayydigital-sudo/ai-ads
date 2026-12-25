@@ -267,6 +267,39 @@ class WrapperTests(Base):
                        "response": answer([call_row(date_start=..., date_stop=...)])}, level=None)
 
 
+class SamePlaceTests(Base):
+    """One account, one day, several saved answers: the money is counted once and stays with its own period."""
+
+    def test_the_account_id_has_one_spelling(self) -> None:
+        out = self.dir / "m.json"
+        snap = {"request": {"level": "ad", "ad_account_id": "2000000003"}, "captured_at": "2026-12-09T08:00:00Z", "response": answer([call_row()])}
+        for doc in (answer([call_row(account_id="2000000003")]), snap, answer([call_row()]), answer([call_row(account_id="act_2000000003")])):
+            (self.dir / "raw.json").write_text(json.dumps(doc), encoding="utf-8")
+            self.assertEqual(self.merge(out).returncode, 0)
+        rows = json.loads(out.read_text(encoding="utf-8"))["rows"]
+        self.assertEqual([(r["account_id"], r["spend"]) for r in rows], [("act_2000000003", 27)])
+
+    def test_an_account_named_later_takes_over_its_unnamed_rows(self) -> None:
+        out = self.dir / "m.json"
+        for doc in (answer([call_row()]), answer([call_row(account_id="2000000003")])):
+            (self.dir / "raw.json").write_text(json.dumps(doc), encoding="utf-8")
+            self.assertEqual(self.merge(out).returncode, 0)
+        self.assertEqual([r["account_id"] for r in json.loads(out.read_text(encoding="utf-8"))["rows"]], ["act_2000000003"])
+
+    def snap(self, level: str, since: str, until: str, account: str, *ids: str) -> dict:
+        rows = [{"id": i, "name": "SYN " + i, "amount_spent": money("60.00")} for i in ids]
+        return {"request": {"level": level, "ad_account_id": account, "time_range": {"since": since, "until": until}}, "response": answer(rows)}
+
+    def test_each_page_keeps_its_own_period_and_account(self) -> None:
+        doc = self.norm([self.snap("campaign", "2026-12-01", "2026-12-07", "1", "11"), self.snap("campaign", "2026-12-08", "2026-12-14", "2", "22")], level=None)
+        self.assertEqual([(r["entity_id"], r["date"], r["period_end"], r["account_id"]) for r in doc["rows"]],
+                         [("11", "2026-12-01", "2026-12-07", "act_1"), ("22", "2026-12-08", "2026-12-14", "act_2")])
+
+    def test_pages_of_different_levels_are_refused(self) -> None:
+        with self.assertRaisesRegex(nz.NormalizeError, "daraja"):
+            self.norm([self.snap("campaign", "2026-12-01", "2026-12-07", "1", "11"), self.snap("adset", "2026-12-08", "2026-12-14", "1", "22")], level=None)
+
+
 class StatusTests(Base):
     def test_delivery_problem_reaches_the_row(self) -> None:
         row = self.norm(answer([call_row(delivery={"status": "off", "substatuses": ["account_needs_credit"]}, daily_budget=money("13.00"))]))["rows"][0]

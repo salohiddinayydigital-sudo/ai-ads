@@ -68,9 +68,10 @@ class CapCurrencyTests(unittest.TestCase):
         case = tg.Base("setUp")
         case.setUp()
         try:
+            call = {"entity_id": "123456", "daily_budget": 115_000_000}  # Meta summani tiyinda oladi
             case.put(tg.packet(proposal={"current_daily": 1_000_000, "proposed_daily": 1_150_000},
-                               pre_state={"daily_budget": 1_000_000}, currency="UZS"))
-            res = case.ev(tinput={"entity_id": "123456", "daily_budget": 1_150_000}, profile="strict")
+                               call={"tool": "ads_update_entity", "args": call}, currency="UZS"))
+            res = case.ev(tinput=call, profile="strict")
             self.assertEqual(res["decision"], "allow", res)
         finally:
             case.tearDown()

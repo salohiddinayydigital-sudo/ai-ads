@@ -206,6 +206,13 @@ class CertaintyWordingTests(unittest.TestCase):
         self.assertNotIn("majburiy", out)
         self.assertIn("e'tiborsiz", out)
 
+    def test_a_matching_workflow_does_not_turn_it_into_an_order(self) -> None:
+        out = self.run_route("reklama ishga tushirish rejasi", False)
+        self.assertIn("workflow=", out)
+        self.assertIn("e'tiborsiz", out)
+        self.assertNotIn("chaqirmasdan javob yozmang", out)
+        self.assertIn("chaqirmasdan javob yozmang", self.run_route("reklama ishga tushirish rejasi", True))
+
     def test_clear_requests_and_workspaces_stay_mandatory(self) -> None:
         self.assertIn("majburiy", self.run_route("Meta reklama byudjeti qancha bo'lsin", False))
         self.assertIn("majburiy", self.run_route("sotuv skripti kerak", True))

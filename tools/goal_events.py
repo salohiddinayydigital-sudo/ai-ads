@@ -135,6 +135,42 @@ def by_goal(rows: list[dict], event: str | None) -> list[dict]:
     return sorted(groups.values(), key=lambda g: (g["event"] != event, -g["spend"]))
 
 
+LEVELS = ("campaign", "adset", "ad")
+
+
+def one_level(rows: list[dict], level: str | None = None) -> list[dict]:
+    """A campaign row and the rows of its ads are the same money. Keep one level per account: campaign, else ad set, else ad.
+    An "unknown" account is the platform's only named one, if there is exactly one."""
+    if level:
+        return [r for r in rows if r.get("level") == level]
+    named: dict[object, set] = {}
+    for r in rows:
+        if r.get("account_id") not in (None, "", "unknown"):
+            named.setdefault(r.get("platform"), set()).add(r["account_id"])
+
+    def place(r: dict) -> tuple:
+        known = named.get(r.get("platform"), set())
+        acc = r.get("account_id")
+        return r.get("platform"), next(iter(known)) if acc in (None, "", "unknown") and len(known) == 1 else acc
+
+    def rank(r: dict) -> int:
+        return LEVELS.index(r["level"]) if r.get("level") in LEVELS else len(LEVELS)
+
+    top: dict[tuple, int] = {}
+    for r in rows:
+        top[place(r)] = min(rank(r), top.get(place(r), len(LEVELS)))
+    return [r for r in rows if rank(r) == top[place(r)]]
+
+
+def one_currency(rows: list[dict]) -> str:
+    """The currency of the rows ("" when none is written). Two currencies cannot be added, so they are an error."""
+    found = sorted({str(r["currency"]).upper() for r in rows if r.get("currency")})
+    if len(found) > 1:
+        raise ValueError(f"ma'lumotda bir nechta valyuta bor ({', '.join(found)}): ularni qo'shib bo'lmaydi. "
+                         "Har bir valyutadagi hisobni alohida faylga oling (normalize --out boshqa nom bilan)")
+    return found[0] if found else ""
+
+
 def split_blocks_daily(row: dict) -> bool:
     """Kesimli qator kunlik tarixga yaramaydimi? Meta natijani kesimlar bo'yicha qayta taqsimlaydi (bir qismi hech qaysi kesimga tushmaydi);
     Google va Yandex'da qurilma/hudud kesimlari oddiy qo'shiladi."""

@@ -304,10 +304,14 @@ def compute_baseline(rows: list[dict], event: str | None = None, level: str | No
     rows = [r for r in rows if isinstance(r.get("date"), str)]
     if not rows:
         return {"error": "metrics bo'sh yoki 'date' yo'q"}
-    if level is None:
-        present = {r.get("level") for r in rows}
-        level = next((lv for lv in ("campaign", "adset", "ad") if lv in present), str(rows[0].get("level") or "campaign"))
-    rows = [r for r in rows if r.get("level") == level]
+    rows = ge.one_level(rows, level)
+    if not rows:
+        return {"error": f"'{level}' darajasidagi qator yo'q"}
+    level = level or "/".join(lv for lv in ge.LEVELS if any(r.get("level") == lv for r in rows)) or "campaign"
+    try:
+        ge.one_currency(rows)
+    except ValueError as exc:
+        return {"error": str(exc)}
     if any(ge.split_blocks_daily(r) or str(r.get("period_end") or r["date"]) > r["date"] for r in rows):
         return {"error": "kunlik, kesimsiz ma'lumot kerak: eksportda faqat 'By time → Day' (По времени → День) tanlang"}
     missing = ""

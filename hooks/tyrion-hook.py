@@ -314,7 +314,8 @@ def cmd_route(_args: argparse.Namespace) -> int:
     # Boshqa loyihada bitta so'z ("sotuv", "lid") tasodifan chiqishi mumkin: u holda bu buyruq emas, taklif.
     sure = workspace or len({m.group(0).lower() for m in STRONG_MARKETING_RE.finditer(prompt)}) >= 2
     first = ("BIRINCHI QADAM (majburiy): Skill tool bilan `tyrion` skilini chaqiring" if sure
-             else "Agar so'rov haqiqatan reklama yoki marketing haqida bo'lsa: Skill tool bilan `tyrion` skilini chaqiring (aks holda bu qatorni e'tiborsiz qoldiring)")
+             else "Agar so'rov haqiqatan reklama yoki marketing haqida bo'lsa: Skill tool bilan `tyrion` skilini chaqiring")
+    order, other = ("; uni chaqirmasdan javob yozmang", "") if sure else ("", " Boshqa mavzu bo'lsa, bu qatorni e'tiborsiz qoldiring.")
     try:
         sys.path.insert(0, str(TOOLS))
         import importlib
@@ -328,12 +329,12 @@ def cmd_route(_args: argparse.Namespace) -> int:
     if ep:
         spec = [s["agent"] for s in ep["stages"] if s["agent"] != "conductor"]
         flow = " > ".join("||".join(lvl) for lvl in ep["parallel_levels"])
-        print(f"[tyrion-route] workflow={ep['workflow_id']} primary={plan['primary_agent']} mutaxassislar={len(set(spec))} bosqichlar: {flow}. {first} va javobni shu skill protokoli bo'yicha tuzing; uni chaqirmasdan javob yozmang. Mutaxassislar uni qayta chaqirmaydi.")
+        print(f"[tyrion-route] workflow={ep['workflow_id']} primary={plan['primary_agent']} mutaxassislar={len(set(spec))} bosqichlar: {flow}. {first} va javobni shu skill protokoli bo'yicha tuzing{order}. Mutaxassislar uni qayta chaqirmaydi.{other}")
     else:
         sup = ",".join(plan.get("supporting_agents", [])) or "-"
         guess = plan.get("agent_choice", {}).get("trust") == "low"
         note = "TAXMIN (faqat so'z o'xshashligi; so'rov ma'nosiga qarab mos mutaxassisni o'zingiz tanlang) " if guess else ""
-        print(f"[tyrion-route] {note}primary={plan['primary_agent']} yordamchi={sup} skill={','.join(plan.get('required_skills', []))} . {first} va shu protokol bo'yicha javob bering.")
+        print(f"[tyrion-route] {note}primary={plan['primary_agent']} yordamchi={sup} skill={','.join(plan.get('required_skills', []))} . {first} va shu protokol bo'yicha javob bering.{other}")
     return 0
 
 

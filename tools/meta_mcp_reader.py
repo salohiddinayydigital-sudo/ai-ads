@@ -250,6 +250,9 @@ def window_of(request: dict, captured_at: Any) -> tuple[str, str] | None:
     return since.isoformat(), until.isoformat()
 
 
+PAGE_KEY = "_page"
+
+
 def read_answers(raw: Any) -> tuple[list[Any], dict[str, Any]]:
     """Entity rows of one or many saved answers + hints (level, account, currency, window, next_cursor, warnings, synthetic)."""
     raw = _unwrap(raw)
@@ -263,23 +266,25 @@ def read_answers(raw: Any) -> tuple[list[Any], dict[str, Any]]:
     hints: dict[str, Any] = {"warnings": []}
     drafts = False
     _take_hints(outer, hints)
+    levels: set[str] = set()
     for page in pages:
-        page = _unwrap(page)
+        page, start, own = _unwrap(page), len(rows), dict[str, Any]()
         if isinstance(page, dict) and "response" in page:  # snapshot wrapper: {request, captured_at, response}
             request = page["request"] if isinstance(page.get("request"), dict) else {}
-            _take_hints(request, hints)
+            _take_hints(request, own)
             window = window_of(request, page.get("captured_at"))
             if window:
-                hints.setdefault("window", window)
+                own["window"] = window
             if page.get("synthetic") is True:
                 hints["synthetic"] = True
             page = _unwrap(page["response"])
         if isinstance(page, list):
             rows.extend(page)
+            _stamp(rows, start, own, hints, levels)
             continue
         if not isinstance(page, dict):
             raise McpShapeError("MCP javobi JSON obyekt emas: `ads_get_ad_entities` javobini o'zgartirmasdan saqlang")
-        _take_hints(page, hints)
+        _take_hints(page, own)
         paging = page.get("pagination")
         hints["next_cursor"] = paging.get("next_cursor") if isinstance(paging, dict) else page.get("next_cursor")
         info = page.get("additional_info")
@@ -297,10 +302,27 @@ def read_answers(raw: Any) -> tuple[list[Any], dict[str, Any]]:
                 rows.append(page)
             else:
                 raise McpShapeError("MCP javobida `ad_entities` topilmadi: `ads_get_ad_entities` javobini to'liq saqlang")
+        _stamp(rows, start, own, hints, levels)
+    if len(levels) > 1:
+        raise McpShapeError(f"faylda har xil daraja bor ({', '.join(sorted(levels))}): bitta pul ikki marta sanaladi. Har darajani alohida fayl qiling")
     if not rows:
         raise McpShapeError("bu qoralama (ad_drafts) javobi, unda sarf va natija bo'lmaydi: so'rovni `object_state` siz takrorlang" if drafts else
                             "MCP javobi bo'sh: tanlangan davr va filtrga mos obyekt yo'q")
     return rows, hints
+
+
+def _stamp(rows: list[Any], start: int, own: dict[str, Any], hints: dict[str, Any], levels: set[str]) -> None:
+    """Rows remember the period, account and currency of the answer they came in: the first page must not decide for the others."""
+    if own.get("synthetic"):
+        hints["synthetic"] = True
+    if own.get("level"):
+        levels.add(str(own["level"]))
+    for k, v in own.items():
+        hints.setdefault(k, v)
+    page = {k: v for k, v in own.items() if k not in ("synthetic", "level")}
+    for i in range(start, len(rows) if page else start):
+        if isinstance(rows[i], dict):
+            rows[i] = {**rows[i], PAGE_KEY: page}
 
 
 def _is_row(x: Any) -> bool:

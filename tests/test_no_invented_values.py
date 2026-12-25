@@ -136,10 +136,11 @@ class ChangePacketTests(unittest.TestCase):
 
 class AdCopyTests(unittest.TestCase):
     def test_emoji_are_counted_as_people_see_them(self) -> None:
-        for text in ("Kanal ⭐⭐⭐ bor", "Salom 🇺🇿 dunyo 🇩🇪", "1️⃣ va 2️⃣ qadam"):
-            self.assertFalse(guard.check_ad_copy("telegram", text)["passed"], text)
+        for text, n in (("Kanal ⭐⭐⭐ bor", 3), ("Salom 🇺🇿 dunyo 🇩🇪", 2), ("1️⃣ va 2️⃣ qadam", 2)):
+            self.assertIn(f"Matnda {n} ta emoji", " ".join(guard.check_ad_copy("telegram", text)["warnings"]), text)
         for text in ("Yaxshi xabar ⭐", "Oila uchun 👨\u200d👩\u200d👧", "Zo'r 👍🏽", "Brend™ → kiring → oling"):
-            self.assertTrue(guard.check_ad_copy("telegram", text)["passed"], text)
+            res = guard.check_ad_copy("telegram", text)
+            self.assertEqual((res["passed"], res["warnings"]), (True, []), text)
 
     def test_uzbek_cyrillic_caps_and_ru_en_promises(self) -> None:
         for word in ("ҚИЗИҚ", "ЎЗБЕКИСТОН", "ҲАММА"):

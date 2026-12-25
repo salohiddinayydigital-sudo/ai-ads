@@ -83,6 +83,23 @@ GEO_TO_MARKET = {
 }
 
 
+_COUNTRY_OF_MARKET = {"uz": "UZ", "us": "US", "uk": "GB", "in": "IN"}
+
+
+def country_code(geo: str, default: str = "UZ") -> str:
+    """Davlat kodi (UZ, KZ, DE) yoki GLOBAL. Bitta davlatli bozorning shahri ham o'qiladi (Toshkent -> UZ); boshqasi xato beradi."""
+    raw = str(geo or "").strip()
+    name = raw.lower().replace("‘", "'").replace("’", "'").replace("ʻ", "'")
+    if not name:
+        return default
+    if name in ("global", "world", "worldwide", "all"):
+        return "GLOBAL"
+    code = _COUNTRY_OF_MARKET.get(GEO_TO_MARKET.get(name, ""))
+    if code or re.fullmatch(r"[a-z]{2}", name):
+        return code or name.upper()
+    raise ValueError(f"geo: '{raw}' uchun davlat kodi kerak (masalan UZ, KZ, DE)")
+
+
 def configured_default_market() -> str:
     """Default market: `TYRION_MARKET`, then the plugin setting `default_market`, then `global`."""
     for key in ("TYRION_MARKET", "CLAUDE_PLUGIN_OPTION_DEFAULT_MARKET"):

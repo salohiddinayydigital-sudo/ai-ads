@@ -48,6 +48,40 @@ class ArgumentTests(unittest.TestCase):
         self.refused("tyrion_meta_audience", {**base, "margin_pct": 40, "lead_to_sale_cvr": 0.25}, "lead_to_sale_cvr")
         self.assertTrue(mcp.call_tool("tyrion_meta_audience", {**base, "margin_pct": 40}))
 
+    def test_a_real_half_percent_can_be_said(self) -> None:
+        base = {"niche": "edu", "daily_budget": 100, "aov": 100, "margin_pct": 40}
+        self.refused("tyrion_meta_audience", {**base, "lead_to_sale_cvr": 0.5}, "0.5%")
+        self.assertAlmostEqual(mcp.call_tool("tyrion_meta_audience", {**base, "lead_to_sale_cvr": "0.5%"})["estimated_target_cpa"], 0.13, places=2)
+
+    def test_an_empty_optional_choice_means_the_default(self) -> None:
+        self.assertEqual(mcp.checked_args("tyrion_universal_router", {"query": "meta reklama audit", "context_mode": "", "caller": ""}), {"query": "meta reklama audit"})
+        self.assertEqual(mcp.checked_args("tyrion_meta_live_insights", {"primary_conversion": "", "target_cpa": ""}), {})
+
+    def test_a_new_launch_cannot_hide_a_known_budget(self) -> None:
+        self.refused("tyrion_spend_guard", {"current_daily": 100, "new_launch": True, "proposed_daily": 1000, "max_daily_cap": 2000, "currency": "USD"}, "new_launch", "current_daily")
+
+    def test_the_blueprint_uses_the_target_the_user_gave(self) -> None:
+        res = mcp.call_tool("tyrion_meta_audience", {"mode": "launch-blueprint", "niche": "edu", "daily_budget": 20, "product": "IELTS", "target_cpa": 2})
+        unit = res["1_unit_economics_and_guardrails"]
+        self.assertEqual(unit["target_cpa"], 2)
+        self.assertGreater(unit["stop_loss_kill_cpa"], 2)
+        self.assertNotIn("UNKNOWN", unit["target_cpa_basis"])
+
+    def test_fields_a_mode_does_not_use_are_named(self) -> None:
+        res = mcp.call_tool("tyrion_meta_audience", {"niche": "edu", "daily_budget": 20, "proof": "120 bitiruvchi", "problem": "x"})
+        self.assertEqual(sorted(res["ignored_args"]["fields"]), ["problem", "proof"])
+        self.assertNotIn("ignored_args", mcp.call_tool("tyrion_meta_audience", {"niche": "edu", "daily_budget": 20}))
+
+    def test_a_city_becomes_its_country_in_research_links(self) -> None:
+        def links(geo: str) -> dict:
+            res = mcp.call_tool("tyrion_meta_audience", {"mode": "market-intel", "niche": "edu", "product": "IELTS", "geo": geo})
+            return res["2_competitor_teardown_and_gaps"]["official_ad_spy_links"]
+
+        self.assertIn("country=UZ&", links("Tashkent")["meta_ad_library_url"])
+        self.assertIn("region=KZ&", links("kz")["google_ads_transparency_url"])
+        self.assertIn("country=UZ&", links("")["meta_ad_library_url"])
+        self.refused("tyrion_meta_audience", {"mode": "market-intel", "niche": "edu", "product": "IELTS", "geo": "Atlantida"}, "davlat kodi")
+
     def test_values_sent_as_text_are_read(self) -> None:
         res = mcp.call_tool("tyrion_meta_audience", {"niche": "edu", "daily_budget": "20"})
         self.assertIn("20", res["formatted_daily_budget"])
@@ -55,6 +89,11 @@ class ArgumentTests(unittest.TestCase):
                          {"queries": ["IELTS", "SAT"], "validate_results": False})
         self.assertEqual(mcp.checked_args("tyrion_meta_detailed_targeting", {"queries": "IELTS, SAT"})["queries"], ["IELTS", "SAT"])
         self.assertEqual(mcp.call_tool("tyrion_run", {"tool": "calculator", "args": '["breakeven", "--help"]'})["exit_code"], 0)
+
+    def test_everyday_niche_names(self) -> None:
+        for word, niche in (("real estate", "real-estate"), ("ta\u02bclim", "edu"), ("o`quv markaz", "edu"), ("kiyim-kechak", "ecom"), ("uy joy", "real-estate"),
+                            ("avto salon", "auto"), ("barber shop", "beauty"), ("coffee shop", "local"), ("online shop", "ecom"), ("go'zallik saloni", "beauty")):
+            self.assertEqual(tcore.resolve_niche(word), niche, word)
 
     def test_command_line_as_one_string_is_refused_with_an_example(self) -> None:
         self.refused("tyrion_run", {"tool": "calculator", "args": "breakeven --help"}, "args", '["run"')

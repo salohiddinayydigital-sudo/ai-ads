@@ -1,4 +1,4 @@
-# Tyrion v10.1 — a paid-ads team inside your AI assistant
+# Tyrion v10.2 — a paid-ads team inside your AI assistant
 
 <!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=39 -->
 

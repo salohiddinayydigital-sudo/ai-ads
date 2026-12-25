@@ -1,16 +1,16 @@
 ---
 name: AGENTS
-description: "Tyrion v10.1 — kanonik agent shartnomasi: yagona qatlamlar, 22 agent (12 core + 10 targetolog) va orkestratsiya tartibi (Claude Code, Cursor, Codex, Windsurf)"
+description: "Tyrion v10.2 — kanonik agent shartnomasi: yagona qatlamlar, 22 agent (12 core + 10 targetolog) va orkestratsiya tartibi (Claude Code, Cursor, Codex, Windsurf)"
 tags: [router, agent, shartnoma, arxitektura, ecc]
 source: "ECC (affaan-m/ECC) naqshi asosida Tyrion uchun qurildi"
 updated: 2026-12-22
 ---
 
-# 🧠 TYRION v10.1 — KANONIK AGENT SHARTNOMASI
+# 🧠 TYRION v10.2 — KANONIK AGENT SHARTNOMASI
 
 > CLI: `tyrion_run <tool> <args…>` = MCP tool `tyrion_run` `{"tool": "<tool>", "args": [...]}`; runs from any folder, client data stays in the current project (repo fallback: `python3 tools/<tool>.py …`).
 
-> **Bir qator:** Tyrion v10.1 — pullik reklama va targetologiya uchun yopiq siklli tizim: 22 agent (12 core + 10 targetolog assistant), 22 skill, 100+ wiki qayd, 9 playbook, 6 kontekst, 42 slash buyruq (12 tasi model ko'radi) va 39 ta 0-token deterministik Python asbobi. Raqamlar `manifests/catalog.json` dan.
+> **Bir qator:** Tyrion v10.2 — pullik reklama va targetologiya uchun yopiq siklli tizim: 22 agent (12 core + 10 targetolog assistant), 22 skill, 100+ wiki qayd, 9 playbook, 6 kontekst, 42 slash buyruq (12 tasi model ko'radi) va 39 ta 0-token deterministik Python asbobi. Raqamlar `manifests/catalog.json` dan.
 
 <!-- tyrion:catalog agents=22 skills=22 wiki=101 playbooks=9 contexts=6 commands=51 rules=9 tools=39 -->
 

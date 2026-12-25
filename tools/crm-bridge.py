@@ -73,8 +73,12 @@ def phone_numbers(raw: str) -> list[str]:
     """Bir katakdagi bir nechta raqam ("90 123 45 67, 97 700 11 22") alohida-alohida; juda qisqa yoki uzun yozuv telefon emas."""
     if re.search(r"\d\s*[eE]\s*\+?\d", str(raw or "")):
         return []
-    out = [normalize_phone(part) for part in re.split(r"[,;/|\r\n]+|\s(?=\+)", str(raw or ""))]
-    return list(dict.fromkeys(p for p in out if 9 <= len(p) <= 15))
+    parts = [normalize_phone(part) for part in re.split(r"[,;/|\r\n]+|\s(?=\+)", str(raw or ""))]
+    out = [p for p in parts if 9 <= len(p) <= 15]
+    if not out:  # "90/123/45/67": belgi raqamlar orasini ajratgan, bu bitta telefon
+        whole = normalize_phone(raw)
+        out = [whole] if 11 <= len(whole) <= 13 else []
+    return list(dict.fromkeys(out))
 
 
 def _custom(fields: list, *keys: str) -> str:

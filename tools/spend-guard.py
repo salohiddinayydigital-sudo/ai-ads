@@ -7,7 +7,7 @@ No live account is ever modified. Recommendations are strictly validated:
   2. Daily limit: must not exceed the max daily spend ceiling
   3. Change Packet integrity: Rollback / Teskari qadam and Stop-loss must be sections or `label: value` fields with a
      real value (a keyword in passing or an unfilled template does not count); baseline, risk and approval are reported
-  4. Copy policy: Telegram Ads 160 characters, max 1 emoji, no ALL CAPS; Google Ads RSA
+  4. Copy policy: Telegram Ads 160 characters, no line breaks or lists, emoji and ALL CAPS checks; Google Ads RSA
   5. Tracking: CAPI event_id deduplication, fbp/fbc, hashed user data
 
 Exit codes: 0 = passed · 1 = gate BLOCKED · 2 = validation error (nan/inf, negative, missing file).
@@ -255,10 +255,13 @@ def check_ad_copy(platform: str, text: str, headline: str = "", destination_url:
         elif char_count == 0:
             errors.append("Reklama matni bo'sh bo'lishi mumkin emas.")
 
-        # Emoji siyosati (maksimal 1 ta kontekstga mos emoji)
+        # https://ads.telegram.org/guidelines (2026-12-25): "haddan tashqari" emoji taqiqlangan, aniq son yo'q
         emojis = _EMOJI_RE.findall(text)
         if len(emojis) > 1:
-            errors.append(f"Telegram Ads siyosati bo'yicha ko'pi bilan 1 ta emoji ruxsat etiladi (hozirda: {len(emojis)} ta: {' '.join(emojis)}).")
+            warnings.append(f"Matnda {len(emojis)} ta emoji bor ({' '.join(emojis)}). Telegram haddan tashqari emojini rad etadi, aniq son aytmaydi: 1 ta qoldirish xavfsizroq.")
+
+        if re.search(r"[\r\n]|[•▪●◦‣]|(?:^|\s)\d{1,2}[).]\s.*\s\d{1,2}[).]\s", text):
+            errors.append("Telegram Ads matnida qator tashlash, bullet va raqamli ro'yxat taqiqlangan: bitta yaxlit gap qilib yozing.")
 
         # ALL CAPS tekshiruvi (faqat qisqartmalar ruxsat etiladi)
         allowed_acronyms = {"CRM", "AI", "B2B", "B2C", "ROI", "ROAS", "CPA", "CPL", "CTR", "CPC", "CPM", "TON", "USD", "UZS", "EUR", "SEO", "PMAX", "CBO", "ABO", "ASC", "SMS", "API"}
@@ -270,6 +273,8 @@ def check_ad_copy(platform: str, text: str, headline: str = "", destination_url:
         # Havola tekshiruvi
         if destination_url:
             valid_dest = destination_url.startswith(("https://t.me/", "t.me/", "@", "https://"))
+            if valid_dest and destination_url.startswith("https://") and not destination_url.startswith("https://t.me/"):
+                warnings.append("Bu tashqi sayt havolasi. Telegram'ning boshlang'ich qo'llanmasi faqat t.me kanal/botga ruxsat beradi, siyosat sahifasi esa saytlarni ham tilga oladi: kabinetingiz qabul qilishini oldin tekshiring.")
             if not valid_dest:
                 warnings.append("Telegram Ads manzili 't.me/...', '@kanal', yoki tasdiqlangan HTTPS domen bo'lishi kerak.")
 
@@ -384,15 +389,6 @@ def _human(packet: dict) -> str:
                       f"  Orqaga qaytarish: {rb.get('tool') or rb.get('note')}", f"  Muddati: {packet.get('expires_at')}"])
 
 
-def _packet_amount(key: str, value: float, tool: str, currency: str) -> float:
-    """API birligidagi summa (sent, micros) -> pul (13.00)."""
-    import spend_gate as sg  # noqa: PLC0415
-
-    if "micros" in key:
-        return value / 1e6
-    return value / 100 if tool.startswith("ads_") and currency not in sg.ZERO_DECIMAL else value
-
-
 def cmd_packet_new(args: argparse.Namespace) -> int:
     """change-packet.v1: aynan bitta chaqiruv uchun, tasdiqsiz. Summalar chaqiruvning o'zidan olinadi, qo'lda yozilmaydi."""
     import datetime as _dt
@@ -411,28 +407,33 @@ def cmd_packet_new(args: argparse.Namespace) -> int:
         currency = args.currency.strip().upper()
         if not re.fullmatch(r"[A-Z]{3}", currency):
             raise ValueError("--currency ISO kodi bo'lsin (USD, UZS, ...): summalar birligi shunga bog'liq")
-        proposal: dict = {k: v for k, v in eff["money"]}
-        daily = [_packet_amount(sg._snake(k), v, tool, currency) for k, v in eff["money"] if sg.BUDGET_KEY_RE.search(sg._snake(k)) and "lifetime" not in sg._snake(k)]
-        if daily:
-            proposal.update({"proposed_daily": max(daily), **({"current_daily": args.current_daily} if args.current_daily is not None else {})})
-            if args.current_daily is None and not eff["creating"]:
-                raise ValueError("--current-daily shart: hozirgi kunlik byudjetsiz 20% qoidasini tekshirib bo'lmaydi (ads_get_ad_entities dan o'qing)")
+        proposal: dict = {}
+        budgets = sg.call_budgets(tool, call_args, currency)
+        for kind, current in (("daily", args.current_daily), ("lifetime", args.current_lifetime)):
+            if kind not in budgets:
+                continue
+            proposal[f"proposed_{kind}"] = budgets[kind]
+            if current is not None:
+                proposal[f"current_{kind}"] = current
+            elif not eff["creating"]:
+                raise ValueError(f"--current-{kind} shart: hozirgi byudjetsiz 20% qoidasini tekshirib bo'lmaydi (ads_get_ad_entities dan o'qing)")
         if eff["status"]:
             proposal["status"] = eff["status"]
-        if not eff["creating"]:
-            proposal.update({k: eff["fields"][k] for k in eff["other"]})
         now = _dt.datetime.now(_dt.timezone.utc)
         client = tcore.safe_slug(args.client)
+        known = {i: {"currency": currency, "daily_budget": args.current_daily, "lifetime_budget": args.current_lifetime} for i in sg.main_ids(call_args)}
         packet = {"schema": "change-packet.v1", "id": f"{now:%Y%m%d-%H%M%S}-{sg.call_sha256(tool, call_args)[:6]}", "client": client,
                   "entity": sorted(sg.target_ids(call_args)) if not eff["creating"] else f"new:{tool}", "proposed_tool": tool,
-                  "kind": "budget" if daily and not eff["creating"] else "create" if eff["creating"] else (eff["status"] or "update").lower(),
-                  "summary": sg.describe_call(tool, call_args), "reason": args.reason, "proposal": proposal, "currency": currency,
+                  "kind": "budget" if budgets and not eff["creating"] else "create" if eff["creating"] else (eff["status"] or "update").lower(),
+                  "call": {"tool": tool, "args": sg.canonical_args(call_args)},
+                  "summary": sg.describe_call(tool, call_args, known, currency=currency), "reason": args.reason, "proposal": proposal, "currency": currency,
                   "baseline": args.baseline, "risk": args.risk, "stop_loss": args.stop_loss, "rollback": args.rollback,
                   "approved_by_user": False, "approved_at": None, "created_at": now.isoformat(timespec="seconds")}
         if args.max_cap is not None:
             packet["max_daily_cap"] = args.max_cap
+        if args.max_lifetime_cap is not None:
+            packet["max_lifetime_cap"] = args.max_lifetime_cap
         errors = sg.packet_content_errors(packet) + check_change_packet(json.dumps(packet, ensure_ascii=False))["errors"]
-        errors += sg.uncovered_changes(packet, tool, call_args)
         if errors:
             raise ValueError("; ".join(dict.fromkeys(errors)))
         target = (Path(args.clients_dir) if args.clients_dir else tcore.clients_root()) / client / "changes" / f"{packet['id']}.json"
@@ -604,6 +605,8 @@ def main() -> int:
     p_new.add_argument("--currency", required=True, help="Akkaunt valyutasi (USD, UZS, ...)")
     p_new.add_argument("--current-daily", type=tcore.positive_float, default=None, help="Hozirgi kunlik byudjet, pulda (13.00)")
     p_new.add_argument("--max-cap", type=tcore.positive_float, default=None, help="Kunlik ship, pulda (yangi obyekt uchun shart)")
+    p_new.add_argument("--current-lifetime", type=tcore.positive_float, default=None, help="Hozirgi umumiy (lifetime) byudjet, pulda")
+    p_new.add_argument("--max-lifetime-cap", type=tcore.positive_float, default=None, help="Umumiy byudjet shipi, pulda (yangi obyekt uchun shart)")
     p_new.add_argument("--reason", required=True)
     p_new.add_argument("--rollback", required=True, help="Orqaga qaytarish qadami")
     p_new.add_argument("--stop-loss", required=True, help="Qachon to'xtatiladi")

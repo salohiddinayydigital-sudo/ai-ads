@@ -55,7 +55,6 @@ DEFAULT_CONFIG: dict = {
     "spend_spike_factor": 2.0,
     "min_spike_history_days": 5,
 }
-LEVELS = ("campaign", "adset", "ad")
 SEV_ORDER = {"critical": 3, "warning": 2, "info": 1}
 BAD_DELIVERY = {
     "learning_limited": ("warning", "Learning-limited: byudjet/audit yetarli emas, tuzilmani birlashtirishni ko'rib chiqing"),
@@ -107,17 +106,16 @@ def load_rows(doc) -> list[dict]:
                 f"qatorlar {', '.join(map(str, r['breakdown']))} bo'yicha bo'lingan. Kunlik tekshiruv uchun kesimsiz ma'lumot oling; "
                 "kesimni `ad-export-analyzer analyze --metrics` ko'rsatadi")
         out.append(r)
+    try:
+        ge.one_currency(out)
+    except ValueError as exc:
+        raise PulseError(str(exc)) from None
     return out
 
 
 def pick_level(rows: list[dict], level: str | None = None) -> list[dict]:
     """Ikki marta sanamaslik uchun bitta daraja (campaign > adset > ad)."""
-    present = {r.get("level") for r in rows}
-    if level:
-        chosen = level
-    else:
-        chosen = next((lv for lv in LEVELS if lv in present), None)
-    return [r for r in rows if chosen is None or r.get("level") == chosen]
+    return ge.one_level(rows, level)
 
 
 _num = ge.number

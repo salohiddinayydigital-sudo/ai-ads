@@ -346,5 +346,63 @@ class BreakdownEffectTests(unittest.TestCase):
         self.assertIn("mutanosib", ae.analyze_breakdown_effect("Feed", 50, 10, "Reels", 50, 11)["explanation"])
 
 
+
+def m_row(**over) -> dict:
+    return {"date": day(0), "platform": "meta", "account_id": "act_1", "level": "campaign", "entity_id": "1", "entity_name": "Lidlar", "spend": 100, "currency": "USD",
+            "source": "csv", "evidence_label": "UNVERIFIED", "synthetic": True, "conversions": {"lead": 5}, **over}
+
+
+class DoNotAddTheseTests(Base):
+    """Sums that are not true: two currencies, a campaign plus its own ads, a total row plus the only campaign."""
+
+    def analyze_metrics(self, rows: list[dict], *extra: str):
+        path = self.dir / "m.json"
+        path.write_text(json.dumps({"schema": "metrics.v1", "rows": rows}), encoding="utf-8")
+        return run_tool_inproc("ad-export-analyzer.py", "analyze", "--metrics", str(path), "--json", *extra)
+
+    def test_two_currencies_are_never_one_total(self) -> None:
+        rows = [m_row(), m_row(date=day(1), currency="UZS", spend=100000)]
+        res = self.analyze_metrics(rows)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("valyuta", res.stderr)
+        self.assertEqual(self.analyze_metrics(rows, "--only-currency", "USD").returncode, 0)
+        with self.assertRaisesRegex(pulse.PulseError, "valyuta"):
+            pulse.run_pulse({"rows": rows})
+        with self.assertRaisesRegex(ValueError, "valyuta"):
+            rh.build_model({}, rows, [], [], "uz")
+
+    def test_same_name_in_two_currencies_is_not_summed_by_the_reader(self) -> None:
+        rows = [{"Day": day(0), "Campaign name": "Lidlar", "Spend": s, "Currency": c, "Leads": 3} for s, c in ((10, "USD"), (100000, "UZS"))]
+        doc = nz.normalize("generic_csv", self.csv("two.csv", rows), level="campaign", platform="meta")
+        self.assertEqual(sorted((r["currency"], r["spend"]) for r in doc["rows"]), [("USD", 10), ("UZS", 100000)])
+
+    def test_a_campaign_and_its_ads_are_the_same_money(self) -> None:
+        rows = [m_row(), m_row(level="ad", entity_id="9", entity_name="Reklama")]
+        res = json.loads(self.analyze_metrics(rows).stdout)
+        self.assertEqual(res["summary"]["total_spend"] if "summary" in res else res["total_spend"], 100)
+        self.assertTrue(any("daraja" in w for w in res["warnings"]))
+
+    def test_accounts_saved_at_different_levels_both_stay(self) -> None:
+        rows = [m_row(), m_row(level="ad", entity_id="9"), m_row(account_id="act_2", level="adset", entity_id="7", spend=40)]
+        self.assertEqual(sum(r["spend"] for r in pulse.pick_level(rows)), 140)
+
+    def test_the_total_row_of_a_single_campaign_is_skipped(self) -> None:
+        rows = [{"Campaign name": n, "Amount spent (USD)": 100, "Results": "", "Reporting starts": day(0), "Reporting ends": day(6)} for n in ("", "Lidlar")]
+        self.assertEqual([d["name"] for d in ae.analyze_export(self.csv("one.csv", rows), target_cpa=5)["decisions"]], ["Lidlar"])
+
+    def test_a_channel_is_judged_by_its_own_result(self) -> None:
+        rows = [m_row(spend=20, conversions={"lead": 4}), m_row(platform="google", account_id="g", entity_id="5", spend=100, conversions={"conversion": 20})]
+        google = next(c for c in rh.build_model({"goals": {"primary_event": "Lead"}}, rows, [], [], "en")["channels"] if c["platform"].startswith("google"))
+        self.assertEqual((google["conv"], google["cpa"]), (20, 5))
+        self.assertIn("·", google["platform"])
+
+    def test_the_report_makes_its_own_folder(self) -> None:
+        path = self.dir / "m.json"
+        path.write_text(json.dumps({"schema": "metrics.v1", "rows": [m_row()]}), encoding="utf-8")
+        out = self.dir / "output" / "demo" / "r.html"
+        res = run_tool_inproc("report-html.py", "--metrics", str(path), "--out", str(out), "--md", str(self.dir / "md" / "r.md"))
+        self.assertEqual((res.returncode, out.is_file()), (0, True))
+
+
 if __name__ == "__main__":
     unittest.main()

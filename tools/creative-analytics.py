@@ -54,7 +54,9 @@ def parse_name(name: str) -> dict:
 def load_rows(path: str) -> list[dict]:
     d = json.loads(Path(path).read_text(encoding="utf-8"))
     rows = d["rows"] if isinstance(d, dict) else d
-    return [r for r in rows if r.get("level", "ad") == "ad"]
+    rows = [r for r in rows if r.get("level", "ad") == "ad"]
+    ge.one_currency(rows)
+    return rows
 
 
 def _metrics(a: dict) -> dict:

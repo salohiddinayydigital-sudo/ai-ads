@@ -124,10 +124,7 @@ def _collect_ids(obj, out: set[str]) -> None:
     if isinstance(obj, dict):
         for k, v in obj.items():
             if ID_KEY_RE.search(str(k)):
-                if isinstance(v, (str, int)):
-                    out.add(str(v))
-                elif isinstance(v, list):
-                    out.update(str(x) for x in v if isinstance(x, (str, int)))
+                out.update(str(x) for x in (v if isinstance(v, list) else [v]) if isinstance(x, (str, int)) and not isinstance(x, bool) and str(x).strip())
             _collect_ids(v, out)
     elif isinstance(obj, list):
         for x in obj:
@@ -148,6 +145,30 @@ def target_ids(tool_input) -> set[str]:
     return ids or payload_entity_ids({k: v for k, v in c.items() if k in ACCOUNT_ID_KEYS})
 
 
+def _id_pairs(obj, out: list[tuple[str, str]]) -> None:
+    for k, v in (obj.items() if isinstance(obj, dict) else enumerate(obj) if isinstance(obj, list) else ()):
+        if isinstance(k, str) and ID_KEY_RE.search(k):
+            one: set[str] = set()
+            for x in v if isinstance(v, list) else [v]:
+                one.clear()
+                _collect_ids({"id": x}, one)
+                out.extend((_snake(k), i) for i in one)
+        _id_pairs(v, out)
+
+
+def main_ids(tool_input) -> list[str]:
+    """The changed object first: a parent campaign id in the same call must not lend its name or its budget to an ad group."""
+    c = canonical_args(tool_input)
+    named: list[tuple[str, str]] = []
+    _id_pairs({"entity_id": c.get("entity_id"), "object_ids": c.get("object_ids")}, named)
+    if not named:
+        pairs: list[tuple[str, str]] = []
+        _id_pairs(c, pairs)
+        for rx in (r"(?:^|_)ad_ids?$", r"ad_?(?:group|set)_ids?$", r"campaign_ids?$"):
+            named = named or [p for p in pairs if re.search(rx, p[0])]
+    return list(dict.fromkeys(i for _k, i in named)) or sorted(target_ids(tool_input))
+
+
 def _parse_ts(value) -> dt.datetime | None:
     if not isinstance(value, str) or not value.strip():
         return None
@@ -163,21 +184,38 @@ def _spend_guard():
     return importlib.import_module("spend-guard")
 
 
-def _packet_money_errors(packet: dict, base: str) -> list[str]:
+def money_units(key: str, value: float, tool: str, currency: str) -> float:
+    """API birligidagi summa (sent, micros) -> pul (13.00)."""
+    if "micros" in key:
+        return value / 1e6
+    return value / 100 if base_tool_name(tool).startswith("ads_") and currency not in ZERO_DECIMAL else value
+
+
+def call_budgets(tool: str, args, currency: str) -> dict[str, float]:
+    """{daily, lifetime} budgets of a call in money, not cents."""
+    out: dict[str, float] = {}
+    for k, v in budget_fields(args).items():
+        kind = "lifetime" if "lifetime" in _snake(k) else "daily"
+        value = money_units(_snake(k), v, tool, currency)
+        out[kind] = value if kind not in out or value != value else max(out[kind], value)
+    return out
+
+
+def _budget_rule_errors(packet: dict, base: str, kind: str, cap_key: str, name: str) -> list[str]:
     prop = packet.get("proposal") if isinstance(packet.get("proposal"), dict) else {}
-    cur, new, cap = prop.get("current_daily"), prop.get("proposed_daily"), packet.get("max_daily_cap")
+    cur, new, cap = prop.get(f"current_{kind}"), prop.get(f"proposed_{kind}"), packet.get(cap_key)
     if is_create_tool(base) and cur in (None, 0) and not isinstance(cur, bool):
         if new is None:
             return []
-        # Yangi obyektda oldingi byudjet yo'q: 20% qoidasi o'rniga kunlik ship majburiy
+        # Yangi obyektda oldingi byudjet yo'q: 20% qoidasi o'rniga ship majburiy
         cur = new
         if cap in (None, ""):
-            return ["budget: yangi obyekt uchun max_daily_cap (kunlik ship) shart"]
+            return [f"budget: yangi obyekt uchun {cap_key} ({name} ship) shart"]
     if cur is None and new is None:
         return []
     # Any budget field present -> run the full check. Invalid values (nan/inf, zero, negative,
     # non-numeric, or only one side given) are reported instead of silently skipping the 20% rule.
-    # Paketda max_daily_cap bo'lmasa qattiq ship tekshirilmaydi (faqat +20% qoidasi): standart 500 yo'q.
+    # Paketda ship bo'lmasa qattiq ship tekshirilmaydi (faqat +20% qoidasi): standart 500 yo'q.
     if cap in (None, "") and isinstance(cur, (int, float)) and isinstance(new, (int, float)) \
             and not isinstance(cur, bool) and not isinstance(new, bool) and cur == cur and new == new:
         cap = max(cur, new, 1.0)
@@ -185,7 +223,51 @@ def _packet_money_errors(packet: dict, base: str) -> list[str]:
     return [] if bd.get("passed") else ["budget: " + e for e in (bd.get("errors") or [bd.get("error", "invalid budget")])]
 
 
-def packet_content_errors(packet: dict) -> list[str]:
+def _packet_money_errors(packet: dict, base: str) -> list[str]:
+    return (_budget_rule_errors(packet, base, "daily", "max_daily_cap", "kunlik")
+            + _budget_rule_errors(packet, base, "lifetime", "max_lifetime_cap", "umumiy"))
+
+
+def packet_call_errors(packet: dict) -> list[str]:
+    """The stored call itself: readable, not a delete, one status and one amount, and the same money the proposal shows."""
+    tool, args = _call(packet)
+    if not tool or not isinstance(args, dict):
+        return ["paketda chaqiruvning o'zi (`call`) yo'q, bu faqat taklif: `spend-guard packet-new` bilan aynan shu chaqiruv uchun tuzing"]
+    eff = call_effect(tool, args)
+    if eff["deletes"]:
+        return [f"o'chirish paket bilan o'tmaydi ({'; '.join(eff['deletes'])})"]
+    why = ["call.args.fields o'qib bo'lmadi: JSON obyekt bo'lsin"] if eff["unreadable"] else []
+    if base_tool_name(str(packet.get("proposed_tool") or "")) != base_tool_name(tool):
+        why.append(f"proposed_tool ({packet.get('proposed_tool')}) va call.tool ({tool}) har xil")
+    why += _mixed_values(eff)
+    currency = str(packet.get("currency") or "").upper()
+    real = call_budgets(tool, args, currency)
+    if real and not re.fullmatch(r"[A-Z]{3}", currency):
+        return why + ["budget: currency yo'q (USD, UZS, ...): summa birligi shunga bog'liq"]
+    prop = packet.get("proposal") if isinstance(packet.get("proposal"), dict) else {}
+    for kind in ("daily", "lifetime"):
+        said = prop.get(f"proposed_{kind}")
+        if (kind in real or said is not None) and not _num_eq(said, real.get(kind)):
+            why.append(f"budget: proposed_{kind}={said}, chaqiruvda esa {real.get(kind)}")
+    return why
+
+
+def _diff_paths(a, b, path: str = "") -> list[str]:
+    if isinstance(a, dict) and isinstance(b, dict):
+        return [x for k in sorted({*a, *b}, key=str) for x in ([f"{path}{k}"] if (k in a) != (k in b) else _diff_paths(a[k], b[k], f"{path}{k}."))]
+    return [] if type(a) is type(b) and a == b else [path.rstrip(".") or "args"]
+
+
+def call_mismatch(packet: dict, tool: str, args) -> list[str]:
+    """One approval covers one exact call. Anything else, even one more field, needs its own yes."""
+    ptool, pargs = _call(packet)
+    if not isinstance(pargs, dict) or canonical_call(ptool, pargs) == canonical_call(tool, args):
+        return []
+    diff = _diff_paths(canonical_args(pargs), canonical_args(args)) or ["asbob"]
+    return [f"chaqiruv tasdiqlanganidan farq qiladi: {', '.join(diff[:5])}"]
+
+
+def packet_content_errors(packet: dict, need_call: bool = True) -> list[str]:
     """Checks that do not depend on the approval or on the call (`spend-guard packet` runs the same ones)."""
     why: list[str] = []
     base = str(packet.get("proposed_tool") or "")
@@ -196,7 +278,7 @@ def packet_content_errors(packet: dict) -> list[str]:
     entity = packet.get("entity")
     if not [e for e in (entity if isinstance(entity, list) else [entity]) if e not in (None, "")]:
         why.append("entity ko'rsatilmagan")
-    return why + _packet_money_errors(packet, base)
+    return why + (packet_call_errors(packet) if need_call else []) + _packet_money_errors(packet, base)
 
 
 def validate_packet(packet: dict, tool_name: str, ids: set[str], now: dt.datetime, args=None) -> list[str]:
@@ -223,7 +305,7 @@ def validate_packet(packet: dict, tool_name: str, ids: set[str], now: dt.datetim
     if entities and not (entities & ids) and not is_create_tool(base):
         why.append(f"entity mos emas (packet: {sorted(entities)[:3]}, chaqiruv: {sorted(ids)[:3] or 'id yo`q'})")
     if args is not None:
-        why += uncovered_changes(packet, tool_name, args)
+        why += call_mismatch(packet, tool_name, args)
         used = packet.get("used") if isinstance(packet.get("used"), dict) else None
         if used and (is_create_tool(base) or used.get("call_sha256") != call_sha256(tool_name, args)):
             why.append("paket ishlatib bo'lingan (bir martalik)")
@@ -232,7 +314,7 @@ def validate_packet(packet: dict, tool_name: str, ids: set[str], now: dt.datetim
             sg = _spend_guard().check_change_packet(json.dumps(packet, ensure_ascii=False))
             if not sg.get("passed"):
                 why.extend("spend-guard: " + e for e in sg.get("errors", []))
-            why += packet_content_errors(packet)
+            why += packet_content_errors(packet, need_call=args is not None)
         except Exception as exc:  # noqa: BLE001 — the gate fails closed
             why.append(f"spend-guard tekshiruvi bajarilmadi: {exc}")
     return why
@@ -254,9 +336,21 @@ def find_packets(roots: list[Path]) -> list[tuple[Path, dict]]:
 def evaluate(payload: dict, profile: str = "standard", now: dt.datetime | None = None, clients_dir: Path | None = None) -> dict:
     """Qaytaradi: {decision: allow|ask|deny, reason, packet?}."""
     tool = str(payload.get("tool_name") or "")
-    args = payload.get("tool_input") or {}
     if not is_write_tool(tool, payload.get("tool_input")):
         return {"decision": "allow", "reason": "yozish asbobi emas"}
+    try:
+        return _evaluate_write(tool, payload, profile, now, clients_dir)
+    except Exception as exc:  # noqa: BLE001 — xato bo'lsa jim o'tkazib yuborilmaydi: odam hal qiladi
+        live = live_mode()[0] == "approve"
+        if profile == "minimal" and not live:
+            return {"decision": "allow", "reason": "darvoza o'chirilgan (minimal profil)"}
+        return {"decision": "deny" if live or profile == "strict" else "ask",
+                "reason": f"Tyrion: {base_tool_name(tool)} reklama hisobini o'zgartiradi, lekin aynan nima o'zgarishini o'qib bo'lmadi "
+                          f"({type(exc).__name__}). Nima qilinayotganini so'rab, tushunmaguncha ruxsat bermang."}
+
+
+def _evaluate_write(tool: str, payload: dict, profile: str, now: dt.datetime | None, clients_dir: Path | None) -> dict:
+    args = payload.get("tool_input") or {}
     if is_dry_call(tool, args):
         return {"decision": "allow", "reason": "hisob o'zgarmaydi (fayl yuklash yoki oldindan ko'rish)"}
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -314,8 +408,11 @@ ZERO_DECIMAL = frozenset("JPY KRW TWD VND IDR COP CLP CRC HUF ISK PYG".split())
 UPLOAD_RE = re.compile(r"^ads_(?:create_upload_url|finalize_(?:local_ad_image_)?upload|creative_upload_\w+)$")
 STAGED_RE = re.compile(r"^ads_(?:create_(?:campaign|ad_set|ads?)|boost_ig_post)$")
 ACTIVE_STATUSES = ("ACTIVE", "ENABLED")
+CONTROL_KEYS = frozenset({"entity_type", "fields", "object_ids", "object_selection", "discard_draft_changes", "confirmation_token", "confirmed", "operations",
+                          "publish_as_active"})
 FIELD_UZ = {"targeting": "auditoriya", "name": "nomi", "start_time": "boshlanish vaqti", "end_time": "tugash vaqti", "stop_time": "tugash vaqti",
-            "bid_strategy": "stavka usuli", "creative": "kreativ", "promoted_object": "natija manbasi", "optimization_goal": "maqsad"}
+            "bid_strategy": "stavka usuli", "creative": "kreativ", "promoted_object": "natija manbasi", "optimization_goal": "maqsad",
+            "advantage_audience_off_reason": "Advantage auditoriyani o'chirish sababi"}
 NEW_UZ = {"ads_create_campaign": "kampaniya", "ads_create_ad_set": "reklama guruhi", "ads_create_ad": "reklama", "ads_create_ads": "reklamalar",
           "ads_create_creative": "kreativ (o'zi pul sarflamaydi)", "ads_create_custom_audience": "auditoriya (o'zi pul sarflamaydi)",
           "ads_duplicate_entity": "nusxa", "ads_boost_ig_post": "Instagram post reklamasi"}
@@ -339,37 +436,52 @@ def is_dry_call(tool: str, args) -> bool:
 def _walk_money(obj, out: list[tuple[str, float]]) -> None:
     if isinstance(obj, dict):
         for k, v in obj.items():
-            key = _snake(str(k))
-            if (BUDGET_KEY_RE.search(key) or LIMIT_KEY_RE.search(key)) and not isinstance(v, (dict, list, bool)) and v is not None:
+            key, before = _snake(str(k)), len(out)
+            is_money = (BUDGET_KEY_RE.search(key) or LIMIT_KEY_RE.search(key)) and v is not None and not (isinstance(v, str) and "/" in v)
+            if is_money and not isinstance(v, (dict, list)):
                 try:
-                    out.append((str(k), float(v)))
-                except (TypeError, ValueError):
+                    out.append((str(k), float("nan") if isinstance(v, bool) else float(v)))
+                except (TypeError, ValueError, OverflowError):
                     out.append((str(k), float("nan")))
-            else:
-                _walk_money(v, out)
+                continue
+            _walk_money(v, out)
+            if is_money and v and len(out) == before:  # {"daily_budget": [900000]}: summa bor, lekin o'qib bo'lmaydi
+                out.append((str(k), float("nan")))
     elif isinstance(obj, list):
         for x in obj:
             _walk_money(x, out)
 
 
 def call_effect(tool: str, args) -> dict:
-    """{money: [(key, value)], status, deletes: [...], other: [field names], creating} read from the call itself."""
+    """{money: [(key, value)], status, statuses, deletes: [...], other: [field names], creating, unreadable} read from the call itself."""
     base, c = base_tool_name(tool), canonical_args(args)
     money: list[tuple[str, float]] = []
     _walk_money(c, money)
-    statuses: list = []
-    _find_key(c.get("fields") if isinstance(c.get("fields"), dict) else c, "status", statuses)
-    status = str(statuses[0]).upper() if statuses else ""
+    found: list = []
+    _find_key(c, "status", found)
+    statuses = sorted({str(x).upper() for x in found if isinstance(x, str) and x})
     verb = _first_verb(base)
-    if not status and verb in ("activate", "enable", "resume", "unpause", "launch", "publish", "start"):
-        status = "ACTIVE"
-    elif not status and verb in ("pause", "disable", "deactivate", "stop"):
-        status = "PAUSED"
-    fields = c["fields"] if isinstance(c.get("fields"), dict) else {} if base.startswith("ads_") else c
-    known = {k for k, _v in money} | {"status"}
-    other = [k for k in fields if k not in known and not ID_KEY_RE.search(k)]
-    return {"money": money, "status": status, "deletes": destructive_reasons(tool, args), "other": other, "fields": fields,
-            "creating": is_create_tool(base)}
+    if not statuses and verb in ("activate", "enable", "resume", "unpause", "launch", "publish", "start"):
+        statuses = ["ACTIVE"]
+    elif not statuses and verb in ("pause", "disable", "deactivate", "stop"):
+        statuses = ["PAUSED"]
+    status = next((x for x in statuses if x in ACTIVE_STATUSES), statuses[0] if statuses else "")
+    raw = c.get("fields")
+    fields = raw if isinstance(raw, dict) else {}
+    known = {k for k, _v in money} | {"status", "fields"}
+    top = [k for k in c if k not in known and k not in CONTROL_KEYS and not ID_KEY_RE.search(k)]
+    other = [k for k in fields if k not in known] + top
+    return {"money": money, "status": status, "statuses": statuses, "deletes": destructive_reasons(tool, args), "other": other,
+            "creating": is_create_tool(base), "unreadable": raw not in (None, "") and not isinstance(raw, dict)}
+
+
+def _mixed_values(eff: dict) -> list[str]:
+    """One approval sentence can only be true for one status and one amount per field."""
+    amounts: dict[str, set[float]] = {}
+    for k, v in eff["money"]:
+        amounts.setdefault(k, set()).add(v)
+    why = [f"{k} bitta chaqiruvda bir necha xil: alohida paket qiling" for k, vs in amounts.items() if len(vs) > 1]
+    return why + ([f"status bitta chaqiruvda bir necha xil ({', '.join(eff['statuses'])}): alohida paket qiling"] if len(eff["statuses"]) > 1 else [])
 
 
 def _amount(key: str, value: float, meta: bool, currency: str = "") -> str:
@@ -397,47 +509,63 @@ def known_entities(ids: set[str], roots: list[Path]) -> dict[str, dict]:
             if not isinstance(r, dict):
                 continue
             for k in ("entity_id", "ad_id", "adset_id", "campaign_id"):
-                if str(r.get(k) or "") in ids:
+                if str(r.get(k) or "") in ids - {""}:
                     seen, day = out.setdefault(str(r[k]), {}), str(r.get("period_end") or r.get("date") or "")
                     own = k == "entity_id" or not any(r.get(x) for x in ("entity_id", "ad_id", "adset_id")[:{"campaign_id": 3, "adset_id": 2, "ad_id": 1}[k]])
                     if day >= seen.get("day", ""):
                         seen["day"], seen["currency"] = day, r.get("currency") or seen.get("currency", "")
                         if own:
-                            seen.update({f: r[f] for f in ("name", "daily_budget") if r.get(f)})
+                            seen.update({f: r[f] for f in ("name", "daily_budget", "lifetime_budget") if r.get(f)})
     return out
 
 
-def describe_call(tool: str, args, known: dict | None = None, before: dict | None = None) -> str:
+def _operations(c: dict) -> list[dict]:
+    """Google uslubidagi `operations: [{...}, {...}]`: har bir amal alohida aytiladi."""
+    ops = [(k, v) for k, v in c.items() if isinstance(v, list) and len(v) > 1 and all(isinstance(x, dict) for x in v)]
+    return [{**{k: v for k, v in c.items() if k != ops[0][0]}, **x} for x in ops[0][1]] if len(ops) == 1 else []
+
+
+def describe_call(tool: str, args, known: dict | None = None, before: dict | None = None, currency: str = "") -> str:
     """Oddiy tilda: aynan shu chaqiruv nimani qiladi. Faqat chaqiruvning o'zidan olinadi, modelning izohidan emas."""
     base, c, eff = base_tool_name(tool), canonical_args(args), call_effect(tool, args)
     meta = base.startswith("ads_")
-    ids = [i for i in dict.fromkeys([str(c.get("entity_id") or ""), *sorted(target_ids(args))]) if i]
+    ops = [] if eff["creating"] or meta else _operations(c)
+    if ops:
+        return " ".join(describe_call(tool, op, known, before, currency) for op in ops[:5]) + (f" Va yana {len(ops) - 5} ta amal." if len(ops) > 5 else "")
+    ids = main_ids(args)
     info = (known or {}).get(ids[0], {}) if ids else {}
     kind = OBJECT_UZ.get(str(c.get("entity_type") or ""), "")
     name = info.get("name") or next((str(c[k]) for k in ("campaign_name", "ad_set_name", "ad_name", "name") if c.get(k)), "")
-    what = " ".join(x for x in (kind, f"«{name}»" if name else "", f"({ids[0]})" if ids and not eff["creating"] else "") if x) or "reklama hisobi"
-    extra = [str(x) for x in c.get("object_ids") or [] if str(x) != str(c.get("entity_id"))] if isinstance(c.get("object_ids"), list) else []
+    copying = eff["creating"] and "duplicate" in base
+    what = " ".join(x for x in (kind, f"«{name}»" if name else "", f"({ids[0]})" if ids and (copying or not eff["creating"]) else "") if x) or "reklama hisobi"
+    if len(ids) > 1 and not eff["creating"]:
+        what += f" va yana {len(ids) - 1} ta obyekt ({', '.join(ids[1:4])}{', ...' if len(ids) > 4 else ''})"
     parts: list[str] = []
     if _truthy(c.get("discard_draft_changes")):
         parts.append(f"QORALAMANI BEKOR QILADI: {what}. E'lon qilinmagan o'zgarishlar yo'qoladi va qaytmaydi; ishlab turgan reklama to'xtamaydi")
     elif eff["deletes"]:
         parts.append(f"O'CHIRADI: {what}. Qaytarib bo'lmaydi")
+    elif copying:
+        parts.append(f"NUSXA OLADI: {what} dan yangi nusxa")
     elif eff["creating"]:
         new = NEW_UZ.get(base) or f"obyekt ({base})"
         parts.append(f"YARATADI: yangi {new}{f' «{name}»' if name else ''}" + (". Qoralama: yoqilmaguncha pul ketmaydi" if STAGED_RE.search(base) else ""))
+    elif len(eff["statuses"]) > 1:
+        parts.append(f"HOLATLARNI O'ZGARTIRADI ({', '.join(eff['statuses'])}): {what}" + (". Bir qismi yoqiladi va pul sarflaydi" if eff["status"] in ACTIVE_STATUSES else ""))
     elif eff["status"] in ACTIVE_STATUSES:
-        parts.append(f"YOQADI: {what}{f' va yana {len(extra)} ta obyekt' if extra else ''}. Shu paytdan pul sarflanadi")
+        parts.append(f"YOQADI: {what}. Shu paytdan pul sarflanadi")
     elif eff["status"] == "PAUSED":
         parts.append(f"TO'XTATADI: {what}. Pul sarfi to'xtaydi, keyin qayta yoqsa bo'ladi")
     for key, value in eff["money"]:
         k = _snake(key)
-        label = ("kunlik byudjet" if "daily_budget" in k else "umumiy byudjet" if "lifetime_budget" in k else "byudjet" if BUDGET_KEY_RE.search(k)
+        budget = "daily_budget" if "daily_budget" in k else "lifetime_budget" if "lifetime_budget" in k else ""
+        label = ("kunlik byudjet" if budget == "daily_budget" else "umumiy byudjet" if budget else "byudjet" if BUDGET_KEY_RE.search(k)
                  else "sarf chegarasi" if "spend" in k else "stavka/maqsad narx")
+        cur = str(info.get("currency") or currency or "")
         old = (before or {}).get(key)
         old = float(old) if isinstance(old, (int, float)) and not isinstance(old, bool) else None
-        if old is None and "daily_budget" in k and info.get("daily_budget"):
-            old = float(info["daily_budget"]) * (1 if info.get("currency") in ZERO_DECIMAL or not meta else 100)
-        cur = str(info.get("currency") or "")
+        if old is None and budget and info.get(budget) and len(ids) == 1:
+            old = float(info[budget]) * (1 if cur in ZERO_DECIMAL or not meta else 100)
         text = f"{label.upper()}: " + (f"{_amount(k, old, meta, cur)} → " if old else "") + _amount(k, value, meta, cur)
         if old and value == value:
             pct = (value / old - 1) * 100
@@ -445,39 +573,13 @@ def describe_call(tool: str, args, known: dict | None = None, before: dict | Non
         parts.append(text)
     if eff["other"] and not eff["creating"]:
         parts.append(("" if parts else f"O'ZGARTIRADI: {what}: ") + ", ".join(FIELD_UZ.get(k, k) for k in eff["other"][:6]))
+    if eff["unreadable"]:
+        parts.append(f"DIQQAT: o'zgarish matnini o'qib bo'lmadi ({str(c['fields'])[:80]}). Nima yozilganini aniqlamasdan ruxsat bermang")
     if not parts:
         parts.append(f"O'ZGARTIRADI: {what} ({base})")
-    elif not eff["creating"] and not eff["status"] and not eff["deletes"] and eff["money"]:
+    elif not eff["creating"] and not eff["status"] and not eff["deletes"] and (eff["money"] or eff["unreadable"]):
         parts.insert(0, what[:1].upper() + what[1:])
     return ". ".join(parts) + "."
-
-
-def _same_money(packet: dict, said: dict, key: str, value: float) -> bool:
-    if key in said:
-        return _num_eq(said[key], value)
-    k, daily = _snake(key), said.get("proposed_daily")
-    if "lifetime" in k or not BUDGET_KEY_RE.search(k) or isinstance(daily, bool) or not isinstance(daily, (int, float)):
-        return False
-    ccy = str(packet.get("currency") or "").upper()  # valyuta yozilgan bo'lsa summa pulda: 13 USD = 1300 sent
-    factor = 1e6 if "micros" in k else 100 if ccy and ccy not in ZERO_DECIMAL else 1
-    return _num_eq(daily * factor, value) or _num_eq(daily, value)
-
-
-def uncovered_changes(packet: dict, tool: str, args) -> list[str]:
-    """Paketda yozilmagan narsa shu paket bilan o'tmaydi: boshqa summa, yoqish, o'chirish yoki boshqa maydon."""
-    eff = call_effect(tool, args)
-    if eff["deletes"]:
-        return [f"o'chirish paket bilan o'tmaydi ({'; '.join(eff['deletes'])})"]
-    prop = packet.get("proposal") if isinstance(packet.get("proposal"), dict) else {}
-    said = {**prop, **(prop.get("fields") if isinstance(prop.get("fields"), dict) else {})}
-    why = [f"{k}={v:g} paketdagi summa emas" for k, v in eff["money"] if not _same_money(packet, said, k, v)]
-    if eff["status"] and not (_first_verb(base_tool_name(tool)) in ("activate", "pause", "enable", "disable", "resume")
-                              or str(said.get("status") or "").upper() == eff["status"]):
-        why.append(f"status={eff['status']} paketda yo'q")
-    if not eff["creating"]:
-        why += [f"{k} o'zgarishi paketda yo'q" for k in eff["other"]
-                if k not in said or (type(said[k]) is type(eff["fields"][k]) and said[k] != eff["fields"][k])]
-    return why
 
 
 # =========================================================================== live execution (change-packet.v2)
@@ -619,10 +721,7 @@ def budget_fields(args) -> dict[str, float]:
 def _call_vs_plan(tool: str, args: dict, post: dict) -> list[str]:
     """The approval text is only honest when expected_post_state says what call.args really does."""
     eff = call_effect(tool, args)
-    amounts: dict[str, set[float]] = {}
-    for k, v in eff["money"]:
-        amounts.setdefault(k, set()).add(v)
-    why = [f"{k} bitta chaqiruvda bir necha xil: alohida packet qiling" for k, vs in amounts.items() if len(vs) > 1]
+    why = _mixed_values(eff) + (["call.args.fields o'qib bo'lmadi: JSON obyekt bo'lsin"] if eff["unreadable"] else [])
     for k, v in money_fields(args).items():
         if k not in post:
             why.append(f"expected_post_state.{k} yo'q, chaqiruvda esa {v:g}")

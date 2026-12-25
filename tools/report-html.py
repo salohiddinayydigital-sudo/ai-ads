@@ -105,16 +105,20 @@ def _event_label(event: str | None, L: dict) -> str:
     return L["all_results"] if not event else L["events"].get(ge.UPPER_FUNNEL if event == ge.UPPER_FUNNEL else ge.canon(event), event)
 
 
-def _top_level(rows: list[dict]) -> list[dict]:
-    present = {r.get("level") for r in rows}
-    lv = next((x for x in ("campaign", "adset", "ad") if x in present), None)
-    return [r for r in rows if r.get("level") == lv] if lv else rows
+def _channel(platform: str, rows: list[dict], goals: dict, event: str | None, owner: dict, L: dict) -> dict:
+    """Kanal o'z natijasi bilan baholanadi: Google eksporti oddiygina `conversion` yozadi, uni "lid 0 ta" deb ko'rsatish yolg'on bo'lardi."""
+    own = event
+    if event and not any(owner[ge.entity(r)] == event for r in rows):
+        own = ge.pick_event(rows, goals)[0] or event
+        owner = ge.assign(rows, own)
+    return {"platform": platform if own == event else f"{platform} · {_event_label(own, L)}", **_agg(rows, own, owner)}
 
 
 def build_model(state: dict, metrics: list[dict], ledger: list[dict], pulse, lang: str) -> dict:
     L = load_labels(lang)
     goals = state.get("goals") or {}
-    rows = _top_level(metrics)
+    currency = ge.one_currency(metrics)
+    rows = ge.one_level(metrics)
     event, missing_goal = ge.pick_event(rows, goals)
     owner = ge.assign(rows, event)
     total = _agg(rows, event, owner)
@@ -127,7 +131,7 @@ def build_model(state: dict, metrics: list[dict], ledger: list[dict], pulse, lan
     by_plat: dict[str, list[dict]] = {}
     for r in rows:
         by_plat.setdefault(str(r.get("platform") or "?"), []).append(r)
-    channels = [{"platform": k, **_agg(v, event, owner)} for k, v in sorted(by_plat.items())]
+    channels = [_channel(k, v, goals, event, owner, L) for k, v in sorted(by_plat.items())]
     ads = [r for r in metrics if r.get("level") == "ad"]
     by_ad: dict[str, list[dict]] = {}
     for r in ads:
@@ -143,7 +147,7 @@ def build_model(state: dict, metrics: list[dict], ledger: list[dict], pulse, lan
         items = pulse.get("findings") or pulse.get("alerts") or pulse.get("checks") or []
     else:
         items = pulse or []
-    currency = goals.get("currency") or next((str(r["currency"]) for r in metrics if r.get("currency")), "")
+    currency = currency or str(goals.get("currency") or "")
     alerts = []
     for it in items:
         if isinstance(it, dict):
@@ -403,7 +407,14 @@ def main(argv: list[str] | None = None) -> int:
     if lang not in ("uz", "ru", "en"):
         lang = "uz"
     metrics = _rows(_read_json(pick(args.metrics, "data/metrics.json"), []))
-    model = build_model(state, metrics, _read_jsonl(pick(args.ledger, "ledger.jsonl")), _read_json(pick(args.pulse, "outputs/pulse.json"), []), lang)
+    try:
+        model = build_model(state, metrics, _read_jsonl(pick(args.ledger, "ledger.jsonl")), _read_json(pick(args.pulse, "outputs/pulse.json"), []), lang)
+    except ValueError as exc:
+        print(f"xato: {exc}", file=sys.stderr)
+        return 2
+    for target in (args.out, args.md, args.pdf):
+        if target:
+            Path(target).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(render_html(model), encoding="utf-8")
     if args.md:
         Path(args.md).write_text(render_md(model), encoding="utf-8")

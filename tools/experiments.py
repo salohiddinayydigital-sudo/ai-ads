@@ -292,7 +292,7 @@ def build_packet(reg: dict, kind: str, budget_note: str = "") -> dict:
         "rollback": "Rasmiy Meta MCP'da undo yo'q: testni to'xtating (ads_update_entity status), asl byudjet taqsimotini qaytaring, faollik jurnalini (ads_account_get_activity_logs) saqlang.",
         "approved_by_user": False, "approved_at": None, "created_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "synthetic": bool(reg.get("synthetic")),
-        "note": "Bu faqat taklif: Tyrion testni avto-yaratmaydi. Spend-Guard tekshiruvi va foydalanuvchi tasdig'idan keyin yozish asbobi chaqiriladi.",
+        "note": "Bu faqat taklif: Tyrion testni avto-yaratmaydi. Boshlash uchun `spend-guard packet-new` bilan aniq chaqiruvning paketini tuzing va foydalanuvchi roziligini `packet-approve` bilan yozing.",
     }
 
 

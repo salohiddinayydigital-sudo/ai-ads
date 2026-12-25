@@ -133,11 +133,23 @@ class SpendGuardTests(unittest.TestCase):
         self.assertFalse(res["passed"])
         self.assertTrue(any("160 belgidan" in e for e in res["errors"]))
 
-        # 2 tadan ko'p emoji xato berishi kerak
-        emoji_text = "Kanalga kiring! 🚀 🎉"
-        res_emoji = self.sg.check_ad_copy(platform="telegram", text=emoji_text)
-        self.assertFalse(res_emoji["passed"])
-        self.assertTrue(any("ko'pi bilan 1 ta emoji" in e for e in res_emoji["errors"]))
+        # Rasmiy qoida "haddan tashqari" emojini taqiqlaydi, son aytmaydi: bu ogohlantirish, "qoida: 1 ta" deyilmaydi
+        res_emoji = self.sg.check_ad_copy(platform="telegram", text="Kanalga kiring! 🚀 🎉")
+        self.assertTrue(res_emoji["passed"])
+        self.assertTrue(any("emoji" in w and "aniq son" in w for w in res_emoji["warnings"]))
+        self.assertEqual(self.sg.check_ad_copy(platform="telegram", text="Kanalga kiring! 🚀")["warnings"], [])
+
+    def test_telegram_forbids_line_breaks_and_lists(self) -> None:
+        for text in ("Bepul darslik\nBotdan oling", "Kursda: • grammatika • lug'at", "1) yozing 2) oling"):
+            res = self.sg.check_ad_copy(platform="telegram", text=text)
+            self.assertFalse(res["passed"], text)
+            self.assertTrue(any("qator tashlash" in e for e in res["errors"]), text)
+        self.assertTrue(self.sg.check_ad_copy(platform="telegram", text="2026-yil 1 yanvardan (faqat 5 kun) bepul darslik. Botdan oling.")["passed"])
+
+    def test_telegram_site_link_is_a_warning(self) -> None:
+        res = self.sg.check_ad_copy(platform="telegram", text="Bepul darslik", destination_url="https://example.com")
+        self.assertTrue(any("tashqi sayt" in w for w in res["warnings"]))
+        self.assertEqual(self.sg.check_ad_copy(platform="telegram", text="Bepul darslik", destination_url="https://t.me/kanal")["warnings"], [])
 
     def test_telegram_copy_all_caps(self) -> None:
         caps_text = "TEZDA sotib oling va chegirma oling!"

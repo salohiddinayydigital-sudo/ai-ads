@@ -1,5 +1,14 @@
 # MIGRATION
 
+## Tyrion 10.1 → 10.2 "Haqiqiy hisob"
+
+Agent, skill va buyruq nomlari o'zgarmadi. Farqi:
+
+- **Tasdiq bir martalik va aniq chaqiruvga bog'langan.** `change-packet.v1` endi `call: {tool, args}` ni saqlaydi; ishlatilgach `used` bo'ladi. `call` bo'lmagan eski yoki qo'lda yozilgan paket darvozani ochmaydi, u faqat taklif. Yangi paket: `spend-guard packet-new`, rozilik: `packet-approve`.
+- **MCP argumentlari qat'iy.** Sxemada yo'q maydon xato beradi. `tyrion_meta_audience` da `daily_budget` majburiy (faqat `market-intel` da shart emas), foizlar 40 ko'rinishida yoziladi.
+- **`metrics.v1`.** Konversiyalarda `call` va `messaging` turlari, qatorda `result_event` va `breakdown` maydonlari bo'lishi mumkin. Eski fayllar o'qilaveradi. Bitta faylda ikki xil valyuta bo'lsa, `pulse` va hisobot to'xtab, aniq xato beradi: har valyutani alohida faylga oling.
+- **Router JSON.** `trust: low` bo'lganda `agent_choice.candidates` qo'shildi.
+
 ## Tyrion 9.x → 10.0 "Jamoa"
 
 Eski agent, skill va buyruq nomlari o'zgarmadi. Farqi:
