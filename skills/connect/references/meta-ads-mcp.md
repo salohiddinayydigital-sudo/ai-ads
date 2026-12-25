@@ -21,10 +21,11 @@ Nomlar sessiyada kuzatilgan; yozish asboblarining rasmiy ro'yxati (2026-11-19, h
 
 `ads_create_*`, `ads_update_entity`, `ads_activate_entity`, `ads_duplicate_entity`, `ads_delete_*`, `ads_creative_*`, `ads_apply_recommendation` (Meta tavsiyasini reklamaga qo'llaydi), `ads_dataset_send_events` (yuborilgan hodisa qaytarilmaydi), `ads_fb_partner_permission_manager` / `ads_ig_partnership_permission_manager` (faqat so'rov **yuborganda**; tekshirish erkin).
 
-1. Avval `tyrion_run spend-guard packet ...` bilan change packet tayyorlanadi: `clients/<slug>/changes/<id>.json`.
+1. Avval packet: `tyrion_run spend-guard packet-new --client <slug> --tool <asbob> --args '<aniq argumentlar JSON>' --currency <KOD> --current-daily <hozirgi> --max-cap <kunlik ship> --reason … --rollback … --stop-loss …` → `clients/<slug>/changes/<id>.json`. Yangi kampaniya/ad set uchun `--current-daily` yo'q, `--max-cap` shart.
 2. Packet'da **rollback rejasi majburiy**: o'qilgan rasmiy sahifalardagi asboblar ro'yxatida o'zgarishni qaytaruvchi (undo) asbob ko'rsatilmagan; Tyrion uni mavjud deb hisoblamaydi.
-3. Foydalanuvchi packet'ni ko'rib `approved_by_user: true` qiladi; packet 24 soatdan eski bo'lmasligi va entity mos kelishi kerak.
-4. PreToolUse hook (`strict` profilda `deny`, `standard` da `ask`) packet'siz yozishni to'xtatadi ([[40-xavfsizlik-va-hisob]]).
+3. Packet mazmunini foydalanuvchiga ko'rsating; rozi bo'lsa `tyrion_run spend-guard packet-approve --packet <fayl> --user-reply "<so'zma-so'z javob>"`.
+4. Tasdiq aynan shu chaqiruvga, 24 soatga va **bir marta** amal qiladi: boshqa obyekt, boshqa summa yoki packet'da yo'q maydon bo'lsa hook qayta so'raydi. `strict` profilda packet'siz yozish `deny`, `standard` da `ask` ([[40-xavfsizlik-va-hisob]]).
+5. Hook oynasida chaqiruvning o'zi oddiy tilda yoziladi (nima, qaysi obyekt, eski → yangi summa). Pul sarflamaydigan qadamlar (rasm/video yuklash, `confirmation_token` siz draft ko'rish, `confirmed` siz boost rejasi) so'ramasdan o'tadi. Summalar MCP'ga eng kichik birlikda ketadi (13.00 USD = 1300).
 
 ## Tasdiq bilan ijro (v9, opt-in: `live_execution=approve`)
 

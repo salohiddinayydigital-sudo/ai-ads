@@ -196,6 +196,7 @@ RULES: tuple[Rule, ...] = (
     R(65, "email_content", "content-planner", "content", (r"\be-?mail|\bimeyl|\bемейл|email|рассылк|newsletter|xat ketma",)),
     R(64, "seo", "content-planner", "content", (r"\bseo\b|\bсео\b|поисков\w* оптимиз|organik qidiruv|blog|блог(?!ер)|maqola|стать[яюи]",)),
     R(70, "what_to_post", "content-planner", "content", (r"\bpost(lar)?(ga|im|imga)?\b|пост(ы|ить)?\b|\bposts?\b", r"nima (yoz|qoy|joyla)|что (писать|постить|выклад)|what (to|should i) post|har kuni|каждый день|every ?day"), (r"reklama",)),
+    R(63, "ad_post", "creative-strategist", "creative", (r"reklama post|рекламн\w* пост|\bad post", r"yoz|matn|напис|текст|придума|write|tayyorla|qil"), ("@blogger", "@audience", "@competitor", "@report")),
     R(63, "organic_posts", "content-planner", "content", (r"@post|@content|контент[- ]?план|\bsmm\b|\bсмм\b|editorial calendar",), (r"reklama post|@audience.*(tuz|topib)|@competitor|@report|рекламн\w* пост|@creative .{0,14}(test|matritsa)",)),
     # auditoriya
     R(80, "market_audience_offer", "strategist", "strategy", ("@audience", r"@competitor|ra[bq]o[bt]?a?t?chi", r"taklif|offer|оффер|предложен")),

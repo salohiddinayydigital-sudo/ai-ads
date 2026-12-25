@@ -43,8 +43,8 @@ Buyruqni eslab qolish shart emas. Oddiy tilda yozsangiz, Tyrion mutaxassisni o'z
 Tyrion quyidagilarni bajaradi (hammasi faqat o'qish):
 
 1. Meta MCP ulangan bo'lsa, `ads_get_ad_entities` orqali oxirgi 28 kunni kunlik qatorlar bilan o'qiydi. Ulangan bo'lmasa, Ads Manager eksportini so'raydi.
-2. Xom javobni `clients/<mijoz>/data/raw/` ga saqlaydi va `normalize meta_mcp --merge` bilan `metrics.v1` ga qo'shadi.
-3. `pulse` ishga tushadi: CPA/CPL drift, charchoq, tracking uzilishi, pacing, sarf sakrashi.
+2. Xom javobni qanday kelgan bo'lsa shunday `clients/<mijoz>/data/raw/` ga saqlaydi va `normalize meta_mcp --merge` bilan `metrics.v1` ga qo'shadi.
+3. `pulse` ishga tushadi: CPA/CPL drift, charchoq, tracking uzilishi, pacing, sarf sakrashi. Lid, qo'ng'iroq, Direct yozishma va xarid alohida hisoblanadi: qo'ng'iroq reklamasining puli lid narxiga qo'shilmaydi.
 4. `ad-export-analyzer --days 7` har reklama uchun qaror beradi: KILL / HOLD / ITERATE / SCALE.
 
 Natijani o'qishda nimaga qarash kerak:
@@ -58,6 +58,8 @@ Natijani o'qishda nimaga qarash kerak:
 ### Standart rejim: `live_execution = off`
 
 Tyrion hisobga o'zi yozmaydi. U o'zgarish paketini (change packet) tayyorlaydi: nima o'zgaradi, nega, oldingi holat va qanday qaytariladi. Paketni Ads Manager'da o'zingiz bajarasiz.
+
+Claude'ga "o'zing qil" desangiz, Meta asbobi ishlashidan oldin oyna chiqadi. Unda nima bo'lishi oddiy tilda yoziladi, masalan: "OSHIRADI: ad set «Qo'ng'iroq» kunlik byudjeti 10.00 → 13.00 USD (+30%)". Summa va nom siz aytgandek bo'lsagina ruxsat bering. Bir marta bergan roziligingiz faqat shu o'zgarishga amal qiladi. Rasm yuklash kabi pul sarflamaydigan qadamlarda oyna chiqmaydi.
 
 ### Tasdiq bilan ijro: `live_execution = approve`
 
