@@ -122,9 +122,9 @@ def check_budget_change(
     passed = len(errors) == 0
     return {
         "passed": passed,
-        "current_daily": current_daily,
+        "current_daily": None if new_launch else current_daily,
         "proposed_daily": proposed_daily,
-        "percent_change": round(percent_change, 2),
+        "percent_change": None if new_launch else round(percent_change, 2),
         "max_daily_cap": max_daily_cap,
         "currency": cur_code,
         "errors": errors,
@@ -696,7 +696,9 @@ def main() -> int:
 
     if "percent_change" in res:
         cur_txt = f" {res['currency']}" if res.get("currency") else " (valyuta ko'rsatilmagan)"
-        print(f"  O'zgarish: {res['percent_change']:+g}% ({res['current_daily']} -> {res['proposed_daily']}{cur_txt}; limit {res['max_daily_cap']})")
+        change = "yangi kampaniya" if res["percent_change"] is None else f"{res['percent_change']:+g}% ({res['current_daily']} ->"
+        tail = f" {res['proposed_daily']}{cur_txt}; limit {res['max_daily_cap']}" + ("" if res["percent_change"] is None else ")")
+        print(f"  O'zgarish: {change}{':' if res['percent_change'] is None else ''}{tail}")
 
     if res.get("error"):
         print(f"  VALIDATSIYA XATOSI: {res['error']}")

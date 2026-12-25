@@ -190,5 +190,26 @@ class RouteHookSubprocessTests(unittest.TestCase):
         self.assertEqual(out.strip(), "")
 
 
+class CertaintyWordingTests(unittest.TestCase):
+    """One everyday word in an unrelated project ("sotuv bo'limi") is a suggestion, not an order."""
+
+    def run_route(self, prompt: str, workspace: bool) -> str:
+        hook, buf = _load_hook(), io.StringIO()
+        with mock.patch.object(hook, "_read_hook_prompt", return_value=prompt), \
+                mock.patch.object(hook, "is_tyrion_workspace", return_value=workspace), \
+                mock.patch.dict(os.environ, {"TYRION_HOOK_PROFILE": "standard"}), redirect_stdout(buf):
+            hook.cmd_route(None)
+        return buf.getvalue()
+
+    def test_one_word_outside_a_workspace_is_optional(self) -> None:
+        out = self.run_route("kecha sotuv bo'limi bilan gaplashdik, yozib qo'y", False)
+        self.assertNotIn("majburiy", out)
+        self.assertIn("e'tiborsiz", out)
+
+    def test_clear_requests_and_workspaces_stay_mandatory(self) -> None:
+        self.assertIn("majburiy", self.run_route("Meta reklama byudjeti qancha bo'lsin", False))
+        self.assertIn("majburiy", self.run_route("sotuv skripti kerak", True))
+
+
 if __name__ == "__main__":
     unittest.main()

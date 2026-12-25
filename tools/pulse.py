@@ -102,7 +102,7 @@ def load_rows(doc) -> list[dict]:
             raise PulseError(
                 f"kunlik ma'lumot kerak: qator {r['date']}..{r['period_end']} davrini jamlagan. Eksportda 'Breakdown → By time → Day' "
                 "(По времени → День) tanlang; jamlangan faylni `ad-export-analyzer analyze --file` bilan tahlil qiling")
-        if r.get("breakdown"):
+        if ge.split_blocks_daily(r):
             raise PulseError(
                 f"qatorlar {', '.join(map(str, r['breakdown']))} bo'yicha bo'lingan. Kunlik tekshiruv uchun kesimsiz ma'lumot oling; "
                 "kesimni `ad-export-analyzer analyze --metrics` ko'rsatadi")
@@ -512,7 +512,7 @@ def render_markdown(rep: dict) -> str:
     lines.append("")
     if w.get("goal_not_in_data"):
         lines += [f"**Diqqat:** saqlangan maqsad «{w['goal_not_in_data']}», lekin ma'lumotda bunday natija yo'q. Tekshiruv «{w['conversion_event']}» bo'yicha qilindi. "
-                  "Maqsadni to'g'rilang: `client-workspace state set --key goals.primary_event`.", ""]
+                  "Maqsadni to'g'rilang: `client-workspace state set goals.primary_event <hodisa> --client <mijoz>`.", ""]
     if not rep["findings"]:
         lines.append("Muammo topilmadi.")
     for f in rep["findings"]:

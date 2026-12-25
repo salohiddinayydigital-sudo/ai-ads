@@ -308,7 +308,7 @@ def compute_baseline(rows: list[dict], event: str | None = None, level: str | No
         present = {r.get("level") for r in rows}
         level = next((lv for lv in ("campaign", "adset", "ad") if lv in present), str(rows[0].get("level") or "campaign"))
     rows = [r for r in rows if r.get("level") == level]
-    if any(r.get("breakdown") or str(r.get("period_end") or r["date"]) > r["date"] for r in rows):
+    if any(ge.split_blocks_daily(r) or str(r.get("period_end") or r["date"]) > r["date"] for r in rows):
         return {"error": "kunlik, kesimsiz ma'lumot kerak: eksportda faqat 'By time → Day' (По времени → День) tanlang"}
     missing = ""
     if event:  # «Lead» va «lead» bitta hodisa; boshqa maqsadga ketgan pul bu maqsad narxiga qo'shilmaydi

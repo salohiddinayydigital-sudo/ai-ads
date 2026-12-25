@@ -133,3 +133,9 @@ def by_goal(rows: list[dict], event: str | None) -> list[dict]:
     for g in groups.values():
         g["cpa"] = g["spend"] / g["conv"] if g["conv"] else None
     return sorted(groups.values(), key=lambda g: (g["event"] != event, -g["spend"]))
+
+
+def split_blocks_daily(row: dict) -> bool:
+    """Kesimli qator kunlik tarixga yaramaydimi? Meta natijani kesimlar bo'yicha qayta taqsimlaydi (bir qismi hech qaysi kesimga tushmaydi);
+    Google va Yandex'da qurilma/hudud kesimlari oddiy qo'shiladi."""
+    return bool(row.get("breakdown")) and str(row.get("platform") or "meta").lower() == "meta"

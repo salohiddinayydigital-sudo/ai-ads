@@ -11,6 +11,7 @@ Includes:
 from __future__ import annotations
 
 import argparse
+import difflib
 import importlib
 import inspect
 import json
@@ -103,20 +104,20 @@ MCP_TOOLS = [
                 "mode": {"type": "string", "default": "architect", "enum": ["architect", "market-intel", "launch-blueprint"]},
                 "product": {"type": "string", "default": ""},
                 "competitors": {"type": "array", "items": {"type": "string"}},
-                "niche": {"type": "string", "default": "ecom"},
-                "daily_budget": {"type": "number", "default": 100.0},
-                "geo": {"type": "string", "default": "tashkent"},
+                "niche": {"type": "string", "description": "One of: ecom, edu, real-estate, medical, b2b, beauty, auto, local (or a common UZ/RU/EN word for it). An unknown niche is an error."},
+                "daily_budget": {"type": "number", "description": "In `currency`. Real planned amount; ask if unknown. Not needed for market-intel."},
+                "geo": {"type": "string", "description": "Country code or city, e.g. UZ or Tashkent"},
                 "target_cpa": {"type": "number"},
                 "measured_cpa": {"type": "number"},
                 "aov": {"type": "number"},
-                "margin_pct": {"type": "number"},
-                "lead_to_sale_cvr": {"type": "number"},
+                "margin_pct": {"type": "number", "description": "Percent, 40 means 40%"},
+                "lead_to_sale_cvr": {"type": "number", "description": "Percent, 25 means 25% of leads buy"},
                 "usd_rate": {"type": "number", "description": "Units of currency per 1 USD (for UZS etc.)"},
                 "currency": {"type": "string", "default": "USD"},
                 "problem": {"type": "string"}, "mechanism": {"type": "string"},
                 "proof": {"type": "string", "description": "Real proof only; omit if unknown"},
             },
-            "required": ["niche", "daily_budget"],
+            "required": ["niche"],
         },
     },
     {
@@ -130,7 +131,7 @@ MCP_TOOLS = [
                 "date_preset": {"type": "string", "default": "last_7d"},
                 "target_cpa": {"type": "number", "description": "In account currency. Omit if unknown: decisions are then relative to the account average, never to an invented target."},
                 "breakeven_roas": {"type": "number", "description": "Omit if unknown"},
-                "primary_conversion": {"type": "string", "default": "auto"},
+                "primary_conversion": {"type": "string", "enum": ["auto", "purchase", "lead", "call", "messaging"], "default": "auto"},
                 "currency": {"type": "string", "default": ""},
                 "max_pages": {"type": "integer", "default": 20},
                 "from_raw_json": {"type": "string", "default": ""},
@@ -210,12 +211,13 @@ MCP_TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "current_daily": {"type": "number"},
+                "current_daily": {"type": "number", "description": "Omit only together with new_launch=true"},
+                "new_launch": {"type": "boolean", "default": False, "description": "A new campaign has no previous budget: only the daily ceiling is checked"},
                 "proposed_daily": {"type": "number"},
                 "max_daily_cap": {"type": "number", "description": "Daily hard ceiling in the client's currency. REQUIRED, no default (a bare number means different things in UZS and USD)."},
                 "currency": {"type": "string", "description": "ISO 4217 code of the amounts (UZS, USD, EUR...); echoed in the result."},
             },
-            "required": ["current_daily", "proposed_daily", "max_daily_cap", "currency"],
+            "required": ["proposed_daily", "max_daily_cap", "currency"],
         },
     },
     {
@@ -337,7 +339,60 @@ def _fit_router_reply(build: Any, mode: str) -> dict[str, Any]:
     return reply
 
 
+PERCENT_ARGS = frozenset({"margin_pct", "lead_to_sale_cvr"})
+LIST_FROM_TEXT = frozenset({"queries", "competitors", "languages"})  # "a, b" ham ro'yxat; `args` uchun emas (so'z chegarasi yo'qoladi)
+ANSWERS_MISSING = frozenset({"tyrion_spend_guard"})  # tushib qolgan limitga `passed: false` va sabab qaytaradi
+_JSON_TYPES = {"array": list, "object": dict, "boolean": bool, "string": str}
+
+
+def _coerce(tool: str, key: str, spec: dict[str, Any], value: Any) -> Any:
+    """Ba'zi mijozlar ro'yxat, obyekt va mantiqiy qiymatni matn qilib yuboradi: o'qib olinadi, o'qilmasa aytiladi (jim tashlanmaydi)."""
+    kind = spec.get("type")
+    if kind in ("array", "object", "boolean") and isinstance(value, str):
+        text = value.strip()
+        try:
+            value = json.loads(text.lower() if kind == "boolean" else text)
+        except ValueError:
+            if kind == "array" and key in LIST_FROM_TEXT and text and text[:1] not in "[{":
+                value = [x.strip() for x in text.split(",") if x.strip()]
+    if kind in ("number", "integer"):
+        if isinstance(value, (bool, list, dict)):
+            raise ValueError(f"{tool}: '{key}' son bo'lishi kerak, keldi: {value!r}")
+    elif kind == "string" and isinstance(value, (int, float)) and not isinstance(value, bool):
+        value = str(value)
+    elif kind in _JSON_TYPES and not isinstance(value, _JSON_TYPES[kind]):
+        raise ValueError(f"{tool}: '{key}' turi {kind} bo'lishi kerak, keldi: {type(value).__name__}"
+                         + (' (masalan ["run", "--client", "demo"])' if key == "args" else ""))
+    if "enum" in spec and isinstance(value, str):
+        value = next((e for e in spec["enum"] if e.lower() == value.strip().lower()), value)
+        if value not in spec["enum"]:
+            raise ValueError(f"{tool}: '{key}' = {value!r} noma'lum. Mumkin: {', '.join(spec['enum'])}")
+    if key in PERCENT_ARGS and 0 < tcore.safe_float(value, default=0.0) < 1:
+        raise ValueError(f"{tool}: '{key}' foizda yoziladi: 40% uchun 40 (keldi: {value})")
+    return value
+
+
+def checked_args(name: str, args: Any) -> dict[str, Any]:
+    """Sxemada yo'q nom, noto'g'ri tur yoki tushib qolgan majburiy maydon xato beradi: aks holda so'ralganidan boshqa narsa hisoblanadi."""
+    if not isinstance(args, dict):
+        raise ValueError("Tool arguments must be a JSON object")
+    schema = next(t["inputSchema"] for t in MCP_TOOLS if t["name"] == name)
+    props = schema["properties"]
+    unknown = [k for k in args if k not in props]
+    if unknown:
+        near = {k: difflib.get_close_matches(k, props, n=1, cutoff=0.5) for k in unknown}
+        raise ValueError(f"{name}: noma'lum maydon: " + ", ".join(k + (f" ('{near[k][0]}' demoqchimisiz?)" if near[k] else "") for k in unknown)
+                         + f". Mumkin: {', '.join(props)}")
+    out = {k: _coerce(name, k, props[k], v) for k, v in args.items() if v is not None}
+    missing = [k for k in schema.get("required", []) if out.get(k) in (None, "")]
+    if missing and name not in ANSWERS_MISSING:
+        raise ValueError(f"{name}: majburiy maydon berilmadi: {', '.join(missing)}")
+    return out
+
+
 def call_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
+    if any(t["name"] == name for t in MCP_TOOLS):
+        args = checked_args(name, args)
     try:
         return _dispatch_tool(name, args)
     except KeyError as exc:
@@ -387,7 +442,7 @@ def _dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         q_list = [str(x) for x in raw_queries] if isinstance(raw_queries, list) else None
         return mte.search_and_validate_targeting(
             product=str(args.get("product", "")),
-            niche=str(args.get("niche", "ecom")),
+            niche=tcore.resolve_niche(str(args.get("niche", "ecom"))),
             customer_profile=str(args.get("customer_profile", "")),
             problem_solved=str(args.get("problem_solved", "")),
             customer_needs=str(args.get("customer_needs", "")),
@@ -408,8 +463,10 @@ def _dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     if name == "tyrion_meta_audience":
         ma = importlib.import_module("meta-audience")
         mode = str(args.get("mode", "architect")).strip().lower()
-        niche = str(args.get("niche", "ecom"))
-        budget = tcore.require_number(args.get("daily_budget", 100.0), "daily_budget", min_val=1.0, max_val=1_000_000.0)
+        niche = tcore.resolve_niche(args["niche"])
+        if mode != "market-intel" and args.get("daily_budget") in (None, ""):
+            raise ValueError("tyrion_meta_audience: majburiy maydon berilmadi: daily_budget (haqiqiy kunlik byudjet; noma'lum bo'lsa foydalanuvchidan so'rang)")
+        budget = tcore.require_number(args.get("daily_budget", 1.0), "daily_budget", min_val=1.0, max_val=1_000_000_000.0)
         aov = tcore.require_number(args["aov"], "aov", min_val=0.01) if args.get("aov") is not None else None
         margin_pct = tcore.require_number(args["margin_pct"], "margin_pct", min_val=0.01, max_val=100.0) if args.get("margin_pct") is not None else None
         usd_rate = tcore.require_number(args["usd_rate"], "usd_rate", min_val=0.0001) if args.get("usd_rate") is not None else None
@@ -563,11 +620,14 @@ def _dispatch_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         return calc.calc_breakeven(price, cogs, shipping)
     if name == "tyrion_spend_guard":
         sg = importlib.import_module("spend-guard")
-        curr = tcore.require_number(args.get("current_daily"), "current_daily", min_val=0.01)
+        new_launch = bool(args.get("new_launch", False))
+        if not new_launch and args.get("current_daily") in (None, ""):
+            raise ValueError("tyrion_spend_guard: current_daily berilmadi. Yangi kampaniya bo'lsa (oldingi byudjet yo'q) new_launch=true yuboring")
+        curr = None if new_launch else tcore.require_number(args.get("current_daily"), "current_daily", min_val=0.01)
         prop = tcore.require_number(args.get("proposed_daily"), "proposed_daily", min_val=0.01)
         raw_cap = args.get("max_daily_cap")
         cap = None if raw_cap in (None, "") else tcore.require_number(raw_cap, "max_daily_cap", min_val=0.01)
-        return sg.check_budget_change(curr, prop, cap, currency=args.get("currency"))
+        return sg.check_budget_change(curr, prop, cap, currency=args.get("currency"), new_launch=new_launch)
     if name == "tyrion_brain_search":
         q = str(args.get("query", "")).strip()[:200]
         if not q:

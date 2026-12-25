@@ -69,6 +69,14 @@ def normalize_phone(phone: str) -> str:
     return d
 
 
+def phone_numbers(raw: str) -> list[str]:
+    """Bir katakdagi bir nechta raqam ("90 123 45 67, 97 700 11 22") alohida-alohida; juda qisqa yoki uzun yozuv telefon emas."""
+    if re.search(r"\d\s*[eE]\s*\+?\d", str(raw or "")):
+        return []
+    out = [normalize_phone(part) for part in re.split(r"[,;/|\r\n]+|\s(?=\+)", str(raw or ""))]
+    return list(dict.fromkeys(p for p in out if 9 <= len(p) <= 15))
+
+
 def _custom(fields: list, *keys: str) -> str:
     for f in fields or []:
         k = str(f.get("field_code") or f.get("field_name") or "").lower()
@@ -206,9 +214,9 @@ def build_payload(leads: list[dict], currency: str = "UZS") -> dict:
             skipped["duplicate"] += 1
             continue
         ud: dict = {}
-        ph = normalize_phone(l.get("phone", ""))
-        if ph:
-            ud["ph"] = [sha256_norm(ph)]
+        phones = phone_numbers(l.get("phone", ""))
+        if phones:
+            ud["ph"] = [sha256_norm(p) for p in phones]
         if l.get("email"):
             ud["em"] = [sha256_norm(l["email"])]
         if l.get("first_name"):

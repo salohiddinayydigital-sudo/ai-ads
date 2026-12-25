@@ -228,6 +228,19 @@ class GoalEventTests(Base):
         rows = [metric("c1", "Leads", "lead", 12, 4, day(i), level="campaign") for i in range(14)]
         self.assertEqual(cw.compute_baseline(rows, event="Lead")["cpa"], 3)
 
+    def test_google_device_rows_add_up_in_the_daily_check(self) -> None:
+        def rows(split: bool) -> list[dict]:
+            out = []
+            for d in range(1, 15):
+                base = {**metric("s1", "Search", "lead", 10, 2), "platform": "google", "date": f"2026-12-{d:02d}"}
+                out += [{**base, **{k: base[k] * share for k in ("spend", "impressions", "link_clicks")}, "conversions": {"lead": 2 * share},
+                         "breakdown": {"Device": dev}} for dev, share in (("mobile", 0.5), ("desktop", 0.5))] if split else [base]
+            return out
+        whole, parts = (cw.compute_baseline(rows(x), "lead") for x in (False, True))
+        self.assertNotIn("error", parts)
+        self.assertEqual(whole, parts)
+        pulse.run_pulse({"rows": rows(True)}, {})
+
     def test_pulse_refuses_breakdown_rows(self) -> None:
         with self.assertRaisesRegex(pulse.PulseError, "region"):
             pulse.run_pulse({"rows": [metric("s1", "Calls", "call", 15, 3, breakdown={"region": "Tashkent"})]}, {})
