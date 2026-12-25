@@ -69,16 +69,25 @@ def normalize_phone(phone: str) -> str:
     return d
 
 
+# Kuchli ajratgichdan kuchsiziga. Butun bo'lak bitta raqam bo'lsa ("90/123/45/67"), u bo'linmaydi.
+_PHONE_SPLITS = (r"[^\W\d_]+|[;|\r\n]+|\s(?=\+)", r",\s+|\s[,/]\s|(?<=\d{9})\s+(?=\d{9})", r",", r"/")
+
+
 def phone_numbers(raw: str) -> list[str]:
     """Bir katakdagi bir nechta raqam ("90 123 45 67, 97 700 11 22") alohida-alohida; juda qisqa yoki uzun yozuv telefon emas."""
-    if re.search(r"\d\s*[eE]\s*\+?\d", str(raw or "")):
+    text = str(raw or "")
+    if re.search(r"\d\s*[eE]\s*\+?\d", text):
         return []
-    parts = [normalize_phone(part) for part in re.split(r"[,;/|\r\n]+|\s(?=\+)", str(raw or ""))]
-    out = [p for p in parts if 9 <= len(p) <= 15]
-    if not out:  # "90/123/45/67": belgi raqamlar orasini ajratgan, bu bitta telefon
-        whole = normalize_phone(raw)
-        out = [whole] if 11 <= len(whole) <= 13 else []
-    return list(dict.fromkeys(out))
+
+    def read(chunk: str, level: int) -> list[str]:
+        one = normalize_phone(chunk)
+        if level == len(_PHONE_SPLITS):
+            return [one] if 9 <= len(one) <= 15 else []
+        if level and 11 <= len(one) <= 13:
+            return [one]
+        return [p for part in re.split(_PHONE_SPLITS[level], chunk) for p in read(part, level + 1)]
+
+    return list(dict.fromkeys(read(text, 0)))
 
 
 def _custom(fields: list, *keys: str) -> str:
