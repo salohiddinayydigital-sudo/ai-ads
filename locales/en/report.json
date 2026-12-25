@@ -37,5 +37,9 @@
  "no_result_days": "{n} days had no results and are not on the line",
  "status": "Status",
  "p_win": "Chance to win",
- "all_results": "all results"
+ "all_results": "all results",
+ "by_goal": "Kinds of results",
+ "result_kind": "Result",
+ "goal_missing": "The saved goal “{goal}” never occurs in the data, so the report uses “{event}”.",
+ "events": {"purchase": "purchases", "lead": "leads", "call": "calls", "messaging": "conversations (Direct)", "conversion": "conversions", "upper_funnel": "traffic and reach"}
 }

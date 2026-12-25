@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Tyrion v10.1 Ad Export Analyzer & Breakdown Effect Engine (0 token).
+"""Tyrion v10.2 Ad Export Analyzer & Breakdown Effect Engine (0 token).
 
 Yangi imkoniyatlar (Audit #1 va #2 yechimi):
 1. `account_currency` va ko'p valyutali (`USD`, `UZS`, `EUR`, `KZT`) aniqlik — valyutani ko'r-ko'rona USD deb belgilamaydi.
-2. Konversiya oilalarini (`PURCHASE`, `LEAD`, `MESSAGING`, `UNSPECIFIED`) ajratish — turli maqsaddagi
+2. Konversiya oilalarini (`PURCHASE`, `LEAD`, `CALL`, `MESSAGING`, `UNSPECIFIED`) ajratish — turli maqsaddagi
    kampaniyalarni (masalan, Xarid va Lid) bitta "Blended CPA" qozoniga aralashtirib yuborishning oldini oladi (`summary_by_conversion_family`).
 3. `analyze`          : Meta / Google / Telegram / Yandex CSV yoki JSON eksportini (EN/RU/UZ sarlavhalar) o'qib,
-                        eng chuqur daraja (reklama > ad set > kampaniya) bo'yicha Kill / Watch / Keep / Scale jadvalini,
+                        kunlik va kesim qatorlarini jamlab, eng chuqur daraja (reklama > ad set > kampaniya) bo'yicha Kill / Watch / Keep / Scale jadvalini,
                         har qarorning statistik dalil kuchini va isrof bo'lgan sarfni chiqaradi.
                         `--target-cpa` berilmasa maqsad o'ylab topilmaydi: akkauntning o'z o'rtacha CPA'si bilan solishtiriladi.
 4. `breakdown-effect` : Meta Ads'dagi "Breakdown Effect" (Marginal vs Average CPA) tuzog'ini aniqlaydi (to'qima prognozsiz).
@@ -30,6 +30,7 @@ import unicodedata
 from datetime import date as _date
 from pathlib import Path
 from typing import Any
+import goal_events as ge
 import tyrion_core as tcore
 
 for _stream in (sys.stdout, sys.stderr):
@@ -81,6 +82,16 @@ HEADER_ALIASES: dict[str, list[str]] = {
     ],
     "purchases": ["purchases", "purchase", "website purchases", "покупки", "покупки на сайте", "заказы", "xaridlar"],
     "leads": ["leads", "lead", "website leads", "on facebook leads", "лиды", "заявки", "lidlar"],
+    # Qo'ng'iroq va Direct kampaniyalari: bu ustunlar ham natija (o'qilmasa "0 natija, o'chiring" degan yolg'on chiqadi)
+    "calls": ["phone calls placed", "calls placed", "phone calls", "calls", "click to call", "совершенные телефонные звонки", "телефонные звонки",
+              "совершенные звонки", "звонки", "qo'ng'iroqlar", "qo'ng'iroq"],
+    "messages": ["messaging conversations started", "messaging conversations started 7 day", "conversations started", "new messaging conversations",
+                 "messages", "начатые переписки", "начало переписки", "начатые переписки в сообщениях", "новые переписки", "переписки", "сообщения",
+                 "boshlangan yozishmalar", "yozishmalar", "xabarlar"],
+    "call_20s": ["20 second phone calls", "20 second calls", "phone calls 20 seconds", "20 секундные звонки", "20 секундные телефонные звонки",
+                 "звонки длительностью 20 секунд", "звонки от 20 секунд"],
+    "call_60s": ["60 second phone calls", "60 second calls", "phone calls 60 seconds", "60 секундные звонки", "60 секундные телефонные звонки",
+                 "звонки длительностью 60 секунд", "звонки от 60 секунд"],
     "revenue": [
         "revenue", "purchase value", "purchases conversion value", "website purchases conversion value",
         "conversion value", "conv value", "conversions value", "total conversion value", "доход", "выручка",
@@ -113,8 +124,8 @@ _ENTITY_LEVELS = ("search_term", "ad", "adset", "campaign")  # chuqurdan yuqorig
 _ALIAS_INDEX: dict[str, tuple[str, int]] = {
     alias: (field, rank) for field, aliases in HEADER_ALIASES.items() for rank, alias in enumerate(aliases)
 }
-_CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "₽": "RUB", "£": "GBP", "₸": "KZT", "₴": "UAH", "сум": "UZS", "so'm": "UZS", "руб": "RUB"}
-_CURRENCY_RE = re.compile(r"(?:[\(\[]\s*|[,\-–—/]\s*|\s)([A-Za-z]{3}|[$€₽£₸₴]|сум|руб)\s*[\)\]]?\s*$")
+_CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "₽": "RUB", "£": "GBP", "₸": "KZT", "₴": "UAH", "сум": "UZS", "so'm": "UZS", "руб": "RUB", "тг": "KZT", "тенге": "KZT"}
+_CURRENCY_RE = re.compile(r"(?:[\(\[]\s*|[,\-–—/]\s*|\s)([A-Za-z]{3}|[$€₽£₸₴]|сум|руб|тг|тенге|so['ʻʼ’‘`]m)\.?\s*[\)\]]?\s*$", re.I)
 _BRACKET_RE = re.compile(r"\([^)]*\)|\[[^\]]*\]")
 _KNOWN_CCY = {"USD", "EUR", "UZS", "RUB", "KZT", "GBP", "UAH", "TRY", "AED", "INR", "BRL", "JPY", "PLN", "CAD", "AUD", "TON", "KGS", "AZN", "GEL"}
 
@@ -125,7 +136,7 @@ def normalize_header(header: object) -> tuple[str, str | None]:
     currency: str | None = None
     m = _CURRENCY_RE.search(text)
     if m:
-        tok = m.group(1)
+        tok = re.sub(r"[ʻʼ’‘`]", "'", m.group(1))
         cand = _CURRENCY_SYMBOLS.get(tok.lower(), _CURRENCY_SYMBOLS.get(tok)) or tok.upper()
         if cand in _KNOWN_CCY or tok in _CURRENCY_SYMBOLS or tok.lower() in _CURRENCY_SYMBOLS:
             currency = cand
@@ -147,6 +158,33 @@ def normalize_header(header: object) -> tuple[str, str | None]:
             key = key[: -len(suffix)]
             break
     return key, currency
+
+
+# Bitta reklamani bir nechta qatorga bo'ladigan kesimlar (normalize_header shaklida). Qiymati alohida obyekt emas, obyektning bir bo'lagi.
+BREAKDOWN_HEADERS = {
+    "age", "gender", "placement", "platform position", "publisher platform", "device platform", "impression device", "conversion device", "device",
+    "region", "dma region", "country", "time of day", "hour", "hour of day", "day of the week", "hourly stats aggregated by advertiser time zone",
+    "возраст", "пол", "плейсмент", "место размещения", "платформа устройства", "устройство", "устройство показа", "тип устройства", "регион",
+    "страна", "время суток", "час", "день недели", "yosh", "jins", "joylashuv", "qurilma", "hudud", "viloyat", "mamlakat", "soat",
+}
+_META_APPS = {"facebook", "instagram", "messenger", "audience network", "audience_network", "threads", "whatsapp", "unknown", ""}
+
+
+def breakdown_columns(headers: list[str], rows: list[dict]) -> list[str]:
+    out = []
+    for h in headers:
+        key = normalize_header(h)[0]
+        # "Platform" umumiy jadvalda reklama tizimini (meta, google) bildiradi: faqat Meta ilovalari bo'lsa kesim
+        apps = key in ("platform", "платформа") and {str(r.get(h) or "").strip().lower() for r in rows} <= _META_APPS
+        if (key in BREAKDOWN_HEADERS or apps) and any(str(r.get(h) or "").strip() for r in rows):
+            out.append(h)
+    return out
+
+
+def id_columns(headers: list[str]) -> list[str]:
+    ids = {"ad id", "ad set id", "adset id", "ad group id", "campaign id", "идентификатор объявления", "идентификатор группы объявлений",
+           "идентификатор кампании", "номер кампании", "номер группы", "номер объявления"}
+    return [h for h in headers if normalize_header(h)[0] in ids]
 
 
 def map_headers(headers: list[str]) -> tuple[dict[str, str], dict[str, str | None], list[str]]:
@@ -262,6 +300,17 @@ def _is_total_row(row: dict) -> bool:
     return False
 
 
+def summary_row(rows: list[dict], spend_col: str, name_cols: list[str]) -> dict | None:
+    """Meta "summary row": nom ustunlari bo'sh, sarf esa qolganlarning yig'indisi. Qo'shilsa sarf ikki baravar chiqadi."""
+    blank = [r for r in rows if not any(str(r.get(c) or "").strip() for c in name_cols)] if name_cols and len(rows) > 1 else []
+    if len(blank) != 1:
+        return None
+    rest = sum(_num(r.get(spend_col)) for r in rows if r is not blank[0])
+    if len(rows) == 2 and round(_num(blank[0].get(spend_col)), 2) != round(rest, 2):  # bitta kampaniya: jami aynan teng bo'lishi kerak
+        return None
+    return blank[0] if rest > 0 and abs(_num(blank[0].get(spend_col)) - rest) <= max(0.02 * rest, 0.05) else None
+
+
 def _parse_csv_text(text: str) -> tuple[list[dict], tuple[str, str] | None]:
     text = text.replace("\ufeff", "")
     lines = text.splitlines()
@@ -341,7 +390,11 @@ def _canonical_row(row: dict, mapping: dict[str, str] | None = None, ccy: dict[s
     return out
 
 
-_FAMILY_FIELD = {"PURCHASE": "purchases", "LEAD": "leads"}
+_FAMILY_FIELD = {"PURCHASE": "purchases", "LEAD": "leads", "CALL": "calls", "MESSAGING": "messages"}
+_CONTACT = ("CALL", "MESSAGING")
+FAMILIES = tuple(f.lower() for f in _FAMILY_FIELD)
+RESULT_FIELDS = ("conversions", *_FAMILY_FIELD.values(), "conversions_by_family")
+_CALL_RE = re.compile(r"call_placed|calls? placed|quality_call|phone[ _]?calls?|click_to_call|^calls?$|звон|qo'ng'iroq")
 # Meta "Results" kampaniya maqsadiga bog'liq: trafik kampaniyasida natija = havola bosish. Ularni CPA bilan baholab bo'lmaydi.
 _UPPER_FUNNEL_TOKENS = ("link_click", "landing_page_view", "reach", "impression", "post_engagement", "page_engagement",
                         "video_view", "thruplay", "like", "profile_visit", "ad_recall")
@@ -355,6 +408,8 @@ def _family_from_action(action_type: str) -> str:
         return "PURCHASE"
     if "lead" in action_type or "лид" in action_type or "complete_registration" in action_type:
         return "LEAD"
+    if _CALL_RE.search(action_type):
+        return "CALL"
     if "messaging" in action_type or "conversation" in action_type or "contact" in action_type or "переписк" in action_type:
         return "MESSAGING"
     if any(t in action_type.replace(" ", "_") for t in _UPPER_FUNNEL_TOKENS):
@@ -363,13 +418,13 @@ def _family_from_action(action_type: str) -> str:
 
 
 def _infer_conversion_family(row: dict[str, Any], primary_conversion: str = "auto") -> tuple[str, int, str]:
-    """Satrdagi konversiya oilasini (PURCHASE, LEAD, MESSAGING, UPPER_FUNNEL, UNSPECIFIED, NONE) va sonini aniqlaydi.
+    """Satrdagi konversiya oilasini (PURCHASE, LEAD, CALL, MESSAGING, UPPER_FUNNEL, UNSPECIFIED, NONE) va sonini aniqlaydi.
 
     `row` — kanonik kalitli satr (`_canonical_row` natijasi). Oila ma'lum bo'lsa, 0 konversiyali satr ham o'sha oilada
     qoladi: aks holda uning sarfi oila CPA'sidan tushib qolib, CPA sun'iy arzon ko'rinadi."""
     req = str(primary_conversion or "auto").strip().lower()
     by_fam = row.get("conversions_by_family")
-    if isinstance(by_fam, dict) and req in ("purchase", "lead", "messaging"):
+    if isinstance(by_fam, dict) and req in FAMILIES:
         fam_key = req.upper()
         return fam_key, int(_num(by_fam.get(fam_key, 0))), f"filtered:{req}"
 
@@ -378,7 +433,7 @@ def _infer_conversion_family(row: dict[str, Any], primary_conversion: str = "aut
     own = {fam: int(round(_num(row.get(fld)))) for fam, fld in _FAMILY_FIELD.items() if fld in row}
     generic = int(round(_num(row.get("conversions")))) if "conversions" in row else None
 
-    if req in ("purchase", "lead", "messaging"):
+    if req in FAMILIES:
         target = req.upper()
         if target in own:
             return target, own[target], f"column:{_FAMILY_FIELD[target]}"
@@ -389,12 +444,19 @@ def _infer_conversion_family(row: dict[str, Any], primary_conversion: str = "aut
     if explicit and explicit != "NONE":
         count = own.get(explicit) if generic is None else generic
         return explicit, int(count or 0), action_type or "direct_field"
+    # Indikator yo'q, lekin "Results" qo'ng'iroq yoki yozishma ustuni bilan bir xil: kampaniya o'shanga optimallangan
+    same = next((fam for fam in _CONTACT if generic and own.get(fam) == generic), None)
+    if same:
+        return same, generic or 0, f"column:{_FAMILY_FIELD[same]}"
     # Voronkaning eng chuqur hodisasi ustun: xarid > lid > umumiy "Results"
     for fam in ("PURCHASE", "LEAD"):
         if own.get(fam):
             return fam, own[fam], f"column:{_FAMILY_FIELD[fam]}"
     if generic:
         return "UNSPECIFIED", generic, action_type or "direct_field"
+    contact = max(_CONTACT, key=lambda fam: own.get(fam, 0))
+    if own.get(contact):
+        return contact, own[contact], f"column:{_FAMILY_FIELD[contact]}"
     if len(own) == 1:
         return next(iter(own)), 0, "column"
     return "NONE", 0, action_type or "none"
@@ -412,7 +474,83 @@ def normalize_row(
     mapping: dict[str, str] | None = None,
     ccy: dict[str, str | None] | None = None,
 ) -> dict:
-    c = _canonical_row(row, mapping, ccy)
+    return _item(_canonical_row(row, mapping, ccy), idx, primary_conversion, default_currency)
+
+
+_SUMMED = ("spend", "conversions", *_FAMILY_FIELD.values(), "call_20s", "call_60s", "revenue", "impressions", "clicks")
+_NOT_ADDITIVE = ("frequency", "reach", "roas", "ctr", "cpm", "cpa")  # kunlar yoki segmentlar bo'yicha qo'shib bo'lmaydi
+
+
+def _merge_rows(parts: list[dict]) -> dict:
+    """Bitta reklamaning kunlik yoki kesim qatorlari -> bitta qator. Qaror obyekt bo'yicha chiqadi: bir kunlik 0 natija "o'chiring" degani emas."""
+    if len(parts) == 1:
+        return parts[0]
+    out: dict[str, Any] = {}
+    for c in parts:
+        for k, v in c.items():
+            if k not in _NOT_ADDITIVE and k not in _SUMMED and not str(out.get(k) or "").strip():
+                out[k] = v
+    for k in _SUMMED:
+        if any(k in c for c in parts):
+            out[k] = sum(_num(c.get(k)) for c in parts)
+    actions: dict[str, float] = {}
+    for c in parts:
+        a = str(c.get("conversion_action_type") or "").strip()
+        if a:
+            actions[a] = actions.get(a, 0.0) + _num(c.get("conversions"))
+    if actions:
+        out["conversion_action_type"] = max(actions, key=lambda a: actions[a])
+    by_fam = [c["conversions_by_family"] for c in parts if isinstance(c.get("conversions_by_family"), dict)]
+    if by_fam:
+        out["conversions_by_family"] = {f: sum(_num(d.get(f)) for d in by_fam) for d0 in by_fam for f in d0}
+    starts = [d for d in (parse_loose_date(c.get("date_start")) for c in parts) if d]
+    ends = [d for d in (parse_loose_date(c.get("date_end")) or parse_loose_date(c.get("date_start")) for c in parts) if d]
+    if starts:
+        out["date_start"], out["date_end"] = min(starts), max(ends)
+    return out
+
+
+def _group_rows(rows: list[dict], canon: list[dict], breakdowns: list[str], ids: list[str]) -> list[list[int]]:
+    """Qaysi qatorlar bitta obyektniki. Kun yoki kesim bilan farqlansa bitta; nomi, davri va kesimi bir xil bo'lsa, bular boshqa-boshqa obyekt."""
+    groups: list[tuple[set, list[int]]] = []
+    index: dict[tuple, list[int]] = {}
+    for i, (r, c) in enumerate(zip(rows, canon)):
+        path = tuple(str(c.get(lv) or "").strip() for lv in _ENTITY_LEVELS) + tuple(str(r.get(h) or "").strip() for h in ids)
+        if not any(path):
+            path = (str(c.get("name") or "").strip(),)
+        slot = (str(c.get("date_start") or ""), str(c.get("date_end") or ""), *(str(r.get(h) or "").strip() for h in breakdowns))
+        key = (*path, str(c.get("currency") or ""))
+        home = next((g for g in index.get(key, []) if any(path) and any(slot) and slot not in groups[g][0]), None)
+        if home is None:
+            home = len(groups)
+            groups.append((set(), []))
+            index.setdefault(key, []).append(home)
+        groups[home][0].add(slot)
+        groups[home][1].append(i)
+    return [members for _, members in groups]
+
+
+def _family_count(c: dict, family: str) -> int:
+    fld = _FAMILY_FIELD.get(family)
+    return int(round(_num(c.get(fld if fld and fld in c else "conversions"))))
+
+
+def segment_table(parts: list[tuple[str, str, float, float]], by: list[str]) -> dict | None:
+    """Kesim jadvali: (natija turi, segment) bo'yicha sarf, natija va CPA. Hukmsiz: segmentni o'rtacha CPA bo'yicha o'chirib bo'lmaydi."""
+    agg: dict[tuple[str, str], list[float]] = {}
+    for family, segment, spend, conv in parts:
+        a = agg.setdefault((family, segment or "—"), [0.0, 0.0])
+        a[0] += spend
+        a[1] += conv
+    total = sum(a[0] for a in agg.values())
+    if not by or not agg:
+        return None
+    rows = [{"segment": seg, "conversion_family": fam, "spend": round(sp, 2), "conversions": int(round(n)), "cpa": round(sp / n, 2) if n > 0 else None,
+             "spend_share_pct": round(100 * sp / total, 1) if total > 0 else 0.0} for (fam, seg), (sp, n) in agg.items()]
+    return {"by": by, "rows": sorted(rows, key=lambda x: -x["spend"])}
+
+
+def _item(c: dict, idx: int, primary_conversion: str = "auto", default_currency: str = "USD") -> dict:
     path = {lv: str(c.get(lv) or "").strip() for lv in _ENTITY_LEVELS}
     level = next((lv for lv in _ENTITY_LEVELS if path[lv]), None)
     name = (path[level] if level else "") or str(c.get("name") or "").strip() or f"Row_{idx}"
@@ -453,6 +591,9 @@ def normalize_row(
         parents = {lv: path[lv] for lv in ("campaign", "adset") if path[lv] and lv != level}
         if parents:
             out["parents"] = parents
+    quality = {k: int(_num(c.get(k))) for k in ("call_20s", "call_60s") if _num(c.get(k))}
+    if quality:
+        out["quality"] = quality
     if isinstance(c.get("conversions_by_family"), dict):
         out["conversions_by_family"] = c["conversions_by_family"]
     start, end = parse_loose_date(c.get("date_start")), parse_loose_date(c.get("date_end"))
@@ -484,6 +625,9 @@ def last_days(rows: list[dict], days: int) -> tuple[list[dict], dict]:
     end = _dt.date.fromisoformat(dates[-1])
     start = end - _dt.timedelta(days=days - 1)
     kept = [r for r in rows if r.get("date") and start <= _dt.date.fromisoformat(str(r["date"])) <= end]
+    whole = next((r for r in kept if str(r.get("period_end") or r["date"]) > str(r["date"])), None)
+    if whole:
+        raise ValueError(f"qatorlar {whole['date']}..{whole['period_end']} davrini jamlagan: undan oxirgi {days} kunni ajratib bo'lmaydi. Kunlik ma'lumot oling yoki --days siz ishlating")
     return kept, {"days": days, "since": str(start), "until": str(end), "rows": len(kept)}
 
 
@@ -494,16 +638,21 @@ def _metrics_span(rows: list[dict]) -> int | None:
     return (_date.fromisoformat(max(dates)) - _date.fromisoformat(min(dates))).days + 1
 
 
+# goal_events nomi -> metrics.v1 dan yig'ilgan xom qatorda qaysi ustunga yoziladi
+_RAW_COLUMN = {"PURCHASE": "Purchases", "LEAD": "Leads", "CALL": "Phone calls placed", "MESSAGING": "Messaging conversations started"}
+
+
 def metrics_to_raw_rows(rows: list[dict]) -> list[dict]:
     """metrics.v1 qatorlarini (sana x entity) entity bo'yicha jamlab, eksport-ko'rinishidagi xom qatorlarga aylantiradi."""
     header = {"ad": "Ad name", "adset": "Ad set name", "campaign": "Campaign name"}
     agg: dict[tuple, dict] = {}
-    for r in rows:
-        key = (r.get("platform"), r.get("level"), r.get("entity_id"))
+    for r in ge.one_level(rows):
+        key = (r.get("platform"), r.get("account_id"), r.get("currency"), r.get("level"), r.get("entity_id"))
         a = agg.setdefault(key, {
             "level": r.get("level") or "campaign", "name": r.get("entity_name") or r.get("entity_id"), "currency": r.get("currency"),
             "parents": {lv: r.get(f"{lv}_name") for lv in ("campaign", "adset") if r.get(f"{lv}_name")},
             "spend": 0.0, "impressions": 0.0, "clicks": 0.0, "revenue": 0.0, "conv": {}, "days": 0, "freq": None,
+            "goal": None, "result_count": 0.0, "quality": {},
         })
         a["spend"] += float(r.get("spend") or 0)
         a["impressions"] += float(r.get("impressions") or 0)
@@ -511,9 +660,13 @@ def metrics_to_raw_rows(rows: list[dict]) -> list[dict]:
         a["revenue"] += float(r.get("conversion_value") or 0)
         a["days"] += 1
         a["freq"] = r.get("frequency")
+        a["goal"] = r.get("result_event") or a["goal"]
+        a["result_count"] += float(r.get("result_count") or 0)
         for ev, n in (r.get("conversions") or {}).items():
             fam = _family_from_action(str(ev).lower()) or "OTHER"
             a["conv"][fam] = a["conv"].get(fam, 0.0) + float(n)
+        for k, n in (r.get("quality_events") or {}).items():
+            a["quality"][k] = a["quality"].get(k, 0.0) + float(n)
     out: list[dict] = []
     for a in agg.values():
         row = {header.get(a["level"], "Campaign name"): a["name"], "Amount spent": round(a["spend"], 2), "Currency": a["currency"],
@@ -522,20 +675,42 @@ def metrics_to_raw_rows(rows: list[dict]) -> list[dict]:
             row.setdefault(header[lv], parent)
         if a["revenue"]:
             row["Purchase value"] = round(a["revenue"], 2)
-        if a["conv"].get("PURCHASE"):
-            row["Purchases"] = a["conv"]["PURCHASE"]
-        if a["conv"].get("LEAD"):
-            row["Leads"] = a["conv"]["LEAD"]
-        if a["conv"].get("MESSAGING") and not (a["conv"].get("PURCHASE") or a["conv"].get("LEAD")):
-            row["Results"], row["Result indicator"] = a["conv"]["MESSAGING"], "messaging"
-        elif a["conv"].get("OTHER") and not (a["conv"].get("PURCHASE") or a["conv"].get("LEAD")):
+        for fam, column in _RAW_COLUMN.items():
+            if a["conv"].get(fam):
+                row[column] = a["conv"][fam]
+        goal = str(a["goal"] or "").upper()
+        if goal in _RAW_COLUMN:  # Meta aytgan maqsad: DM reklamasidagi bitta tasodifiy lid uni "lid kampaniyasi" qilmaydi
+            row["Results"], row["Result indicator"] = a["conv"].get(goal, 0.0), goal.lower()
+        elif goal == UPPER_FUNNEL and not any(a["conv"].values()):
+            row["Results"], row["Result indicator"] = a["result_count"], "link_click"
+        elif a["conv"].get("OTHER") and not any(a["conv"].get(f) for f in _RAW_COLUMN):
             row["Results"] = a["conv"]["OTHER"]
+        for k, column in (("call_20s", "20-second phone calls"), ("call_60s", "60-second phone calls")):
+            if a["quality"].get(k):
+                row[column] = a["quality"][k]
         # Qamrov kunlar bo'yicha qo'shilmaydi: kunlik chastotalar o'rtachasi davr chastotasi emas, shuning uchun
         # bir necha kunlik qatorda chastota noma'lum deb qoldiriladi (kreativ charchoqni pulse kunma-kun tekshiradi).
         if a["days"] == 1 and a["freq"] is not None:
             row["Frequency"] = a["freq"]
         out.append(row)
     return out
+
+
+_LEVELS_NOTE = {
+    "uz": "Faylda bir nechta daraja bor (kampaniya va uning ichidagi reklamalar): bitta pul ikki marta sanalmasligi uchun eng yuqori daraja olindi.",
+    "ru": "В файле несколько уровней (кампания и её объявления): чтобы не считать одни деньги дважды, взят верхний уровень.",
+    "en": "The file holds several levels (a campaign and its own ads): the top level is used so the same money is not counted twice.",
+}
+
+
+def metrics_segments(rows: list[dict]) -> dict | None:
+    """Kesimli metrics.v1 (yosh, viloyat, joylashuv ...) uchun segment jadvali."""
+    split = ge.one_level([r for r in rows if r.get("breakdown")])
+    event = ge.pick_event(split, None)[0]
+    owner = ge.assign(split, event)
+    parts = [(_family_from_action(str(owner[ge.entity(r)] or "").lower()) or "UNSPECIFIED", " / ".join(str(v) for v in r["breakdown"].values()),
+              ge.number(r.get("spend")), ge.count(r, owner[ge.entity(r)])) for r in split]
+    return segment_table(parts, sorted({k for r in split for k in r["breakdown"]}))
 
 
 def poisson_cdf(k: int, lam: float) -> float:
@@ -586,6 +761,8 @@ _TEXT: dict[str, dict[str, tuple[str, str]]] = {
                                     "CTR, CPM va keyingi bosqich (lid/xarid) bo'yicha alohida baholang."),
         "NOT_JUDGED_NO_TARGET": ("Maqsad CPA berilmagan va akkauntda konversiya yo'q — solishtirish uchun asos yo'q",
                                  "`--target-cpa` bering (calculator breakeven hisoblab beradi)."),
+        "NOT_JUDGED_NO_RESULTS": ("{spend} sarflangan, lekin faylda natija ustuni o'qilmadi, shuning uchun baho yo'q",
+                                  "Ads Manager'da 'Results' (Natijalar) ustunini qo'shib, qayta eksport qiling."),
         "EXCLUDED": ("Boshqa konversiya maqsadi (filtrdan tashqari)", "—"),
     },
     "ru": {
@@ -600,6 +777,8 @@ _TEXT: dict[str, dict[str, tuple[str, str]]] = {
         "KEEP_AND_MONITOR": ("CPA {cpa}, {conv} конв. — норма или мало данных", "Не менять, наблюдать."),
         "NOT_JUDGED_UPPER_FUNNEL": ("Тип результата ({action}) — не лид/покупка, по CPA не оценивается", "Оценивайте по CTR, CPM и следующему шагу воронки."),
         "NOT_JUDGED_NO_TARGET": ("Целевой CPA не задан и конверсий в аккаунте нет — не с чем сравнить", "Задайте `--target-cpa` (calculator breakeven)."),
+        "NOT_JUDGED_NO_RESULTS": ("Потрачено {spend}, но столбец с результатами в файле не распознан, поэтому оценки нет",
+                                  "Добавьте в Ads Manager столбец 'Результаты' и выгрузите файл заново."),
         "EXCLUDED": ("Другая цель конверсии (вне фильтра)", "—"),
     },
     "en": {
@@ -614,6 +793,8 @@ _TEXT: dict[str, dict[str, tuple[str, str]]] = {
         "KEEP_AND_MONITOR": ("CPA {cpa}, {conv} conversions — normal or not enough data yet", "Leave it alone and monitor."),
         "NOT_JUDGED_UPPER_FUNNEL": ("Result type ({action}) is not a lead/purchase, so CPA does not apply", "Judge by CTR, CPM and the next funnel step."),
         "NOT_JUDGED_NO_TARGET": ("No target CPA given and no conversions in the account: nothing to compare against", "Pass `--target-cpa` (see calculator breakeven)."),
+        "NOT_JUDGED_NO_RESULTS": ("Spent {spend}, but no results column was recognised in the file, so there is no verdict",
+                                  "Add the 'Results' column in Ads Manager and export again."),
         "EXCLUDED": ("Different conversion goal (outside the filter)", "—"),
     },
 }
@@ -656,7 +837,9 @@ _WARN = {
         "unparsed": "{n} qatorda sarf raqami o'qilmadi — jami kam chiqqan bo'lishi mumkin.",
         "search": "Bu qidiruv so'zlari hisoboti. Minus-so'zlar va n-gram isrofi uchun: `tyrion_run search-ads terms --file <fayl>`.",
         "short": "Davr atigi {n} kun: kunlik tebranish va kechikkan konversiyalar sababli qaror ishonchsiz.",
-        "mixed": "Turli konversiyalar aralash ({f}). Ularni bitta CPA'ga qo'shib bo'lmaydi: quyidagi alohida CPA'larga qarang yoki `--primary-conversion purchase|lead|messaging` bering.",
+        "mixed": "Turli konversiyalar aralash ({f}). Ularni bitta CPA'ga qo'shib bo'lmaydi: quyidagi alohida CPA'larga qarang yoki `--primary-conversion purchase|lead|call|messaging` bering.",
+        "currency": "Faylda valyuta ko'rsatilmagan: USD deb olindi. Boshqa valyuta bo'lsa `--currency UZS` kabi bering.",
+        "no_results": "Natija ustuni o'qilmadi, hech bir reklama baholanmadi. O'qilmagan ustunlar: {cols}.",
     },
     "ru": {
         "relative": "Целевой CPA не задан: решения относительно среднего CPA аккаунта ({cpa}). Это не прибыльность, а внутреннее сравнение. Укажите `--target-cpa`.",
@@ -665,7 +848,9 @@ _WARN = {
         "unparsed": "В {n} строках не прочитан расход — итог может быть занижен.",
         "search": "Это отчёт по поисковым запросам. Минус-слова и n-граммы: `tyrion_run search-ads terms --file <файл>`.",
         "short": "Период всего {n} дн.: из-за дневных колебаний и запаздывания конверсий решение ненадёжно.",
-        "mixed": "Смешаны разные конверсии ({f}). Их нельзя складывать в один CPA: смотрите CPA по типам ниже или задайте `--primary-conversion purchase|lead|messaging`.",
+        "mixed": "Смешаны разные конверсии ({f}). Их нельзя складывать в один CPA: смотрите CPA по типам ниже или задайте `--primary-conversion purchase|lead|call|messaging`.",
+        "currency": "В файле не указана валюта: взят USD. Если валюта другая, укажите, например, `--currency UZS`.",
+        "no_results": "Столбец с результатами не распознан, ни одна реклама не оценена. Нераспознанные столбцы: {cols}.",
     },
     "en": {
         "relative": "No target CPA given: decisions are relative to the account's average CPA ({cpa}). That is an internal comparison, not profitability. Pass `--target-cpa`.",
@@ -674,7 +859,9 @@ _WARN = {
         "unparsed": "Spend could not be read in {n} rows — the total may be too low.",
         "search": "This is a search terms report. For negatives and n-gram waste: `tyrion_run search-ads terms --file <file>`.",
         "short": "The period is only {n} day(s): daily noise and delayed conversions make the decision unreliable.",
-        "mixed": "Different conversion types are mixed ({f}). They cannot share one CPA: see the separate CPAs below or pass `--primary-conversion purchase|lead|messaging`.",
+        "mixed": "Different conversion types are mixed ({f}). They cannot share one CPA: see the separate CPAs below or pass `--primary-conversion purchase|lead|call|messaging`.",
+        "currency": "The file does not name a currency: USD was assumed. If it is another one, pass for example `--currency UZS`.",
+        "no_results": "No results column was recognised, so no ad was judged. Columns that were not read: {cols}.",
     },
 }
 
@@ -716,7 +903,7 @@ def analyze_export(
     target_cpa: float | None = None,
     breakeven_roas: float | None = None,
     primary_conversion: str = "auto",
-    default_currency: str = "USD",
+    default_currency: str | None = None,
     raw_rows_override: list[dict] | None = None,
     only_currency: str | None = None,
     window_days: int | None = None,
@@ -748,21 +935,23 @@ def analyze_export(
         and not (str(r.get(spend_col, "")).strip() == "" and not any(str(v).strip() for v in r.values()))
     ]
     skipped_total = before - len(raw_rows)
-    # Meta "summary row": nom ustunlari bo'sh, sarf esa qolganlarning yig'indisi
-    name_cols = [o for o, f in mapping.items() if f in (*_ENTITY_LEVELS, "name")]
-    if name_cols and len(raw_rows) > 2:
-        blank = [r for r in raw_rows if not any(str(r.get(c) or "").strip() for c in name_cols)]
-        if len(blank) == 1:
-            rest = sum(_num(r.get(spend_col)) for r in raw_rows if r is not blank[0])
-            if rest > 0 and abs(_num(blank[0].get(spend_col)) - rest) <= max(0.02 * rest, 0.05):
-                raw_rows = [r for r in raw_rows if r is not blank[0]]
-                skipped_total += 1
+    total = summary_row(raw_rows, spend_col, [o for o, f in mapping.items() if f in (*_ENTITY_LEVELS, "name")])
+    if total is not None:
+        raw_rows = [r for r in raw_rows if r is not total]
+        skipped_total += 1
     if not raw_rows:
         raise ExportFormatError("Eksport faylida ma'lumot qatorlari yo'q (faqat sarlavha yoki bo'sh).")
-    items = [
-        normalize_row(r, i + 1, primary_conversion=primary_conversion, default_currency=default_currency, mapping=mapping, ccy=ccy)
-        for i, r in enumerate(raw_rows)
-    ]
+    canon = [_canonical_row(r, mapping, ccy) for r in raw_rows]
+    breakdowns, ids = breakdown_columns(all_headers, raw_rows), id_columns(all_headers)
+    groups = _group_rows(raw_rows, canon, breakdowns, ids)
+    # Natija ustuni umuman o'qilmagan: "0 natija" emas, "noma'lum" (metrics.v1 yo'lida natija alohida maydonda keladi)
+    results_known = raw_rows_override is not None or any(f in RESULT_FIELDS for f in mapping.values())
+    items = []
+    for n, members in enumerate(groups, 1):
+        item = _item(_merge_rows([canon[i] for i in members]), n, primary_conversion, default_currency or "USD")
+        if breakdowns:
+            item["_parts"] = [(" / ".join(str(raw_rows[i].get(h) or "—") for h in breakdowns), canon[i]) for i in members]
+        items.append(item)
     unparseable_spend_rows = sum(
         1 for r in raw_rows if str(r.get(spend_col, "")).strip() and tcore.parse_localized_number(r.get(spend_col)) is None
     )
@@ -775,7 +964,8 @@ def analyze_export(
         raise ExportFormatError(
             f"Faylda bir nechta valyuta bor ({', '.join(currencies)}). Ularni qo'shib bo'lmaydi: "
             f"`--only-currency {currencies[0]}` bilan har birini alohida tahlil qiling.")
-    ccy_code = currencies[0] if currencies else default_currency.upper()
+    ccy_code = currencies[0] if currencies else (default_currency or "USD").upper()
+    currency_assumed = default_currency is None and not any(str(c.get("currency") or "").strip() for c in canon)
 
     # Hisobot davri: qatorlardagi sanalar > Google sarlavha satri > --days
     starts = [x["_period"][0] for x in items if x.get("_period")]
@@ -795,6 +985,8 @@ def analyze_export(
                 x["conversion_family"] = active_families[0]
                 x["conversion_family_inferred"] = True
     mixed_conversion_types = len(active_families) > 1
+    segments = segment_table([(x["conversion_family"], seg, _num(c.get("spend")), _family_count(c, x["conversion_family"]))
+                              for x in items for seg, c in x.pop("_parts", [])], breakdowns)
 
     family_groups: dict[str, dict[str, Any]] = {}
     for x in items:
@@ -832,6 +1024,11 @@ def analyze_export(
         warnings.append(wt["unparsed"].format(n=unparseable_spend_rows))
     if "search_term" in mapping.values():
         warnings.append(wt["search"])
+    if currency_assumed:
+        warnings.append(wt["currency"])
+    if not results_known:
+        unread = [h for h in unmapped if h not in ids and h not in breakdowns]
+        warnings.append(wt["no_results"].format(cols=", ".join(unread) or "—"))
     if days and days < 3:
         warnings.append(wt["short"].format(n=days))
 
@@ -849,10 +1046,10 @@ def analyze_export(
         fam_cpa = (family_groups.get(x["conversion_family"]) or {}).get("cpa")
         target = target_cpa if not relative else fam_cpa
         conv, spend = x["conversions"], x["spend"]
-        judgeable = bool(target) and x["conversion_family"] not in ("EXCLUDED", UPPER_FUNNEL)
+        judgeable = results_known and bool(target) and x["conversion_family"] not in ("EXCLUDED", UPPER_FUNNEL)
         if judgeable:
             x["evidence"] = evidence_strength(conv, spend, float(target))
-        verdict = _decide(x, target, be_roas, relative)
+        verdict = _decide(x, target, be_roas, relative) if results_known else "NOT_JUDGED_NO_RESULTS"
         if verdict == "KILL_ZERO_CONV":
             wasted_spend += spend
         elif verdict == "KILL_OR_REBUILD":
@@ -895,6 +1092,7 @@ def analyze_export(
     return {
         "source_file": str(path) if path else None,
         "total_items": len(items),
+        "source_rows": len(raw_rows),
         "level": next((lv for lv in _ENTITY_LEVELS if any(x.get("level") == lv for x in items)), None),
         "period": {"since": period[0], "until": period[1], "days": days} if period else ({"days": days} if days else None),
         "skipped_total_rows": skipped_total,
@@ -910,6 +1108,9 @@ def analyze_export(
         "active_conversion_families": active_families,
         "mixed_conversion_warning": wt["mixed"].format(f=", ".join(active_families)) if mixed_conversion_types else None,
         "summary_by_conversion_family": family_groups,
+        "results_column_found": results_known,
+        "currency_assumed": currency_assumed,
+        "segments": segments,
         "summary": {
             "currency": ccy_code,
             "total_spend": total_spend,
@@ -933,14 +1134,17 @@ def analyze_export(
 _UI = {
     "uz": {"title": "EKSPORT TAHLILI", "period": "Davr", "spend": "Sarf", "conv": "Konversiya", "cpa": "CPA", "waste": "Isrof (taxminiy)",
            "days": "kun", "unknown": "noma'lum", "more": "yana {n} ta qator — to'liq ro'yxat uchun --json", "why": "Sabab", "do": "Harakat",
+           "segments": "KESIM BO'YICHA", "quality": "20 soniyadan uzun: {a}, 60 soniyadan uzun: {b}", "seg_note": "Segmentni o'rtacha narxiga qarab o'chirmang (Breakdown Effect): Meta pulni keyingi natija arzonroq joyga beradi. Shubha bo'lsa alohida sinov qiling.",
            "groups": [("O'CHIRISH / QAYTA QURISH", "KILL"), ("KUZATISH (hali erta)", "WATCH"), ("KO'PAYTIRISH", "SCALE"),
                       ("TEGMASLIK", "KEEP"), ("BAHOLANMADI", "NOT_JUDGED")]},
     "ru": {"title": "АНАЛИЗ ВЫГРУЗКИ", "period": "Период", "spend": "Расход", "conv": "Конверсии", "cpa": "CPA", "waste": "Слив (оценка)",
            "days": "дн.", "unknown": "не указан", "more": "ещё {n} строк — полный список через --json", "why": "Почему", "do": "Действие",
+           "segments": "ПО СЕГМЕНТАМ", "quality": "дольше 20 секунд: {a}, дольше 60 секунд: {b}", "seg_note": "Не отключайте сегмент по средней цене (Breakdown Effect): Meta отдаёт деньги туда, где следующий результат дешевле. Сомневаетесь — проверьте отдельным тестом.",
            "groups": [("ОТКЛЮЧИТЬ / ПЕРЕСОБРАТЬ", "KILL"), ("НАБЛЮДАТЬ (рано судить)", "WATCH"), ("МАСШТАБИРОВАТЬ", "SCALE"),
                       ("НЕ ТРОГАТЬ", "KEEP"), ("НЕ ОЦЕНЕНО", "NOT_JUDGED")]},
     "en": {"title": "EXPORT ANALYSIS", "period": "Period", "spend": "Spend", "conv": "Conversions", "cpa": "CPA", "waste": "Wasted (estimate)",
            "days": "days", "unknown": "unknown", "more": "{n} more rows — use --json for the full list", "why": "Why", "do": "Do",
+           "segments": "BY SEGMENT", "quality": "longer than 20 seconds: {a}, longer than 60 seconds: {b}", "seg_note": "Do not switch a segment off by its average cost (Breakdown Effect): Meta sends money where the next result is cheaper. If in doubt, run a separate test.",
            "groups": [("STOP / REBUILD", "KILL"), ("WATCH (too early)", "WATCH"), ("SCALE", "SCALE"), ("LEAVE ALONE", "KEEP"),
                       ("NOT JUDGED", "NOT_JUDGED")]},
 }
@@ -970,8 +1174,18 @@ def render_text(res: dict, lang: str = "uz", per_group: int = 12) -> str:
             out.append(f"    {ui['why']}: {d['reason']}")
             if prefix != "KEEP" or d["action"] != _TEXT.get(lang, _TEXT["uz"])["KEEP_AND_MONITOR"][1]:
                 out.append(f"    {ui['do']}: {d['action']}")
+            if d.get("quality"):
+                out.append("    " + ui["quality"].format(a=d["quality"].get("call_20s", 0), b=d["quality"].get("call_60s", 0)))
         if len(group) > per_group:
             out.append("  " + ui["more"].format(n=len(group) - per_group))
+    seg = res.get("segments")
+    if seg:
+        out += ["", f"── {ui['segments']}: {', '.join(seg['by'])}"]
+        for s in seg["rows"][:per_group]:
+            out.append(f"• {s['segment']}: {ui['spend'].lower()} {fmt_money(s['spend'], cur)} ({s['spend_share_pct']}%), {ui['conv'].lower()} {s['conversions']}, {ui['cpa']} {fmt_money(s['cpa'], cur)}")
+        if len(seg["rows"]) > per_group:
+            out.append("  " + ui["more"].format(n=len(seg["rows"]) - per_group))
+        out.append("⚠ " + ui["seg_note"])
     return "\n".join(out)
 
 
@@ -1009,8 +1223,38 @@ def analyze_breakdown_effect(
         "max_marginal_cpa_to_pay_off": dom_cpa,
         "minor_cpa_may_rise_pct_before_loss": round((dom_cpa / min_cpa - 1.0) * 100.0, 1) if dom_cpa and min_cpa else None,
     }
+    kind = "trap" if trap_detected else "balanced"
+    if not trap_detected and max(share_a, share_b) >= 60.0 and min_conv > 0 and (dom_conv <= 0 or (dom_cpa or 0) > (min_cpa or 0) * HIGH_CPA_X):
+        kind = "weak_leader"  # katta segment pulni olyapti, lekin hajm ham bermayapti: bu Breakdown Effect emas
+    elif not trap_detected and not total_conv:
+        kind = "no_results"
+    doubt = evidence_strength(int(dom_conv), dom_spend, min_cpa)["chance_pct"] if kind == "weak_leader" and min_cpa else None
+    explanation = {
+        "trap": (
+            f"DIQQAT — META BREAKDOWN EFFECT TUZOG'I ehtimoli! '{dominant}' byudjetning {max(share_a, share_b)}% qismini "
+            f"olib, asosiy konversiya hajmini bermoqda. '{minor}' ning o'rtacha CPA'si pastroq, lekin bu arzon narx faqat kichik "
+            f"hajmda o'lchangan. Butun byudjet ko'chirilsa, '{minor}' ga {move['budget_multiplier_for_minor']}x ko'p pul tushadi; "
+            f"ko'chirish faqat qo'shimcha natijalar CPA'si {dom_cpa} dan arzon chiqsa foydali. Buni o'rtacha CPA ko'rsatmaydi — faqat test ko'rsatadi."),
+        "weak_leader": (
+            f"'{dominant}' byudjetning {max(share_a, share_b)}% ini oldi va {dom_conv} ta natija berdi, '{minor}' esa {min(share_a, share_b)}% pulga {min_conv} ta. "
+            f"Buni Breakdown Effect bilan oqlab bo'lmaydi: katta segment hajm ham bermayapti. Farq tasodif bo'lish ehtimoli {_chance(doubt)}%."),
+        "no_results": "Ikkala segmentda ham natija yo'q: solishtirish uchun asos yo'q.",
+        "balanced": "Segmentlar taqsimoti mutanosib; Breakdown Effect anomaliyasi kuzatilmadi.",
+    }[kind]
+    action = {
+        "trap": (
+            f"'{dominant}' placement/segmentini shu jadvalga qarab O'CHIRMANG. Shubha bo'lsa, '{minor}' ni alohida kichik byudjet "
+            f"bilan sinang yoki CPA'ni tushirish uchun yangi kreativ burchak (Angle) qo'shing."),
+        "weak_leader": (
+            f"'{dominant}' ni tekshiring: kreativ shu joyga mosmi, o'lchov ishlayaptimi. " + (
+                f"Namuna hali kichik, qarorni '{dominant}' da yana sarf to'planguncha kuting." if (doubt or 0) > 5 else
+                f"Sabab topilmasa, '{minor}' ga alohida byudjet berib solishtiring (Spend-Guard tasdig'i bilan).")),
+        "no_results": "Avval o'lchov ishlayotganini va reklama ko'rsatilayotganini tekshiring.",
+        "balanced": "Har ikki segmentni Target CPA mezonida kuzatishda davom eting.",
+    }[kind]
     return {
         "breakdown_effect_trap_detected": trap_detected,
+        "situation": kind,
         "blended_cpa": blended_cpa,
         "blended_cpa_usd": blended_cpa,
         "segments": [
@@ -1018,25 +1262,13 @@ def analyze_breakdown_effect(
             {"name": seg_b_name, "spend_usd": seg_b_spend, "spend_share_pct": share_b, "conversions": seg_b_conv, "average_cpa_usd": cpa_b},
         ],
         "reallocation_break_even": move,
-        "explanation": (
-            f"DIQQAT — META BREAKDOWN EFFECT TUZOG'I ehtimoli! '{dominant}' byudjetning {max(share_a, share_b)}% qismini "
-            f"olib, asosiy konversiya hajmini bermoqda. '{minor}' ning o'rtacha CPA'si pastroq, lekin bu arzon narx faqat kichik "
-            f"hajmda o'lchangan. Butun byudjet ko'chirilsa, '{minor}' ga {move['budget_multiplier_for_minor']}x ko'p pul tushadi; "
-            f"ko'chirish faqat qo'shimcha natijalar CPA'si {dom_cpa} dan arzon chiqsa foydali. Buni o'rtacha CPA ko'rsatmaydi — faqat test ko'rsatadi."
-            if trap_detected
-            else "Segmentlar taqsimoti mutanosib; Breakdown Effect anomaliyasi kuzatilmadi."
-        ),
-        "recommended_action": (
-            f"'{dominant}' placement/segmentini shu jadvalga qarab O'CHIRMANG. Shubha bo'lsa, '{minor}' ni alohida kichik byudjet "
-            f"bilan sinang yoki CPA'ni tushirish uchun yangi kreativ burchak (Angle) qo'shing."
-            if trap_detected
-            else "Har ikki segmentni Target CPA mezonida kuzatishda davom eting."
-        ),
+        "explanation": explanation,
+        "recommended_action": action,
     }
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ad-export-analyzer.py", description="Tyrion v10.1 CSV/JSON Ad Export & Breakdown Effect Analyzer")
+    parser = argparse.ArgumentParser(prog="ad-export-analyzer.py", description="Tyrion v10.2 CSV/JSON Ad Export & Breakdown Effect Analyzer")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_an = sub.add_parser("analyze", help="Meta/Google/Telegram CSV yoki JSON eksportni tahlil qilish")
@@ -1050,10 +1282,10 @@ def main(argv: list[str] | None = None) -> int:
     p_an.add_argument(
         "--primary-conversion",
         default="auto",
-        choices=["auto", "purchase", "lead", "messaging"],
+        choices=["auto", *FAMILIES],
         help="Tahlil qilinadigan asosiy konversiya oilasi (turli maqsaddagi kampaniyalar aralashib ketmasligi uchun)",
     )
-    p_an.add_argument("--currency", default="USD", help="Standart valyuta kodi (agar faylda account_currency bo'lmasa)")
+    p_an.add_argument("--currency", default=None, help="Faylda valyuta yozilmagan bo'lsa: UZS, RUB … (berilmasa USD deb olinadi va bu aytiladi)")
     p_an.add_argument("--days", type=int, default=None,
                       help="--metrics bilan: faqat oxirgi N kun (fayldagi eng yangi sanadan sanaladi), masalan ertalabki triage uchun 1/3/7")
     p_an.add_argument("--json", action="store_true")
@@ -1095,6 +1327,10 @@ def main(argv: list[str] | None = None) -> int:
         except (FileNotFoundError, ExportFormatError, ValueError, OSError) as exc:
             print(f"Xato: {exc}", file=sys.stderr)
             return tcore.EXIT_VALIDATION
+        if mrows is not None:
+            res["segments"] = metrics_segments(mrows)
+            if len(ge.one_level(mrows)) < len(mrows):
+                res["warnings"].append(_LEVELS_NOTE[args.lang])
         if window:
             res["window"] = window
     elif args.command == "breakdown-effect":

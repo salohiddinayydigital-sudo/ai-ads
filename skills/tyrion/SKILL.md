@@ -69,7 +69,7 @@ tyrion_run skill-search route "<user request verbatim>" --context-mode manifest 
 | Field | What you do with it |
 |---|---|
 | `status` | `out_of_scope` -> answer normally, no marketing machinery. `needs_clarification` -> ask ONE question. `blocked_mutation_approval` -> stop mutation, plan only. |
-| `agent_choice` | How the specialist was chosen. `trust: high` (a named intent rule or workflow matched) -> follow it. `trust: low` -> the router only matched words: read the request yourself and pick the specialist from `agent_choice.roster`. The same holds when `status` is `out_of_scope` or `needs_clarification` but the message is clearly about the user's business, sales, clients or ads: people write in slang and with typos ("odamlar yozyapti lekin olmayapti"). |
+| `agent_choice` | How the specialist was chosen. `trust: high` (a named intent rule or workflow matched) -> follow it. `trust: low` -> a guess: read the request yourself and pick the specialist by meaning, first from `agent_choice.candidates` (closest labelled requests), otherwise from `agent_choice.roster`. The same holds when `status` is `out_of_scope` or `needs_clarification` but the message is clearly about the user's business, sales, clients or ads: people write in slang and with typos ("odamlar yozyapti lekin olmayapti"). |
 | `execution_plan` | The workflow: `stages[]` (agent, skills, tools, `needs`, `optional`, `ask_only_if_missing`), `parallel_levels`, `delegation.mode`. Null = single-specialist task: use `primary_agent` + `required_skills`. |
 | `required_skills`, `stage_skills_deferred` | Read required now; read each deferred skill only when its stage starts. |
 | `references_to_load`, `rules_to_load`, `tools_to_use` | Candidates, not an order to read all. Open only what the current stage needs. |
@@ -140,7 +140,7 @@ Read `MEMORY.md` at the start (language, market, active hypotheses). Record a le
 | Tool fails or needs an API key (Meta Graph) | Say so, use the tool's offline status (e.g. `API_UNAVAILABLE`), label results `RELATED_UNVERIFIED`/hypothesis; never fabricate a verification. |
 | No data (no export, no pixel history) | Produce the plan with `ASSUMPTION` labels and a measurement-first test design; do not invent benchmarks. |
 | Request spans a second domain | `--reroute-with "<new need>"`, still one conductor. |
-| Router returns no workflow and a low-confidence skill | Pick from `agent_choice.roster` by meaning; use `brain-search` for knowledge gaps. |
+| Router returns no workflow and a low-confidence skill | Pick from `agent_choice.candidates`, then `roster`, by meaning; use `brain-search` for knowledge gaps. |
 
 ## Anti-patterns
 

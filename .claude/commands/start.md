@@ -24,7 +24,7 @@ Vazifa: **$ARGUMENTS**
    3. Marja yoki maqsadli CPA?
    4. Oylik/kunlik byudjet?
    5. Asosiy kanal (Meta, Telegram, Google, TikTok…)?
-3. **Mijoz ish maydoni:** `tyrion_run client-workspace init --client <slug> --market <uz|…> --lang <uz|ru|en> --budget <…> --target-cpa <…> --aov <…> --margin-pct <…> --event <Lead|Purchase> --scaffold`.
+3. **Mijoz ish maydoni:** `tyrion_run client-workspace init --client <slug> --market <uz|…> --lang <uz|ru|en> --budget <…> --target-cpa <…> --aov <…> --margin-pct <…> --event <lead|purchase|call|messaging> --scaffold`.
 4. **Birinchi tezkor natija** (bittasini tanla): CSV eksport → `tyrion_run normalize generic_csv --input <fayl> --out clients/<slug>/data/metrics.v1.json` va `tyrion_run ad-export-analyzer analyze --metrics …`; screenshot → qo'lda o'qib `UNVERIFIED` yorlig'i bilan audit; MCP → `connect` skilli (snapshot → normalize → tahlil); hech narsa yo'q → demo.
 5. **HTML hisobot:** `tyrion_run report-html --client <slug> --root clients --lang <uz|ru|en> --out output/<slug>-report.html`.
 

@@ -7,7 +7,7 @@
 ## Procedure
 
 1. **Intake & Verification**:
-   - Determine buying currency (TON, Stars, or EUR via Fragment/authorized agency).
+   - Determine buying currency (Gram, formerly Toncoin, funded through Fragment; or EUR via an authorized agency). Stars only pay for ads of your own channel or bot.
    - Identify target destination: Public Channel (`t.me/channel`), Bot (`t.me/bot`), specific post, or external website.
    - Define business objective: Channel Subscribers, Bot Leads, Website Traffic, or Direct Sales.
 2. **Channel Research & Selection**:
@@ -16,7 +16,7 @@
 3. **160-Character Copywriting**:
    - Write strictly within the 160-character limit.
    - Formulate distinct variations: Problem/Solution, Curiosity/Case Study, Direct Audience Callout.
-   - Ensure moderation compliance: max 1 contextual emoji, no ALL CAPS, no sensationalist clickbait, no unverifiable income promises.
+   - Ensure moderation compliance: no line breaks, bullets or numbered lists, at most 1 emoji (house limit), no ALL CAPS, no sensationalist clickbait, no unverifiable income promises.
 4. **Conversational Funnel & Bot Setup**:
    - Verify deep linking: `t.me/Bot?start=utm_source_campaign_angle`.
    - Test bot response speed: automated greeting and lead magnet delivery must fire in $<10$ seconds.
@@ -50,7 +50,7 @@
 
 
 ## Deterministic CLI & Tooling Integration (`0 Token`)
-Before generating recommendations or mutating plans for `ads-telegram`, execute the relevant Tyrion v10.1 deterministic checks:
+Before generating recommendations or mutating plans for `ads-telegram`, execute the relevant Tyrion v10.2 deterministic checks:
 - **Unit Economics & Break-Even:** `tyrion_run calculator breakeven --price <AOV> --cogs <COGS>`
 - **Meta Audience & Funnel Diagnostics:** `tyrion_run meta-audience architect --niche <niche> --daily-budget <daily_usd>`
 - **CSV/JSON Export & Breakdown Effect:** `tyrion_run ad-export-analyzer analyze --file <export.csv>`

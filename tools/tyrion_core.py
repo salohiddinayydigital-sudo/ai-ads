@@ -5,6 +5,7 @@ Path Traversal Guards, Secret Redaction, and Exponential Backoff HTTP Client (0 
 
 from __future__ import annotations
 
+import argparse
 import csv
 import datetime as dt
 import functools
@@ -385,7 +386,7 @@ def http_get_json_with_backoff(
     Does not retry on 400/401/403/404 or malformed JSON. Never leaks secret tokens in error output.
     """
     clean_url = sanitize_url(url)
-    req_headers = {"Accept": "application/json", "User-Agent": "Tyrion-OS/10.1.1"}
+    req_headers = {"Accept": "application/json", "User-Agent": "Tyrion-OS/10.2.0"}
     if headers:
         req_headers.update(headers)
 
@@ -452,3 +453,47 @@ def http_get_json_with_backoff(
         "error_category": last_category,
         "retries_attempted": max(0, attempts_made - 1),
     }
+
+
+# Meta auditoriya jadvallari shu sakkizta nisha uchun yozilgan; noma'lum nom jimgina "ecom" bo'lib ketmasin.
+NICHES = {"ecom": "internet do'kon, savdo", "edu": "ta'lim, kurs", "real-estate": "ko'chmas mulk", "medical": "klinika, stomatologiya",
+          "b2b": "bizneslarga xizmat", "beauty": "go'zallik saloni, kosmetika", "auto": "avto", "local": "mahalliy xizmat: kafe, sauna, fitnes, ustaxona"}
+_NICHE_WORDS = {
+    "ecom": "ecommerce e-commerce shop store retail fashion dokon do'kon savdo kiyim kiyimlar kechak mebel magazin магазин одежда мебель",
+    "edu": "education edtech school course courses talim ta'lim kurs kurslar maktab repetitor ielts o'quv oquv образование курсы школа",
+    "real-estate": "realestate property uy-joy uyjoy uy joy kvartira ko'chmas kochmas mulk novostroyka недвижимость квартира новостройка",
+    "medical": "medicine clinic dental dentist dentistry health klinika stomatologiya stomatolog tish shifokor tibbiyot клиника стоматология медицина",
+    "b2b": "saas agency agentlik software услуги-для-бизнеса",
+    "beauty": "salon saloni cosmetics barber barbershop gozallik go'zallik kosmetika салон косметика красота",
+    "auto": "car cars automotive avto avtosalon mashina авто автосалон",
+    "local": "restaurant cafe coffee spa sauna gym fitness hotel restoran kafe hammom fitnes mehmonxona ustaxona ресторан кафе сауна фитнес",
+}
+
+
+_WEAK_NICHE_WORDS = frozenset("shop store salon saloni savdo do'kon dokon magazin магазин салон".split())  # "coffee shop", "avto salon": hal qiluvchi so'z boshqasi
+
+
+def niche_arg(value: str) -> str:
+    """argparse `type`: xuddi shu lug'at, xato matni foydalanuvchiga to'liq yetadi."""
+    try:
+        return resolve_niche(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
+
+
+def resolve_niche(value: str) -> str:
+    """Nisha nomi yoki uning o'zbekcha/ruscha/inglizcha sinonimi -> jadval kaliti. Noma'lum nom xato beradi va tanlovni ko'rsatadi."""
+    raw = re.sub("[\u2018\u2019\u02bb\u02bc`\u00b4]", "'", str(value or "ecom").strip().lower()).replace("_", "-")
+    whole = re.sub(r"\s+", "-", raw)
+    if whole in NICHES:
+        return whole
+    names = {k: {k, *words.split()} for k, words in _NICHE_WORDS.items()}
+    words = [w for w in re.split(r"[\s,/&+-]+", raw) if w]
+    for tier in ([raw, whole], [w for w in words if w not in _WEAK_NICHE_WORDS], words):
+        hits = {k for k, known in names.items() if known & set(tier)}
+        if len(hits) == 1:
+            return hits.pop()
+        if hits:
+            break
+    raise ValueError(f"nisha noma'lum: '{value}'. Eng yaqinini tanlang: " + "; ".join(f"{k} ({v})" for k, v in NICHES.items()))
+

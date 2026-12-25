@@ -25,6 +25,7 @@ from pathlib import Path
 _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
+import goal_events as ge  # noqa: E402
 import tyrion_core as tcore  # noqa: E402
 
 for _s in (sys.stdout, sys.stderr):
@@ -54,13 +55,19 @@ DEFAULT_CONFIG: dict = {
     "spend_spike_factor": 2.0,
     "min_spike_history_days": 5,
 }
-LEVELS = ("campaign", "adset", "ad")
 SEV_ORDER = {"critical": 3, "warning": 2, "info": 1}
 BAD_DELIVERY = {
     "learning_limited": ("warning", "Learning-limited: byudjet/audit yetarli emas, tuzilmani birlashtirishni ko'rib chiqing"),
+    "account_needs_credit": ("critical", "Reklama hisobida pul tugagan yoki to'lov o'tmagan: Billing bo'limida to'lovni tekshiring"),
+    "all_ads_in_error": ("critical", "Barcha reklamalarda xato bor: Ads Manager'da xato matnini o'qing"),
+    "account_disabled": ("critical", "Reklama hisobi o'chirilgan: Account Quality bo'limida sababini o'qing"),
+    "with_issues": ("warning", "Reklamada muammo bor: Ads Manager'da xato matnini o'qing"),
     "rejected": ("critical", "Reklama rad etilgan: policy sababini o'qing va tuzatilgan variantni yuboring"),
     "disapproved": ("critical", "Reklama rad etilgan: policy sababini o'qing va tuzatilgan variantni yuboring"),
 }
+
+
+ACCOUNT_WIDE = {"account_needs_credit", "account_disabled"}
 
 
 class PulseError(ValueError):
@@ -94,37 +101,24 @@ def load_rows(doc) -> list[dict]:
             raise PulseError(
                 f"kunlik ma'lumot kerak: qator {r['date']}..{r['period_end']} davrini jamlagan. Eksportda 'Breakdown → By time → Day' "
                 "(По времени → День) tanlang; jamlangan faylni `ad-export-analyzer analyze --file` bilan tahlil qiling")
+        if ge.split_blocks_daily(r):
+            raise PulseError(
+                f"qatorlar {', '.join(map(str, r['breakdown']))} bo'yicha bo'lingan. Kunlik tekshiruv uchun kesimsiz ma'lumot oling; "
+                "kesimni `ad-export-analyzer analyze --metrics` ko'rsatadi")
         out.append(r)
+    try:
+        ge.one_currency(out)
+    except ValueError as exc:
+        raise PulseError(str(exc)) from None
     return out
 
 
 def pick_level(rows: list[dict], level: str | None = None) -> list[dict]:
     """Ikki marta sanamaslik uchun bitta daraja (campaign > adset > ad)."""
-    present = {r.get("level") for r in rows}
-    if level:
-        chosen = level
-    else:
-        chosen = next((lv for lv in LEVELS if lv in present), None)
-    return [r for r in rows if chosen is None or r.get("level") == chosen]
+    return ge.one_level(rows, level)
 
 
-def _num(x) -> float:
-    try:
-        v = float(x)
-    except (TypeError, ValueError):
-        return 0.0
-    return v if math.isfinite(v) else 0.0
-
-
-def goal_event(rows: list[dict], state: dict) -> str | None:
-    ev = (state.get("goals") or {}).get("conversion_event")
-    if ev:
-        return ev
-    totals: dict[str, float] = {}
-    for r in rows:
-        for k, v in (r.get("conversions") or {}).items():
-            totals[k] = totals.get(k, 0.0) + _num(v)
-    return max(totals, key=totals.get) if totals else None
+_num = ge.number
 
 
 def aggregate(rows: list[dict], start: dt.date, end: dt.date, event: str | None) -> dict:
@@ -132,16 +126,12 @@ def aggregate(rows: list[dict], start: dt.date, end: dt.date, event: str | None)
     days = sorted({r["_d"] for r in sel})
     impr = sum(_num(r.get("impressions")) for r in sel)
     clicks = sum(_num(r.get("link_clicks") or r.get("clicks")) for r in sel)
-    conv = 0.0
-    for r in sel:
-        c = r.get("conversions") or {}
-        conv += _num(c.get(event)) if event else sum(_num(v) for v in c.values())
     return {
         "days": len(days),
         "spend": sum(_num(r.get("spend")) for r in sel),
         "impressions": impr,
         "clicks": clicks,
-        "conversions": conv,
+        "conversions": sum(ge.count(r, event) for r in sel),
         "value": sum(_num(r.get("conversion_value")) for r in sel),
         "freq_w": sum(_num(r.get("frequency")) * _num(r.get("impressions")) for r in sel),
     }
@@ -195,7 +185,8 @@ class Ctx:
         self.rows = pick_level(rows, cfg.get("level"))
         self.state = state
         self.cfg = cfg
-        self.event = goal_event(self.rows, state)
+        self.event, self.missing_goal = ge.pick_event(self.rows, state.get("goals"))
+        self.goal_rows = ge.own_rows(self.rows, self.event)  # boshqa maqsadga ketgan pul bu maqsad narxiga qo'shilmaydi
         self.as_of = max(r["_d"] for r in self.rows) if self.rows else None
         w = int(cfg["window_days"])
         self.recent_start = self.as_of - dt.timedelta(days=w - 1) if self.as_of else None
@@ -203,6 +194,8 @@ class Ctx:
         self.prior_start = self.prior_end - dt.timedelta(days=int(cfg["baseline_days"]) - 1) if self.as_of else None
         self.recent = aggregate(self.rows, self.recent_start, self.as_of, self.event) if self.as_of else None
         self.prior = aggregate(self.rows, self.prior_start, self.prior_end, self.event) if self.as_of else None
+        self.goal_recent = aggregate(self.goal_rows, self.recent_start, self.as_of, self.event) if self.as_of else None
+        self.goal_prior = aggregate(self.goal_rows, self.prior_start, self.prior_end, self.event) if self.as_of else None
 
     def windows(self) -> dict:
         return {
@@ -211,13 +204,18 @@ class Ctx:
             "baseline": [str(self.prior_start), str(self.prior_end)],
             "level": self.rows[0].get("level") if self.rows else None,
             "conversion_event": self.event,
+            **({"goal_not_in_data": self.missing_goal} if self.missing_goal else {}),
         }
 
 
+DAYS_IN_MONTH = 30.4
+
+
 def check_pacing(ctx: Ctx):
-    planned = _num((ctx.state.get("goals") or {}).get("daily_budget"))
+    goals = ctx.state.get("goals") or {}
+    planned = _num(goals.get("daily_budget")) or round(_num(goals.get("monthly_budget")) / DAYS_IN_MONTH, 2)
     if planned <= 0:
-        return "skipped", None, "state.goals.daily_budget yo'q"
+        return "skipped", None, "state.goals.daily_budget va monthly_budget yo'q"
     rec = ctx.recent
     if not rec["days"]:
         return "insufficient_data", None, "oxirgi oynada ma'lumot yo'q"
@@ -237,7 +235,7 @@ def check_pacing(ctx: Ctx):
 
 def _drift_inputs(ctx: Ctx):
     mc = ctx.cfg["min_conversions"]
-    r, p = ctx.recent, ctx.prior
+    r, p = ctx.goal_recent, ctx.goal_prior
     if r["conversions"] < mc or p["conversions"] < mc:
         ev = {"recent_conversions": r["conversions"], "baseline_conversions": p["conversions"], "min_conversions": mc}
         return None, ev
@@ -266,7 +264,7 @@ def check_cpa_drift(ctx: Ctx):
 
 def check_roas_drift(ctx: Ctx):
     pair, ev0 = _drift_inputs(ctx)
-    if pair is None or not (ctx.recent["value"] or ctx.prior["value"]):
+    if pair is None or not (ctx.goal_recent["value"] or ctx.goal_prior["value"]):
         if pair is None:
             f = _finding("roas_drift", "info", "insufficient_data", ev0,
                          "Ma'lumot yetarli emas: ROAS bo'yicha xulosa chiqarmang.", False)
@@ -304,8 +302,8 @@ def check_tracking_break(ctx: Ctx):
     t_start = ctx.as_of - dt.timedelta(days=tw - 1)
     ref_end = t_start - dt.timedelta(days=1)
     ref_start = ref_end - dt.timedelta(days=int(cfg["baseline_days"]) - 1)
-    t = aggregate(ctx.rows, t_start, ctx.as_of, ctx.event)
-    ref = aggregate(ctx.rows, ref_start, ref_end, ctx.event)
+    t = aggregate(ctx.goal_rows, t_start, ctx.as_of, ctx.event)
+    ref = aggregate(ctx.goal_rows, ref_start, ref_end, ctx.event)
     if ref["conversions"] < cfg["min_conversions"] or not ref["days"] or not t["days"]:
         return "insufficient_data", None, {"baseline_conversions": ref["conversions"], "min_conversions": cfg["min_conversions"]}
     t_conv, ref_conv = t["conversions"] / t["days"], ref["conversions"] / ref["days"]
@@ -315,12 +313,14 @@ def check_tracking_break(ctx: Ctx):
     traffic_pct = (t_clk / ref_clk * 100) if ref_clk else None
     spend_pct = (t_spend / ref_spend * 100) if ref_spend else 0.0
     ratio_t, ratio_ref = _ratio(t["conversions"], t["clicks"]), _ratio(ref["conversions"], ref["clicks"])
-    ev = {"window_days": tw, "conv_per_day_recent": _r(t_conv), "conv_per_day_baseline": _r(ref_conv), "conversion_drop_pct": _r(drop),
+    ev = {"event": ctx.event, "window_days": tw, "conv_per_day_recent": _r(t_conv), "conv_per_day_baseline": _r(ref_conv), "conversion_drop_pct": _r(drop),
           "spend_vs_baseline_pct": _r(spend_pct), "clicks_vs_baseline_pct": _r(traffic_pct),
           "click_to_event_recent": _r(ratio_t, 4), "click_to_event_baseline": _r(ratio_ref, 4)}
     traffic_ok = traffic_pct is None or traffic_pct >= cfg["tracking_min_traffic_pct"]
     if spend_pct >= 50 and drop >= cfg["tracking_drop_pct"] and traffic_ok:
-        step = ("Sarf va trafik bor, konversiya keskin tushgan — tracking uzilishi ehtimoli: Pixel/CAPI/GTM, event_id dedup va forma/bot webhookni darhol tekshiring. "
+        step = ("Sarf bor, qo'ng'iroq yoki yozishma keskin kamaygan: reklamadagi telefon raqami, qo'ng'iroq tugmasi va Direct ulanishini o'z telefoningizdan sinab ko'ring. "
+                "Bu natijalarni Meta o'zi sanaydi, Pixel bunga aloqador emas." if ge.canon(ctx.event) in ("call", "messaging") else
+                "Sarf va trafik bor, konversiya keskin tushgan — tracking uzilishi ehtimoli: Pixel/CAPI/GTM, event_id dedup va forma/bot webhookni darhol tekshiring. "
                 "Hali kampaniyani to'xtatmang: avval o'lchovni tasdiqlang.")
         return "flagged", _finding("tracking_break", "critical", "flagged", ev, step, False), ev
     return "ok", None, ev
@@ -357,9 +357,14 @@ def check_delivery(ctx: Ctx):
     for (lvl, eid), r in sorted(last.items(), key=lambda kv: str(kv[0])):
         if r["_d"] < ctx.as_of - dt.timedelta(days=1):
             continue
-        status = str(r.get("delivery_status") or r.get("effective_status") or "").lower().replace("-", "_").replace(" ", "_")
-        if status in BAD_DELIVERY:
+        # Meta uchta joyda aytadi: sabab (to'lov tugagan) holatdan ("off") aniqroq, holat esa "ACTIVE" bo'lib turaverishi mumkin
+        said = [str(r.get(k) or "").lower().replace("-", "_").replace(" ", "_") for k in ("delivery_reason", "delivery_status", "effective_status")]
+        status = next((s for s in said if s in BAD_DELIVERY), None)
+        if status:
             sev, step = BAD_DELIVERY[status]
+            if status in ACCOUNT_WIDE:  # butun hisobga tegishli: har kampaniya uchun qayta aytilmaydi
+                if any(f["evidence"]["status"] == status for f in findings):
+                    continue
             findings.append(_finding("delivery_status", sev, "flagged",
                                      {"level": lvl, "entity_id": eid, "entity_name": r.get("entity_name"), "status": status, "date": str(r["_d"])},
                                      step, True, entity=eid))
@@ -463,6 +468,8 @@ def _text_key(finding: dict) -> str:
         return "pacing_over" if _num(ev.get("deviation_pct")) > 0 else "pacing_under"
     if check == "delivery_status" and isinstance(ev, dict):
         return "delivery_rejected" if ev.get("status") in ("rejected", "disapproved") else f"delivery_{ev.get('status')}"
+    if check == "tracking_break" and isinstance(ev, dict) and ge.canon(ev.get("event")) in ("call", "messaging"):
+        return "contact_break"
     return check
 
 
@@ -501,6 +508,9 @@ def render_markdown(rep: dict) -> str:
     s = rep["summary"]
     lines.append(f"**Jami:** {s['critical']} ta jiddiy · {s['warning']} ta diqqat · {s['info']} ta ma'lumot")
     lines.append("")
+    if w.get("goal_not_in_data"):
+        lines += [f"**Diqqat:** saqlangan maqsad «{w['goal_not_in_data']}», lekin ma'lumotda bunday natija yo'q. Tekshiruv «{w['conversion_event']}» bo'yicha qilindi. "
+                  "Maqsadni to'g'rilang: `client-workspace state set goals.primary_event <hodisa> --client <mijoz>`.", ""]
     if not rep["findings"]:
         lines.append("Muammo topilmadi.")
     for f in rep["findings"]:

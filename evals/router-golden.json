@@ -5,10 +5,12 @@
    "dev",
    "heldout",
    "blind",
-   "blind2"
+   "blind2",
+   "dev2"
   ],
   "measured_only": [
-   "blind3"
+   "blind3",
+   "blind4"
   ],
   "note": "Savollar va to'g'ri javoblar ishlab chiqish paytida yozilgan, haqiqiy foydalanuvchi jurnali emas. `tuned` to'plamlar qoidalarni yaxshilashga ishlatilgan, shuning uchun ulardagi foiz haqiqiy aniqlik emas. `measured_only` bo'yicha qoida TUZATILMAYDI: haqiqiy aniqlikka eng yaqin o'lchov shu.",
   "first_run": {
@@ -21,6 +23,10 @@
     "blind": "43/66",
     "blind2": "25/40",
     "blind3": "26/50, ishonchli deb belgilangani 18/21"
+   },
+   "10.2.0": {
+    "blind3": "32/50, javobda nomi bor 46/50, ishonchli deb belgilangani 12/15 (10.1.1: 27/50, 20/23)",
+    "blind4": "29/60, javobda nomi bor 43/60, ishonchli deb belgilangani 15/18 (10.1.1: 27/60, 18/27)"
    }
   }
  },
@@ -2358,6 +2364,776 @@
   },
   {
    "q": "сколько будет 25 умножить на 14",
+   "agent": [
+    "-"
+   ]
+  }
+ ],
+ "dev2": [
+  {
+   "q": "первый урок бесплатно уже никого не цепляет, что предложить родителям",
+   "agent": [
+    "strategist"
+   ]
+  },
+  {
+   "q": "200 ming obunachisi bor qiz 3 ta storisga 400 dollar so'rayapti, olsammikan",
+   "agent": [
+    "influencer-planner"
+   ]
+  },
+  {
+   "q": "ishlagan kampaniyani nusxasini olsam yaxshimi yoki noldan ochsam",
+   "agent": [
+    "campaign-launcher",
+    "daily-optimizer"
+   ]
+  },
+  {
+   "q": "reklama yoqishdan oldin profilim bo'sh turmasin, 9 ta post kerak",
+   "agent": [
+    "content-planner"
+   ]
+  },
+  {
+   "q": "bitta mijoz yiliga 4 marta keladi, shuni hisobga olsam uni olib kelishga qancha bersam bo'ladi",
+   "agent": [
+    "budget-analyst"
+   ]
+  },
+  {
+   "q": "kreativ выгорел bo'lsa kerak ctr 0.6 ga tushib qoldi, chastota 4",
+   "agent": [
+    "creative-strategist",
+    "daily-optimizer"
+   ]
+  },
+  {
+   "q": "посмотри всё целиком и скажи где я теряю деньги",
+   "agent": [
+    "platform-auditor",
+    "data-analyst"
+   ]
+  },
+  {
+   "q": "instagram sahifamga cheklov tushdi, reklama berolmayapman",
+   "agent": [
+    "account-recovery-specialist"
+   ]
+  },
+  {
+   "q": "dm da birinchi salomlashish tekstini yozib ber, qizlar kiyimi, samimiyroq bo'lsin",
+   "agent": [
+    "funnel-cro-doctor"
+   ]
+  },
+  {
+   "q": "to'yxona uchun faqat toshkentga beraymi yoki viloyatlarni ham qo'shaymi",
+   "agent": [
+    "audience-architect",
+    "strategist"
+   ]
+  },
+  {
+   "q": "mijoz shartnomani to'xtatamiz deyapti, 2 hafta bo'ldi natija kam",
+   "agent": [
+    "client-comms-lead"
+   ]
+  },
+  {
+   "q": "ertaga syomka, 5 ta video uchun kadrlar ro'yxatini qilib ber",
+   "agent": [
+    "video-producer"
+   ]
+  },
+  {
+   "q": "нужны 4 варианта текста под одну картинку, ремонт ванных",
+   "agent": [
+    "creative-strategist"
+   ]
+  },
+  {
+   "q": "menda 3 ta mijoz bor, hammasiga har dushanba telegramda qisqa otchot yuboraman, qo'lda 2 soat ketyapti. raqamlarni o'zing olib kelib matnini ham yozib bersang bo'ladimi",
+   "agent": [
+    "client-comms-lead",
+    "data-analyst"
+   ]
+  },
+  {
+   "q": "rasm ham matn ham tayyor, endi qanday yoqaman ketma-ketligini ayt",
+   "agent": [
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "nonushta kafesi ochdik, hech kim bilmaydi, nimadan boshlay",
+   "agent": [
+    "strategist"
+   ]
+  },
+  {
+   "q": "yangi klinika mijoz bo'ldi, instagramida 2 ta post, logosi ham yo'q, lekin ertagayoq reklama yoqing deyapti. yoqsammi yoki avval nimani tayyorlash kerak",
+   "agent": [
+    "client-onboarder"
+   ]
+  },
+  {
+   "q": "30 yoshdan katta ishlaydigan ayollarga chiqsin, shuni qanday sozlayman",
+   "agent": [
+    "audience-architect"
+   ]
+  },
+  {
+   "q": "mijoz 'boshqa joyda arzonroq ekan' desa nima deymiz",
+   "agent": [
+    "sales-closer"
+   ]
+  },
+  {
+   "q": "реклама ойига 8 миллион еб қўйди, 3 та буюртма бўлди, шунга арзидими",
+   "agent": [
+    "budget-analyst",
+    "data-analyst"
+   ]
+  },
+  {
+   "q": "ўтган ҳафта билан солиштириб бер, яхшиландикми ёмонлашдикми",
+   "agent": [
+    "data-analyst"
+   ]
+  },
+  {
+   "q": "bitta havolani 3 ta blogerga bersam qaysidan kelganini qanday ajrataman",
+   "agent": [
+    "tracking-specialist",
+    "influencer-planner"
+   ]
+  },
+  {
+   "q": "мижоз бошқа таргетологга кетмоқчи, ушлаб қолишга нима ёзай",
+   "agent": [
+    "client-comms-lead"
+   ]
+  },
+  {
+   "q": "stomatologiyamiz bor, oldin targetolog ishlatgandik lid kup keldi ammo hammasi narx surab yuqoldi. endi uzim yoqmoqchiman kuniga 15 dollar. nimadan boshlash kerak, auditoriya kimlar, matn ham yozib bering",
+   "agent": [
+    "strategist",
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "фейсбук просит подтвердить личность, документы загрузил, третий день тишина",
+   "agent": [
+    "account-recovery-specialist"
+   ]
+  },
+  {
+   "q": "qo'ng'iroqlarni eshitib chiq, sotuvchim qayerda xato qilyapti",
+   "agent": [
+    "sales-closer"
+   ]
+  },
+  {
+   "q": "cpm juda qimmatlab ketti shu hafta",
+   "agent": [
+    "daily-optimizer",
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "ozdiradigan choyni reklama qilsam akkaunt kuyib ketmaydimi",
+   "agent": [
+    "compliance-reviewer"
+   ]
+  },
+  {
+   "q": "реклама крутится неделю, пришло 2 заявки, выключать или ещё подождать",
+   "agent": [
+    "daily-optimizer"
+   ]
+  },
+  {
+   "q": "zvonok kampaniyasida 30 ta bosish bor lekin telefon 4 marta jiringladi xolos",
+   "agent": [
+    "tracking-specialist",
+    "funnel-cro-doctor"
+   ]
+  },
+  {
+   "q": "telegramdagi onalar guruhiga reklama tashlasam foyda beradimi",
+   "agent": [
+    "influencer-planner"
+   ]
+  },
+  {
+   "q": "direktga kelganlarga uzi javob beradigan qilib bering, uzbekcha va ruscha",
+   "agent": [
+    "funnel-cro-doctor"
+   ]
+  },
+  {
+   "q": "show me what other language schools in tashkent are running on facebook",
+   "agent": [
+    "ad-spy-analyst",
+    "research-verifier"
+   ]
+  },
+  {
+   "q": "implant va breket bor, alohida kampaniya qilaymi yoki bittadami",
+   "agent": [
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "5-sinfga ingliz tilidan test tuzib ber",
+   "agent": [
+    "-"
+   ]
+  },
+  {
+   "q": "reklam akaunt uchib qoldi ichida pul ham bor edi nma qlay",
+   "agent": [
+    "account-recovery-specialist"
+   ]
+  },
+  {
+   "q": "ads managerda 12 ta lid deydi, menda esa 7 ta, qaysi biriga ishonay",
+   "agent": [
+    "tracking-specialist"
+   ]
+  },
+  {
+   "q": "reklamani instagram xabarlarga qo'ysam yaxshimi yoki saytga",
+   "agent": [
+    "campaign-launcher",
+    "strategist"
+   ]
+  },
+  {
+   "q": "сколько закладывать на рекламу если средний чек 2 млн сум а маржа 30%",
+   "agent": [
+    "budget-analyst"
+   ]
+  },
+  {
+   "q": "konkurentlar eshik-derazani qanchadan sotyapti, shuni yig'ib ber",
+   "agent": [
+    "research-verifier"
+   ]
+  },
+  {
+   "q": "видео получилось на 2 минуты, надо ужать до 25 секунд и добавить титры",
+   "agent": [
+    "video-producer"
+   ]
+  },
+  {
+   "q": "umraga guruh yig'yapmiz, 2 haftada 45 kishi kerak",
+   "agent": [
+    "strategist",
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "qishda konditsioner sotilmaydi, shu paytda nima qilsak bo'ladi",
+   "agent": [
+    "strategist"
+   ]
+  },
+  {
+   "q": "директга ёзган мижозга нархни дарров айтайми ё аввал савол берайми",
+   "agent": [
+    "funnel-cro-doctor",
+    "sales-closer"
+   ]
+  },
+  {
+   "q": "nechi pul quysam kuniga 10 ta lid keladi",
+   "agent": [
+    "budget-analyst"
+   ]
+  },
+  {
+   "q": "лид нархи 2 доллардан 6 долларга чиқиб кетди, сабаби нимада",
+   "agent": [
+    "daily-optimizer"
+   ]
+  },
+  {
+   "q": "обложки для хайлайтс и что написать в шапке профиля, студия маникюра",
+   "agent": [
+    "content-planner",
+    "creative-strategist"
+   ]
+  },
+  {
+   "q": "у конкурента одна и та же реклама висит с лета, чем она берёт",
+   "agent": [
+    "ad-spy-analyst"
+   ]
+  },
+  {
+   "q": "ҳамма бир хил нарса сотяпти, биз нимаси билан ажралиб турамиз",
+   "agent": [
+    "strategist"
+   ]
+  },
+  {
+   "q": "3 ta kabinet bo'yicha oylik сводка kerak, таблица qilib",
+   "agent": [
+    "data-analyst"
+   ]
+  },
+  {
+   "q": "hamma adsetda learning limited yozib qo'yibdi nma qlish kere",
+   "agent": [
+    "daily-optimizer",
+    "platform-auditor",
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "2 kundan beri reklama umuman yurmiyapti, kartada pul bor",
+   "agent": [
+    "daily-optimizer",
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "kabinetimga bir qarab ber, hamma joyi joyidami",
+   "agent": [
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "добрый день! запустили лиды на курсы английского, за 5 дней 38 заявок по 1.9$, но дозвонились только до 11, остальные не берут или номера левые. что менять: форму, аудиторию или менеджеров пинать",
+   "agent": [
+    "funnel-cro-doctor",
+    "sales-closer",
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "кому крутить рекламу бетона, там же не физлица",
+   "agent": [
+    "audience-architect",
+    "strategist"
+   ]
+  },
+  {
+   "q": "kabinetdan skrinshot tashladim, tushuntirib ber nima bo'lyapti",
+   "agent": [
+    "data-analyst",
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "блогер снял сторис, просмотров 40 тысяч а заявок нет, что ему сказать",
+   "agent": [
+    "influencer-planner"
+   ]
+  },
+  {
+   "q": "qo'ng'iroq knopkasi bor reklama ochmoqchiman, maqsadga nimani tanlayman",
+   "agent": [
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "boshqa targetolog yurgizgan kampaniyani ko'r, pulni to'g'ri sarflaganmi",
+   "agent": [
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "по каким запросам нас находят в яндексе и какие убрать",
+   "agent": [
+    "search-query-analyst"
+   ]
+  }
+ ],
+ "blind4": [
+  {
+   "q": "lead forma to'lsa telegramimga kelib tushsin, qanaqa ulayman",
+   "agent": [
+    "tracking-specialist",
+    "funnel-cro-doctor"
+   ]
+  },
+  {
+   "q": "заказчик хочет урезать бюджет вдвое, как ему объяснить что будет хуже",
+   "agent": [
+    "client-comms-lead"
+   ]
+  },
+  {
+   "q": "менга шу ойга режа тузиб бер: 2 та акция, 8 та пост, 3 та видео ва қанча пул кетишини ҳам ёз. гўзаллик салони",
+   "agent": [
+    "strategist",
+    "content-planner"
+   ]
+  },
+  {
+   "q": "bujet oyning 20-sida tugab qoldi, qolgan kunlarga nima qilay",
+   "agent": [
+    "budget-analyst"
+   ]
+  },
+  {
+   "q": "telefonda o'zim gapirib oladigan 20 sekundlik rolikka nima deyman, mebel ta'mirlash",
+   "agent": [
+    "video-producer"
+   ]
+  },
+  {
+   "q": "reklamadagi videoni 3 soniyada o'tkazib yuborishyapti, boshini qanaqa qilsak qarab turishadi",
+   "agent": [
+    "creative-strategist",
+    "video-producer"
+   ]
+  },
+  {
+   "q": "10 dollarni 5 ta adsetga bo'lib qo'ygandim shu to'g'rimi",
+   "agent": [
+    "campaign-launcher",
+    "budget-analyst"
+   ]
+  },
+  {
+   "q": "в директ пишут одни дети и спамеры, что с этим делать",
+   "agent": [
+    "funnel-cro-doctor",
+    "audience-architect",
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "tiktokda ham reklamam bor, shuniyam tekshirib chiqsang",
+   "agent": [
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "рилсга 3 та ғоя керак, гилам ювиш хизмати",
+   "agent": [
+    "video-producer",
+    "creative-strategist",
+    "content-planner"
+   ]
+  },
+  {
+   "q": "ertalab birga qarab chiqamiz qaysi birini uchirish kerak",
+   "agent": [
+    "daily-optimizer"
+   ]
+  },
+  {
+   "q": "the ad set that was winning last week is dead, 0 calls since monday",
+   "agent": [
+    "daily-optimizer",
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "поставил пиксель через тильду, а в events manager пусто",
+   "agent": [
+    "tracking-specialist"
+   ]
+  },
+  {
+   "q": "which keywords should i start with for a dentist in tashkent on google",
+   "agent": [
+    "search-query-analyst"
+   ]
+  },
+  {
+   "q": "кампания на звонки, ночью звонят а трубку никто не берёт, можно показывать только в рабочее время?",
+   "agent": [
+    "campaign-launcher",
+    "daily-optimizer"
+   ]
+  },
+  {
+   "q": "bannerni storisga moslab ber, yozuvi kesilib qolyapti",
+   "agent": [
+    "creative-strategist"
+   ]
+  },
+  {
+   "q": "e'lonim 'shaxsiy xususiyatlar' deb qaytdi, matnini to'g'irlab ber",
+   "agent": [
+    "account-recovery-specialist",
+    "compliance-reviewer"
+   ]
+  },
+  {
+   "q": "кредитга уй сотамиз, рекламада фоизини ёзса бўладими",
+   "agent": [
+    "compliance-reviewer"
+   ]
+  },
+  {
+   "q": "инстаграмдан келдими ё телеграмданми билмаяпман, ҳамма бир номерга ёзади",
+   "agent": [
+    "tracking-specialist"
+   ]
+  },
+  {
+   "q": "макетга нима деб ёзамиз, гул дўкони, 14 февраль",
+   "agent": [
+    "creative-strategist"
+   ]
+  },
+  {
+   "q": "tovarni tekinga bersam reklama qiladigan mayda blogerlarni qayerdan topaman",
+   "agent": [
+    "influencer-planner"
+   ]
+  },
+  {
+   "q": "перед запуском пройдись по списку, вдруг я что-то забыл",
+   "agent": [
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "gugldan 'o'zim tuzataman' deb qidirganlar kirib pulimni yeyapti, muzlatgich ustasi",
+   "agent": [
+    "search-query-analyst"
+   ]
+  },
+  {
+   "q": "reklamadan nechta qo'ng'iroq kelganini sanab boradigan qilsa bo'ladimi",
+   "agent": [
+    "tracking-specialist"
+   ]
+  },
+  {
+   "q": "mashinamning akkumulyatori o'tirib qoldi nima qilay",
+   "agent": [
+    "-"
+   ]
+  },
+  {
+   "q": "bitta adset zo'r ishlayapti qolgan ikkitasi pulni yeb yotibdi, yopib qo'ysammi",
+   "agent": [
+    "daily-optimizer",
+    "budget-analyst"
+   ]
+  },
+  {
+   "q": "klient oldin boshqa targetolog bilan ishlagan, undan nimalarni olib qolishi kerak",
+   "agent": [
+    "client-onboarder"
+   ]
+  },
+  {
+   "q": "у меня цветочный, 3 филиала. хочу чтобы реклама вела на звонок в ближайший филиал, плюс отдельно на самовывоз. как это собрать в одном кабинете и не запутаться",
+   "agent": [
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "mijoz meni kabinetiga qo'shishi kerak, qayerni bosishini yozib ber",
+   "agent": [
+    "client-onboarder"
+   ]
+  },
+  {
+   "q": "постларим кўп лекин ҳеч ким лайк босмайди",
+   "agent": [
+    "content-planner"
+   ]
+  },
+  {
+   "q": "saytga kirib hech narsa olmay chiqib ketganlarga qayta kursatish kerak",
+   "agent": [
+    "audience-architect"
+   ]
+  },
+  {
+   "q": "переведи на английский: добрый день, вы на месте?",
+   "agent": [
+    "-"
+   ]
+  },
+  {
+   "q": "mebel sexi. 1) narxni reklamada yozaymi yo'qmi 2) video yaxshimi rasm yaxshimi 3) kuniga 12 dollar yetadimi. qisqa javob ber",
+   "agent": [
+    "creative-strategist",
+    "budget-analyst",
+    "strategist"
+   ]
+  },
+  {
+   "q": "ҳа майли шундай қилавер",
+   "agent": [
+    "-"
+   ]
+  },
+  {
+   "q": "ertaga boraman deb kelmaydiganlarni nima qilay, stomatologiya",
+   "agent": [
+    "sales-closer",
+    "funnel-cro-doctor"
+   ]
+  },
+  {
+   "q": "we get around 15 DMs a day from the ads but my sister answers slowly and only 1-2 people come. what do i fix first",
+   "agent": [
+    "funnel-cro-doctor",
+    "sales-closer"
+   ]
+  },
+  {
+   "q": "advantage ochiq qolsa bolalar va chet elliklar chiqyapti",
+   "agent": [
+    "audience-architect"
+   ]
+  },
+  {
+   "q": "operator qiz trubkani olib 'ha eshitaman' deydi xolos, nima deyishini yozib ber",
+   "agent": [
+    "sales-closer"
+   ]
+  },
+  {
+   "q": "konditsioner tozalash xizmatiga gap o'ylab ber, issiqdan boshlansin",
+   "agent": [
+    "creative-strategist"
+   ]
+  },
+  {
+   "q": "yo'q bunaqasi yoqmadi, boshqacha qil",
+   "agent": [
+    "-"
+   ]
+  },
+  {
+   "q": "mijoz rasmlarni vaqtida tashlab bermayapti, qo'pol chiqmasin deb qanday yozsam",
+   "agent": [
+    "client-comms-lead"
+   ]
+  },
+  {
+   "q": "хизматларимга прайс ва таклиф ясаб беринг, таргетологман",
+   "agent": [
+    "client-onboarder",
+    "strategist"
+   ]
+  },
+  {
+   "q": "reklama blok bo'lganini mijozga qanday aytaman",
+   "agent": [
+    "client-comms-lead"
+   ]
+  },
+  {
+   "q": "assalomu alaykum. bizda bolalar kiyimi do'koni, har oy 200 dollar reklama beramiz direktga yozishadi. oxirgi 10 kunda yozuvlar ikki baravar kamaydi, rasm almashtirmadim byudjet ham o'sha. sababini topib bering va nima qilishni ayting",
+   "agent": [
+    "daily-optimizer",
+    "platform-auditor"
+   ]
+  },
+  {
+   "q": "сотувчимга 10 та савол-жавоб тайёрлаб беринг, мижоз билан адашиб қоляпти",
+   "agent": [
+    "sales-closer"
+   ]
+  },
+  {
+   "q": "skidka 20% yozsam ham hech kim qiziqmadi, endi bonus qilsammi yo sovg'ami, kreativini ham o'ylab yubor",
+   "agent": [
+    "strategist",
+    "creative-strategist"
+   ]
+  },
+  {
+   "q": "блогерга видео олишидан олдин нималарни айтиб қўйиш керак",
+   "agent": [
+    "influencer-planner"
+   ]
+  },
+  {
+   "q": "shu hafta nechta qo'ng'iroq bo'ldi qancha ketdi, bitta varaqqa chiqarib ber",
+   "agent": [
+    "data-analyst"
+   ]
+  },
+  {
+   "q": "1 ta mijozdan 120 dollar qoladi, bitta qo'ng'iroq 3 dollarga tushyapti, foydadamanmi",
+   "agent": [
+    "budget-analyst"
+   ]
+  },
+  {
+   "q": "qo'shni klinika qanaqa e'lon beryapti, sekin ko'rib beraqol",
+   "agent": [
+    "ad-spy-analyst",
+    "research-verifier"
+   ]
+  },
+  {
+   "q": "ha qilaver",
+   "agent": [
+    "-"
+   ]
+  },
+  {
+   "q": "mijozim kameradan uyaladi, uni ko'rsatmasdan qanaqa video qilsa bo'ladi",
+   "agent": [
+    "video-producer",
+    "creative-strategist"
+   ]
+  },
+  {
+   "q": "reklamadan qo'ng'iroq ko'p, hammasi narxini so'rab go'shakni qo'yib qo'yadi",
+   "agent": [
+    "sales-closer",
+    "funnel-cro-doctor"
+   ]
+  },
+  {
+   "q": "kecha dekabrga reja qilgandik, endi shunga qarab kompaniyani ads managerda ochib chiq, nomlarini ham tartibli qil, kuniga 10$ dan oshmasin",
+   "agent": [
+    "campaign-launcher"
+   ]
+  },
+  {
+   "q": "shu tekstimni ko'r: 'Tishingiz og'riyaptimi? Bizga keling'. yomon emasmi",
+   "agent": [
+    "creative-strategist",
+    "compliance-reviewer"
+   ]
+  },
+  {
+   "q": "kuniga 15 dollardan 40 dollarga chiqarsam buzilib ketmaydimi",
+   "agent": [
+    "budget-analyst",
+    "daily-optimizer"
+   ]
+  },
+  {
+   "q": "нархни туширмасдан мижозни кўпайтиришнинг йўли борми",
+   "agent": [
+    "strategist"
+   ]
+  },
+  {
+   "q": "ok davom et",
+   "agent": [
+    "-"
+   ]
+  },
+  {
+   "q": "klientim kuniga uch marta 'bugun nechta' deb yozadi, charchadim",
+   "agent": [
+    "client-comms-lead"
+   ]
+  },
+  {
+   "q": "да, давай второй вариант",
    "agent": [
     "-"
    ]

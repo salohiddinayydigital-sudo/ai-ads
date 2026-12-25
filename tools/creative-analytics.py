@@ -22,6 +22,7 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import goal_events as ge  # noqa: E402
 import tyrion_core as tcore  # noqa: E402
 
 DIMS = ["angle", "hook_type", "format", "persona", "offer", "awareness", "visual_first_3s", "language"]
@@ -32,7 +33,7 @@ Z = 1.96
 
 
 def wilson(k: float, n: float, z: float = Z) -> tuple[float, float] | None:
-    if n <= 0:
+    if n <= 0 or not 0 <= k <= n:  # yozishma va qo'ng'iroq havola bosilmasdan ham bo'ladi: natija bosishdan ko'p chiqadi, ulush emas
         return None
     p = k / n
     d = 1 + z * z / n
@@ -53,12 +54,9 @@ def parse_name(name: str) -> dict:
 def load_rows(path: str) -> list[dict]:
     d = json.loads(Path(path).read_text(encoding="utf-8"))
     rows = d["rows"] if isinstance(d, dict) else d
-    return [r for r in rows if r.get("level", "ad") == "ad"]
-
-
-def _conv(row: dict, event: str | None) -> float:
-    c = row.get("conversions") or {}
-    return tcore.safe_float(c.get(event, 0)) if event else sum(tcore.safe_float(v) for v in c.values())
+    rows = [r for r in rows if r.get("level", "ad") == "ad"]
+    ge.one_currency(rows)
+    return rows
 
 
 def _metrics(a: dict) -> dict:
@@ -86,7 +84,7 @@ def _add(a: dict, r: dict, event: str | None) -> None:
     a["spend"] += tcore.safe_float(r.get("spend", 0)); a["impressions"] += tcore.safe_float(r.get("impressions", 0))
     a["clicks"] += tcore.safe_float(r.get("link_clicks") or r.get("clicks") or 0)
     a["video_3s"] += tcore.safe_float(r.get("video_3s", 0)); a["thruplay"] += tcore.safe_float(r.get("thruplay", 0))
-    a["conversions"] += _conv(r, event); a["value"] += tcore.safe_float(r.get("conversion_value", 0))
+    a["conversions"] += ge.count(r, event); a["value"] += tcore.safe_float(r.get("conversion_value", 0))
 
 
 def diversity_score(active_tags: list[dict]) -> dict:
@@ -107,6 +105,21 @@ def diversity_score(active_tags: list[dict]) -> dict:
 
 
 def analyze(rows: list[dict], creatives: dict, event: str | None = None) -> dict:
+    """Bitta natija turi ichida solishtiradi: `event` berilmasa eng ko'p pul ketgani olinadi, qolgani `other_events` da aytiladi."""
+    have = {k for r in rows for k in ge.conversions(r)}
+    if event:
+        found = ge.match_event(event, have)
+        if have and not found:
+            raise ValueError(f"'{event}' natijasi ma'lumotda yo'q. Bor: {', '.join(sorted(have))}")
+        event = found or event
+    else:
+        event = ge.pick_event(rows, None)[0]
+    owner = ge.assign(rows, event)
+    others: dict = defaultdict(set)
+    for r in rows:
+        if owner[ge.entity(r)] != event:
+            others[owner[ge.entity(r)]].add(r["entity_id"])
+    rows = [r for r in rows if owner[ge.entity(r)] == event]
     by_ad: dict = defaultdict(_new)
     names: dict = {}
     for r in rows:
@@ -152,6 +165,7 @@ def analyze(rows: list[dict], creatives: dict, event: str | None = None) -> dict
     briefs = _briefs(winners, by_tag, tags)
     return {
         "label": "MEASURED_ACCOUNT_DATA", "event": event or "all",
+        "other_events": {k: len(v) for k, v in sorted(others.items())},
         "definitions": {"hook_rate": "video_3s / impressions", "hold_rate": "thruplay / video_3s", "ctr": "clicks / impressions",
                         "cpa": "spend / conversions", "roas": "conversion_value / spend", "ci": "Wilson 95%",
                         "min_sample": f"impressions>={MIN_IMPRESSIONS} va conversions>={MIN_CONVERSIONS}"},

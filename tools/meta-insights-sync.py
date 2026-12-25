@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tyrion v10.1 Live Meta Ads Insights Connector — Real reklama akkauntlaridan (act_<id>/insights)
+"""Tyrion v10.2 Live Meta Ads Insights Connector — Real reklama akkauntlaridan (act_<id>/insights)
 kampaniya, ad set va kreativ ko'rsatkichlarini sahifalab (cursor pagination `paging.next`) tortish,
 akkaunt valyutasini (`account_currency`) aniqlash, konversiya turlarini (`PURCHASE`, `LEAD`, `MESSAGING`)
 ajratish va auditdan o'tkazish (0 token).
@@ -9,7 +9,7 @@ Yangi imkoniyatlar (Ikkinchi Audit Yechimlari):
      barcha sahifalarni (`--max-pages`, standart 20 sahifa) avtomatik aylanib chiqadi.
   2. `account_currency` Aniqligi: Meta Insights javobidan `account_currency` (`USD`, `UZS`, `KZT`, `EUR` va b.)
      maydonini oladi va hisobot valyutasini shaffof ko'rsatadi (`currency_source`).
-  3. Konversiya Oilalarini Ajratish (`--primary-conversion auto|purchase|lead|messaging`):
+  3. Konversiya Oilalarini Ajratish (`--primary-conversion auto|purchase|lead|call|messaging`):
      `purchase`, `lead` va `messaging` konversiyalarini har bir satrda alohida hisoblaydi (`conversions_by_family`)
      va turli maqsaddagi kampaniyalarni bitta "blended CPA" ga aralashtirib yubormaydi.
   4. `verify-live`: Haqiqiy `META_ACCESS_TOKEN` va reklama akkauntining valyuta/holatini Graph API v26.0 da tekshirish.
@@ -57,6 +57,10 @@ CONVERSION_FAMILIES: dict[str, tuple[str, ...]] = {
         "lead",
         "offsite_conversion.fb_pixel_lead",
         "onsite_conversion.lead_grouped",
+    ),
+    "CALL": (
+        "click_to_call_native_call_placed",
+        "click_to_call_call_confirm",
     ),
     "MESSAGING": (
         "onsite_conversion.messaging_conversation_started_7d",
@@ -123,8 +127,9 @@ def normalize_insights_rows(
 ) -> list[dict[str, Any]]:
     """Meta Graph API `insights` formatidagi xom satrlarni valyuta va konversiya oilalarini ajratgan holda normalizatsiya qiladi."""
     req_conv = str(primary_conversion or "auto").strip().lower()
-    if req_conv not in ("auto", "purchase", "lead", "messaging"):
-        raise ValueError(f"Noto'g'ri primary_conversion: {primary_conversion!r} (auto|purchase|lead|messaging)")
+    families = tuple(f.lower() for f in CONVERSION_FAMILIES)
+    if req_conv not in ("auto", *families):
+        raise ValueError(f"Noto'g'ri primary_conversion: {primary_conversion!r} (auto|{'|'.join(families)})")
 
     normalized: list[dict[str, Any]] = []
     for idx, row in enumerate(raw_rows, 1):
@@ -160,7 +165,7 @@ def normalize_insights_rows(
             fam_counts[direct_fam] = direct_c
             fam_types[direct_fam] = "direct_field"
 
-        if req_conv in ("purchase", "lead", "messaging"):
+        if req_conv in families:
             chosen_fam = req_conv.upper()
             conversions = fam_counts.get(chosen_fam, 0)
             conv_type = fam_types.get(chosen_fam, "none") if conversions > 0 else "none"
@@ -171,7 +176,9 @@ def normalize_insights_rows(
             chosen_fam = "NONE"
             conversions = 0
             conv_type = "none"
-            for candidate_fam in ("PURCHASE", "LEAD", "MESSAGING", "UNSPECIFIED"):
+            # Qo'ng'iroq va yozishma bir xil chuqurlikda: qaysi biri ko'p bo'lsa, reklama o'shanga ishlagan
+            contact = sorted(("CALL", "MESSAGING"), key=lambda f: -fam_counts.get(f, 0))
+            for candidate_fam in ("PURCHASE", "LEAD", *contact, "UNSPECIFIED"):
                 if fam_counts.get(candidate_fam, 0) > 0:
                     chosen_fam = candidate_fam
                     conversions = fam_counts[candidate_fam]
@@ -430,7 +437,7 @@ def sync_and_analyze(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="meta-insights-sync.py",
-        description="Tyrion v10.1 Live Meta Ads Graph API v26.0 Insights Connector (Cursor Pagination + Currency + Conversion Separation)",
+        description="Tyrion v10.2 Live Meta Ads Graph API v26.0 Insights Connector (Cursor Pagination + Currency + Conversion Separation)",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -444,8 +451,8 @@ def main(argv: list[str] | None = None) -> int:
     p_pull.add_argument(
         "--primary-conversion",
         default="auto",
-        choices=["auto", "purchase", "lead", "messaging"],
-        help="Qaysi konversiya oilasi bo'yicha CPA hisoblansin (auto|purchase|lead|messaging)",
+        choices=["auto", *(f.lower() for f in CONVERSION_FAMILIES)],
+        help="Qaysi konversiya oilasi bo'yicha CPA hisoblansin",
     )
     p_pull.add_argument("--currency", default="", help="Valyuta kodini majburiy belgilash (masalan: UZS, USD, KZT)")
     p_pull.add_argument("--limit", type=int, default=100, help="Har bir Graph API sahifasidagi satrlar soni (1..500)")
@@ -495,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
     s = rep["summary"]
     curr = res["account_currency"]
     print("=" * 76)
-    print(f"  🔄 TYRION v10.1 META INSIGHTS SYNC — {res['account_id']} ({res['data_source_type']})")
+    print(f"  🔄 TYRION v10.2 META INSIGHTS SYNC — {res['account_id']} ({res['data_source_type']})")
     print("=" * 76)
     print(f"  Graph API Versiyasi : {res['graph_api_version']} | Daraja: {res['level']} | Davr: {res['date_preset']} | Sahifalar: {res['pagination']['pages_fetched']}")
     print(f"  Akkaunt Valyutasi   : {curr} ({res['currency_source']}) | Konversiya filtri: {res['primary_conversion_filter']}")

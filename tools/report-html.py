@@ -27,6 +27,7 @@ from pathlib import Path
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import goal_events as ge  # noqa: E402
 import pulse as pulse_mod  # noqa: E402
 import tyrion_core as tcore  # noqa: E402
 
@@ -74,12 +75,7 @@ def _read_jsonl(path: str | None) -> list[dict]:
     return out
 
 
-def _f(v) -> float:
-    try:
-        x = float(v)
-    except (TypeError, ValueError):
-        return 0.0
-    return x if x == x and abs(x) != float("inf") else 0.0
+_f = ge.number
 
 
 def _rows(data) -> list[dict]:
@@ -87,65 +83,71 @@ def _rows(data) -> list[dict]:
     return [r for r in (rows or []) if isinstance(r, dict)]
 
 
-def _conv(r: dict, event: str | None) -> float:
-    c = r.get("conversions")
-    if not isinstance(c, dict):
-        return 0.0
-    return _f(c.get(event)) if event and event in c else sum(_f(v) for v in c.values())
-
-
-def _agg(rows: list[dict], event: str | None) -> dict:
-    a = dict(spend=0.0, imp=0.0, clk=0.0, conv=0.0, value=0.0)
+def _agg(rows: list[dict], event: str | None, owner: dict) -> dict:
+    """Sarf va CTR hamma qatordan; natija, CPA va ROAS faqat shu maqsadga ketgan puldan (goal_events)."""
+    a = dict(spend=0.0, goal_spend=0.0, imp=0.0, clk=0.0, conv=0.0, value=0.0)
     for r in rows:
         a["spend"] += _f(r.get("spend"))
         a["imp"] += _f(r.get("impressions"))
         a["clk"] += _f(r.get("link_clicks")) or _f(r.get("clicks"))
-        a["conv"] += _conv(r, event)
-        a["value"] += _f(r.get("conversion_value"))
-    a["cpa"] = a["spend"] / a["conv"] if a["conv"] else None
-    a["ctr"] = a["clk"] / a["imp"] if a["imp"] else None
-    a["roas"] = a["value"] / a["spend"] if a["spend"] and a["value"] else None
+        if owner[ge.entity(r)] == event:
+            a["goal_spend"] += _f(r.get("spend"))
+            a["conv"] += ge.count(r, event)
+            a["value"] += _f(r.get("conversion_value"))
+    has_clicks = any(r.get("link_clicks") is not None or r.get("clicks") is not None for r in rows)
+    a["cpa"] = a["goal_spend"] / a["conv"] if a["conv"] else None
+    a["ctr"] = a["clk"] / a["imp"] if a["imp"] and has_clicks else None
+    a["roas"] = a["value"] / a["goal_spend"] if a["goal_spend"] and a["value"] else None
     return a
 
 
-def _top_level(rows: list[dict]) -> list[dict]:
-    present = {r.get("level") for r in rows}
-    lv = next((x for x in ("campaign", "adset", "ad") if x in present), None)
-    return [r for r in rows if r.get("level") == lv] if lv else rows
+def _event_label(event: str | None, L: dict) -> str:
+    return L["all_results"] if not event else L["events"].get(ge.UPPER_FUNNEL if event == ge.UPPER_FUNNEL else ge.canon(event), event)
+
+
+def _channel(platform: str, rows: list[dict], goals: dict, event: str | None, owner: dict, L: dict) -> dict:
+    """Kanal o'z natijasi bilan baholanadi: Google eksporti oddiygina `conversion` yozadi, uni "lid 0 ta" deb ko'rsatish yolg'on bo'lardi."""
+    own = event
+    if event and not any(owner[ge.entity(r)] == event for r in rows):
+        own = ge.pick_event(rows, goals)[0] or event
+        owner = ge.assign(rows, own)
+    return {"platform": platform if own == event else f"{platform} · {_event_label(own, L)}", **_agg(rows, own, owner)}
 
 
 def build_model(state: dict, metrics: list[dict], ledger: list[dict], pulse, lang: str) -> dict:
     L = load_labels(lang)
     goals = state.get("goals") or {}
-    event = goals.get("primary_event")
-    rows = _top_level(metrics)
-    total = _agg(rows, event)
-    if rows and not total["conv"] and event:  # hodisa nomi mos kelmasa — hammasi
-        event = None
-        total = _agg(rows, None)
+    currency = ge.one_currency(metrics)
+    rows = ge.one_level(metrics)
+    event, missing_goal = ge.pick_event(rows, goals)
+    owner = ge.assign(rows, event)
+    total = _agg(rows, event, owner)
     dates = sorted({r["date"] for r in rows if isinstance(r.get("date"), str)})
+    last_day = max((str(r.get("period_end") or r["date"]) for r in rows if isinstance(r.get("date"), str)), default="")
     by_day = []
     for d in dates:
-        a = _agg([r for r in rows if r.get("date") == d], event)
+        a = _agg([r for r in rows if r.get("date") == d], event, owner)
         by_day.append({"date": d, "spend": a["spend"], "conv": a["conv"], "cpa": a["cpa"]})
     by_plat: dict[str, list[dict]] = {}
     for r in rows:
         by_plat.setdefault(str(r.get("platform") or "?"), []).append(r)
-    channels = [{"platform": k, **_agg(v, event)} for k, v in sorted(by_plat.items())]
+    channels = [_channel(k, v, goals, event, owner, L) for k, v in sorted(by_plat.items())]
     ads = [r for r in metrics if r.get("level") == "ad"]
     by_ad: dict[str, list[dict]] = {}
     for r in ads:
         by_ad.setdefault(str(r.get("entity_name") or r.get("entity_id")), []).append(r)
+    ad_owner = ge.assign(ads, event)
     creatives = []
     for k, v in by_ad.items():
-        a = _agg(v, event)
-        creatives.append({"name": k, **a, "small_sample": a["conv"] < MIN_CONV})
-    creatives.sort(key=lambda c: (c["cpa"] is None, c["small_sample"], c["cpa"] or 0))
+        own = ad_owner[ge.entity(v[0])]  # reklama o'z maqsadi bilan baholanadi: arzon yozishma qimmat qo'ng'iroqdan "yaxshi" emas
+        a = _agg(v, own, ad_owner)
+        creatives.append({"name": k if own == event else f"{k} · {_event_label(own, L)}", **a, "event": own, "small_sample": a["conv"] < MIN_CONV})
+    creatives.sort(key=lambda c: (c["event"] != event, c["cpa"] is None, c["small_sample"], c["cpa"] or 0))
     if isinstance(pulse, dict):
         items = pulse.get("findings") or pulse.get("alerts") or pulse.get("checks") or []
     else:
         items = pulse or []
-    currency = goals.get("currency") or next((str(r["currency"]) for r in metrics if r.get("currency")), "")
+    currency = currency or str(goals.get("currency") or "")
     alerts = []
     for it in items:
         if isinstance(it, dict):
@@ -165,9 +167,10 @@ def build_model(state: dict, metrics: list[dict], ledger: list[dict], pulse, lan
                      "verdict": str(e.get("verdict") or ""), "p_win": p if isinstance(p, (int, float)) else None})
     return {"L": L, "lang": lang, "name": state.get("name") or state.get("slug") or "Client",
             "synthetic": bool(state.get("synthetic")) or any(r.get("synthetic") for r in metrics[:50]),
-            "period": (dates[0], dates[-1]) if dates else None, "currency": currency,
-            "target_cpa": goals.get("target_cpa"), "target_roas": goals.get("target_roas"), "event": event or L["all_results"],
-            "total": total, "by_day": by_day, "channels": channels, "creatives": creatives, "experiments": exps,
+            "period": (dates[0], last_day) if dates else None, "currency": currency,
+            "target_cpa": goals.get("target_cpa"), "target_roas": goals.get("target_roas"), "event": _event_label(event, L),
+            "goal_note": L["goal_missing"].format(goal=missing_goal, event=_event_label(event, L)) if missing_goal else "",
+            "by_goal": ge.by_goal(rows, event), "total": total, "by_day": by_day, "channels": channels, "creatives": creatives, "experiments": exps,
             "alerts": alerts, "steps": steps, "baseline": state.get("baseline") or {}}
 
 
@@ -268,6 +271,14 @@ def _footer(m: dict) -> str:
     return m["L"]["footer_synthetic" if m["synthetic"] else "footer"]
 
 
+def _goal_table(m: dict) -> list[list[str]]:
+    """Bir nechta natija turi bo'lsagina: har birining o'z sarfi va narxi (ularni qo'shib bo'lmaydi)."""
+    if len(m["by_goal"]) < 2:
+        return []
+    return [[_event_label(g["event"], m["L"]), _money(g["spend"], m), _fmt(g["conv"], 0) if g["event"] != ge.UPPER_FUNNEL else "—", _money(g["cpa"], m)]
+            for g in m["by_goal"]]
+
+
 def render_html(m: dict) -> str:
     L, e = m["L"], html.escape
     parts = [f"<h1>{e(L['title'])}: {e(m['name'])}</h1>"]
@@ -277,6 +288,10 @@ def render_html(m: dict) -> str:
         parts.append(f"<p><span class='banner'>{e(L['synthetic'])}</span></p>")
     parts.append(f"<h2>{e(L['kpi'])}</h2><div class='tiles'>" + "".join(
         f"<div class='tile {t['s']}'><div class='k'>{e(t['k'])}</div><div class='v'>{e(t['v'])}</div><div class='n'>{e(str(t['n']))}</div></div>" for t in _tiles(m)) + "</div>")
+    if m["goal_note"]:
+        parts.append(f"<p class='meta'>{e(m['goal_note'])}</p>")
+    if _goal_table(m):
+        parts.append(f"<h2>{e(L['by_goal'])}</h2>" + _table([L["result_kind"], L["spend"], L["conversions"], L["cpa"]], _goal_table(m), (1, 2, 3)))
     parts.append(f"<h2>{e(L['trend'])}</h2>")
     parts.append((_svg_trend(m, "spend", "--c1") + _svg_trend(m, "cpa", "--c2")) or f"<p>{e(L['no_data'])}</p>")
     parts.append(f"<h2>{e(L['channels'])}</h2>")
@@ -342,6 +357,11 @@ def render_md(m: dict) -> str:
     if m["synthetic"]:
         o.append(f"**{L['synthetic']}**")
     o += ["", f"## {L['kpi']}", ""] + [f"- **{t['k']}:** {t['v']}" + (f" ({t['n']})" if t["n"] else "") for t in _tiles(m)]
+    if m["goal_note"]:
+        o += ["", m["goal_note"]]
+    if _goal_table(m):
+        o += ["", f"## {L['by_goal']}", "", f"| {L['result_kind']} | {L['spend']} | {L['conversions']} | {L['cpa']} |", "|---|---|---|---|"]
+        o += ["| " + " | ".join(row) + " |" for row in _goal_table(m)]
     o += ["", f"## {L['channels']}", "", f"| {L['platform']} | {L['spend']} | {L['conversions']} | {L['cpa']} |", "|---|---|---|---|"]
     o += [f"| {c['platform']} | {_money(c['spend'], m)} | {_fmt(c['conv'], 0)} | {_money(c['cpa'], m)} |" for c in m["channels"]]
     o += ["", f"## {L['experiments']}", ""] + ([f"- {x['name']}: {x['verdict'] or x['status']} ({L['p_win'].lower()}: {_fmt(x['p_win'], 0, True)})" for x in m["experiments"]] or [L["no_experiments"]])
@@ -387,7 +407,14 @@ def main(argv: list[str] | None = None) -> int:
     if lang not in ("uz", "ru", "en"):
         lang = "uz"
     metrics = _rows(_read_json(pick(args.metrics, "data/metrics.json"), []))
-    model = build_model(state, metrics, _read_jsonl(pick(args.ledger, "ledger.jsonl")), _read_json(pick(args.pulse, "outputs/pulse.json"), []), lang)
+    try:
+        model = build_model(state, metrics, _read_jsonl(pick(args.ledger, "ledger.jsonl")), _read_json(pick(args.pulse, "outputs/pulse.json"), []), lang)
+    except ValueError as exc:
+        print(f"xato: {exc}", file=sys.stderr)
+        return 2
+    for target in (args.out, args.md, args.pdf):
+        if target:
+            Path(target).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(render_html(model), encoding="utf-8")
     if args.md:
         Path(args.md).write_text(render_md(model), encoding="utf-8")

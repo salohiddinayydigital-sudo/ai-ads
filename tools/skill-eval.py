@@ -33,6 +33,8 @@ VAULT = TOOLS.parent
 EVALS_FILE = VAULT / "evals" / "scenarios.json"
 GOLDEN_FILE = VAULT / "evals" / "router-golden.json"
 sys.path.insert(0, str(TOOLS))
+import router_examples  # noqa: E402
+sys.path.insert(0, str(TOOLS))
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, "reconfigure"):
@@ -232,25 +234,28 @@ def run_golden() -> dict[str, Any]:
     about = data.pop("_about")
     out: dict[str, Any] = {"measured_only": about["measured_only"], "sets": {}, "misses": []}
     for name, rows in data.items():
-        ok = sure = sure_ok = 0
+        ok = sure = sure_ok = near_ok = 0
         for row in rows:
-            plan = ss.route_task(row["q"], load=False, context_mode="manifest")
+            with router_examples.hidden(row["q"]):  # savolning o'zi namunalar bankida bo'lsa, u hisobga olinmaydi
+                plan = ss.route_task(row["q"], load=False, context_mode="manifest")
+            choice = plan["agent_choice"]
+            near_ok += bool(set(row["agent"]) & {*choice.get("candidates", []), plan.get("primary_agent") or "-", *(["-"] if plan["status"] == "out_of_scope" else [])})
             got = "-" if plan["status"] == "out_of_scope" else (plan.get("primary_agent") or "-")
             hit, high = got in row["agent"], plan["agent_choice"]["trust"] == "high"
             ok, sure, sure_ok = ok + hit, sure + high, sure_ok + (hit and high)
             if not hit:
                 out["misses"].append({"set": name, "q": row["q"], "got": got, "want": row["agent"], "trust": plan["agent_choice"]["trust"]})
         out["sets"][name] = {"total": len(rows), "correct": ok, "accuracy_pct": round(100 * ok / len(rows), 1),
-                             "high_trust": sure, "high_trust_correct": sure_ok}
+                             "high_trust": sure, "high_trust_correct": sure_ok, "named": near_ok}
     return out
 
 
 def print_golden(res: dict[str, Any], show: bool) -> None:
-    print("Router aniqligi (so'zlashuv tilidagi savollar)")
+    print("Router aniqligi (so'zlashuv tilidagi savollar): birinchi tanlov · javobda nomi bor (tanlov yoki nomzod) · ishonchli deb belgilangani")
     for name, s in res["sets"].items():
         kind = "faqat o'lchov" if name in res["measured_only"] else "sozlashda ishlatilgan"
-        print(f"  {name:8} {s['correct']}/{s['total']} ({s['accuracy_pct']}%) · ishonchli deb belgilangani {s['high_trust_correct']}/{s['high_trust']} · {kind}")
-    print("  Qolganida router `trust: low` qaytaradi: mutaxassisni model ma'noga qarab tanlaydi.")
+        print(f"  {name:8} {s['correct']}/{s['total']} ({s['accuracy_pct']}%) · {s['named']}/{s['total']} · {s['high_trust_correct']}/{s['high_trust']} · {kind}")
+    print("  Ishonchli bo'lmaganda router `trust: low` va `candidates` qaytaradi: mutaxassisni model shu nomzodlardan ma'noga qarab tanlaydi.")
     if show:
         for m in res["misses"]:
             print(f"  ✗ [{m['set']}, {m['trust']}] {m['q']} → {m['got']} (kerak: {'/'.join(m['want'])})")

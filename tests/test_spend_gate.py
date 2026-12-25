@@ -26,7 +26,8 @@ def packet(**over) -> dict:
         "kind": "budget", "proposal": {"current_daily": 100, "proposed_daily": 115},
         "risk": "past", "stop_loss": "Agar CPA 2x oshsa to'xtatish taklif qilinadi",
         "rollback": "Byudjetni 100 ga qaytarish (ads_update_entity)", "baseline": {"cpa": 10},
-        "approved_by_user": True, "approved_at": (NOW - dt.timedelta(hours=2)).isoformat(),
+        "approved_by_user": True, "approved_at": (NOW - dt.timedelta(hours=2)).isoformat(), "currency": "JPY",
+        "call": {"tool": "ads_update_entity", "args": {"entity_id": "123456", "daily_budget": 115}},
     }
     p.update(over)
     return p
@@ -109,17 +110,18 @@ class DecisionTests(Base):
         self.assertEqual(self.ev(profile="strict")["decision"], "deny")
 
     def test_create_tool_matches_by_proposed_tool(self) -> None:
-        self.put(packet(entity="new:campaign-1", proposed_tool="ads_create_campaign", proposal={}))
+        self.put(packet(entity="new:campaign-1", proposed_tool="ads_create_campaign", proposal={}, call={"tool": "ads_create_campaign", "args": {"name": "X"}}))
         self.assertEqual(self.ev(tool="mcp__target__ads_create_campaign", tinput={"name": "X"}, profile="strict")["decision"], "allow")
         # update asbobi uchun id'siz moslik yo'q
         self.assertEqual(self.ev(tool=WRITE, tinput={"name": "X"}, profile="strict")["decision"], "deny")
 
-    def test_experiment_packet_from_experiments_tool_matches(self) -> None:
-        sys.path.insert(0, str(VAULT / "tools"))
-        pk = packet(entity="EXP-1", proposed_tool="ads_experiment_abtest_create_test", proposal={})
+    def test_experiment_proposal_needs_the_exact_call(self) -> None:
+        tool, args = "ads_experiment_abtest_create_test", {"ad_account_id": "act_1", "name": "SYN"}
+        pk = {k: v for k, v in packet(entity="EXP-1", proposed_tool=tool, proposal={}).items() if k != "call"}
         self.put(pk)
-        r = self.ev(tool="mcp__target__ads_experiment_abtest_create_test", tinput={"ad_account_id": "act_1"}, profile="strict")
-        self.assertEqual(r["decision"], "allow")
+        self.assertEqual(self.ev(tool="mcp__target__" + tool, tinput=args, profile="strict")["decision"], "deny")
+        self.put({**pk, "call": {"tool": tool, "args": args}})
+        self.assertEqual(self.ev(tool="mcp__target__" + tool, tinput=args, profile="strict")["decision"], "allow")
 
 
 class HookOutputTests(Base):
@@ -139,7 +141,7 @@ class HookOutputTests(Base):
         pl = {"tool_name": WRITE, "tool_input": {"entity_id": "123456"}}
         self.assertEqual(json.loads(self._run_hook(pl, "strict"))["hookSpecificOutput"]["permissionDecision"], "deny")
         self.assertEqual(json.loads(self._run_hook(pl, "standard"))["hookSpecificOutput"]["permissionDecision"], "ask")
-        self.put(packet(approved_at=dt.datetime.now(dt.timezone.utc).isoformat()))
+        self.put(packet(approved_at=dt.datetime.now(dt.timezone.utc).isoformat(), proposal={}, call={"tool": WRITE, "args": pl["tool_input"]}))
         self.assertEqual(self._run_hook(pl, "strict").strip(), "")
 
     def test_hooks_json_matcher_covers_write_tools_only(self) -> None:

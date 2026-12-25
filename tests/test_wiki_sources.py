@@ -92,6 +92,10 @@ class SourceAuditTests(unittest.TestCase):
             self.assertRegex(_audit(root), r"MANBA HOLATI SANOG'I: verified=2")
 
 
+# YouTube ma'ruzalari va platformalarning rasmiy yordam sahifalari
+OFFICIAL = ("https://www.youtube.com/watch?v=", "https://support.google.com/google-ads/", "https://www.facebook.com/business/", "https://ads.telegram.org/")
+
+
 class RepoSourceTests(unittest.TestCase):
     def test_every_note_has_valid_status_and_no_dead_unacknowledged_paths(self) -> None:
         counts = {"verified": 0, "url_cited": 0, "unverified": 0}
@@ -111,7 +115,7 @@ class RepoSourceTests(unittest.TestCase):
         for p in sorted((VAULT / "wiki").glob("*.md")):
             src = re.search(r"(?m)^source:\s*(.*)$", p.read_text(encoding="utf-8")).group(1)
             for url in re.findall(r"https?://[^\s)\"']+", src):
-                self.assertTrue(url.startswith("https://www.youtube.com/watch?v="), f"{p.name}: kutilmagan URL {url}")
+                self.assertTrue(url.startswith(OFFICIAL), f"{p.name}: kutilmagan URL {url}")
 
 
 class FreshnessTests(unittest.TestCase):

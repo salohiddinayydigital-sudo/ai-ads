@@ -40,6 +40,7 @@ _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 import intent_rules as intents  # noqa: E402
+import router_examples  # noqa: E402
 import market_locale as mloc  # noqa: E402
 import tyrion_workflows as twf  # noqa: E402
 from typing import Any, Callable
@@ -770,13 +771,17 @@ _CLARIFY_QUESTIONS = {
 }
 
 
-def agent_choice(basis: str, rule: str = "") -> dict[str, Any]:
-    """Tanlov nimaga asoslangani. Qoida yoki oqim topilmasa — bu so'z o'xshashligi xolos: hal qiluvchi so'z modelda, unga jamoa ro'yxati beriladi."""
+def agent_choice(basis: str, rule: str = "", query: str = "", primary: str = "") -> dict[str, Any]:
+    """Tanlov nimaga asoslangani. Qoida yoki oqim topilmasa — bu taxmin: hal qiluvchi so'z modelda, unga eng yaqin nomzodlar va jamoa ro'yxati beriladi."""
     out: dict[str, Any] = {"basis": basis, "trust": "high" if basis in ("intent_rule", "workflow", "agent_hint") else "low"}
     if rule:
         out["rule"] = rule
+    near = router_examples.top(query) if query and basis != "agent_hint" else []
+    if basis == "intent_rule" and near and primary not in near[:2]:
+        out["trust"] = "low"  # qoida bitta so'zga ilingan bo'lishi mumkin: o'xshash savollar boshqa mutaxassisniki
     if out["trust"] == "low":
-        out["instruction"] = "Word similarity only. Read the request yourself and pick the right specialist from `roster`; if it is about the user's own business, sales, clients or ads, treat it as in scope."
+        out["candidates"] = list(dict.fromkeys([*([primary] if primary else []), *near]))
+        out["instruction"] = "A guess. Read the request yourself: usually one of `candidates` fits (closest labelled requests, best first), otherwise take another name from `roster`. If it is about the user's own business, sales, clients or ads, treat it as in scope."
         out["roster"] = {n: re.sub(r"^Use this agent (for|to|after|when)\s+", "", a.get("description") or a.get("role") or "").split(". ")[0][:120] for n, a in sorted(load_agents().items())}
     return out
 
@@ -1097,7 +1102,7 @@ def _terminal_plan(
         },
         "market_context": market_info,
         "primary_agent": "",
-        "agent_choice": agent_choice("none"),
+        "agent_choice": agent_choice("none", query=clean_query),
         "supporting_agents": [],
         "required_skills": [],
         "supporting_skills": [],
@@ -1380,6 +1385,16 @@ def route_task(
             mutation_approved=mutation_approved, is_mutation=is_mutation,
         )
 
+    # Qoida ham, oqim ham topilmadi: eng o'xshash namunaviy savollarning mutaxassisi so'z o'xshashligidan aniqroq (ishonch baribir `low`).
+    by_example = False
+    if not (intent or exec_plan or agent_hint or agent_trigger_hits):
+        _near = router_examples.rank(clean_query)[:1]
+        _skill = router_examples.MAIN_SKILL.get(_near[0], "") if _near else ""
+        if _skill in skills_by_name and _near[0] in agents:
+            by_example = True
+            intent = {"agent": _near[0], "skill": _skill, "rule": "", "matched": []}
+            strong_hits = [(max([sc for sc, _s in strong_hits] or [40.0]), skills_by_name[_skill])] + [(sc, s) for sc, s in strong_hits if s["name"] != _skill]
+
     if not strong_hits:
         _trig_agent = max(agent_trigger_hits, key=lambda a: (len(max(agent_trigger_hits[a], key=len)), a)) if agent_trigger_hits else ""
         primary_agent = agent_hint if (agent_hint and agent_hint in agents) else (_trig_agent or "strategist")
@@ -1548,7 +1563,7 @@ def route_task(
             f"Asosiy agent `{primary_agent}` va `{', '.join(required_skills)}` skill(lar)i "
             f"so'rov maqsadi, til ({lang}) va trigger/IDF mosligi (ball={round(top_score, 1)}) asosida tanlandi."
         )
-        if intent:
+        if intent and not by_example:
             confidence_score, confidence_level = max(confidence_score, 0.9), "high"
             confidence_explanation = (
                 f"Maqsad qoidasi `{intent['rule']}` mos keldi ({', '.join(intent['matched'][:3])}): "
@@ -1950,7 +1965,8 @@ def route_task(
         },
         "market_context": market_info,
         "primary_agent": primary_agent,
-        "agent_choice": agent_choice("agent_hint" if agent_hint else ("intent_rule" if intent else ("workflow" if exec_plan else "similarity")), intent["rule"] if intent else ""),
+        "agent_choice": agent_choice("agent_hint" if agent_hint else ("examples" if by_example else "intent_rule" if intent else ("workflow" if exec_plan else "similarity")),
+                                     intent["rule"] if intent and not by_example else "", clean_query, primary_agent),
         "supporting_agents": supporting_agents,
         "required_skills": required_skills,
         "supporting_skills": supporting_skills,
@@ -2800,7 +2816,7 @@ def cmd_tokens(args: argparse.Namespace) -> int:
         print(json.dumps(prof, ensure_ascii=False, indent=2))
         return 0
     print("=" * 74)
-    print("  ⚡ TYRION v10.1 TOKEN CONSUMPTION & COST EFFICIENCY REPORT")
+    print("  ⚡ TYRION v10.2 TOKEN CONSUMPTION & COST EFFICIENCY REPORT")
     print("=" * 74)
     nv = prof["naive_full_vault"]
     print(f"  Butun baza hajmi (63 skill + 100 wiki + 36 agent): {nv['total_markdown_bytes']:,} bayt (~{nv['estimated_tokens']:,} token)")

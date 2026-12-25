@@ -10,7 +10,7 @@ Tafsilot: `skills/connect/references/sources-priority.md`. Asboblar **nomi bo'yi
 
 ## 2. MCP → snapshot → kod
 
-O'qish asbobi → `clients/<slug>/data/raw/<YYYY-MM-DD>-<source>.json` → `python3 tools/normalize.py <adapter> --input ... --out clients/<slug>/data/metrics.v1.json` → `pulse.py`, `ad-export-analyzer.py --metrics`, `calculator.py`. KPI xayolda hisoblanmaydi. Adapterlar: `meta_mcp`, `meta_graph`, `google_ads`, `tiktok_csv`, `telegram_csv`, `generic_csv` (`python3 tools/normalize.py list`). Sxema: `schemas/metrics.v1.json`. Batafsil: `skills/connect/references/snapshot-pattern.md`.
+O'qish asbobi → `clients/<slug>/data/raw/<YYYY-MM-DD>-<source>.json` → `python3 tools/normalize.py <adapter> --input ... --out clients/<slug>/data/metrics.v1.json` → `pulse.py`, `ad-export-analyzer.py analyze --metrics`, `calculator.py`. KPI xayolda hisoblanmaydi. Adapterlar: `meta_mcp`, `meta_graph`, `google_ads`, `tiktok_csv`, `telegram_csv`, `generic_csv` (`python3 tools/normalize.py list`). Sxema: `schemas/metrics.v1.json`. Batafsil: `skills/connect/references/snapshot-pattern.md`.
 
 ## 3. Rasmiy Meta Ads MCP
 
@@ -18,7 +18,7 @@ O'qish asbobi → `clients/<slug>/data/raw/<YYYY-MM-DD>-<source>.json` → `pyth
 - Ulash: `claude mcp add --transport http --client-id <META_APP_ID> meta-ads https://mcp.facebook.com/ads`. Autentifikatsiya: OAuth, user token yoki system user token (faqat Employee-rol). Ruxsatlar: `ads_mcp_management` + `ads_read`/`ads_management`. Batafsil: `skills/connect/references/meta-ads-mcp.md`.
 - Yozish asboblari entity'ni **paused** yaratadi; `ads_activate_entity` sarfni boshlaydi. Meta tomonida ham qoidalar (server-side Rules, cheklangan mavjudlik) bor.
 - O'qish asboblari: `ads_get_ad_accounts`, `ads_get_ad_entities`, `ads_insights_performance_trend`, `ads_insights_anomaly_signal`, `ads_insights_industry_benchmark`, `ads_insights_performance_vs_peers`, `ads_get_opportunity_score`, `ads_get_dataset_quality`, `ads_library_search`, `ads_account_get_activity_logs`.
-- Yozish asboblari: `ads_create_*`, `ads_update_entity`, `ads_activate_entity`, `ads_duplicate_entity`, `ads_delete_*`, `ads_creative_*`, `ads_apply_recommendation`, `ads_dataset_send_events`, `ads_experiment_*_create_test` — **Spend-Guard hook** bilan himoyalangan: tasdiqlangan change packet (`clients/<slug>/changes/<id>.json`, rollback rejasi bilan) kerak. Rasmiy hujjatdagi asboblar ro'yxatida undo asbobi ko'rsatilmagan.
+- Yozish asboblari: `ads_create_*`, `ads_update_entity`, `ads_activate_entity`, `ads_duplicate_entity`, `ads_delete_*`, `ads_creative_*`, `ads_apply_recommendation`, `ads_dataset_send_events`, `ads_experiment_*_create_test` — **Spend-Guard hook** bilan himoyalangan: tasdiqlangan change packet (`clients/<slug>/changes/<id>.json`, rollback rejasi bilan) kerak: `spend-guard packet-new` → foydalanuvchi "ha" → `packet-approve`; tasdiq bitta aniq o'zgarishga, bir marta. Rasmiy hujjatdagi asboblar ro'yxatida undo asbobi ko'rsatilmagan.
 - Benchmark asboblari natijasi `PLATFORM_BENCHMARK` yorlig'i bilan (`rules/00-manba.md`).
 
 ## 4. Google Ads MCP (rasmiy)

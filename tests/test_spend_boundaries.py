@@ -216,7 +216,7 @@ class GateEvaluateTests(unittest.TestCase):
             (changes / "list.json").write_text("[1,2]", encoding="utf-8")
             res = sg.evaluate({"tool_name": TOOL, "tool_input": {"entity_id": "42"}}, "strict", now=NOW, clients_dir=Path(tmp))
             self.assertEqual(res["decision"], "deny")
-            (changes / "good.json").write_text(json.dumps(pk()), encoding="utf-8")
+            (changes / "good.json").write_text(json.dumps(pk(proposal={}, call={"tool": TOOL, "args": {"entity_id": "42"}})), encoding="utf-8")
             res = sg.evaluate({"tool_name": TOOL, "tool_input": {"entity_id": "42"}}, "strict", now=NOW, clients_dir=Path(tmp))
             self.assertEqual(res["decision"], "allow")
 

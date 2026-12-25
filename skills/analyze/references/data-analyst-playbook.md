@@ -48,4 +48,4 @@ Erta to'xtatish (peeking) taqiqlanadi: test muddati va to'xtash qoidasi oldindan
 
 ## 6. Asboblar
 
-`tools/normalize.py` · `tools/ad-export-analyzer.py --metrics` · `tools/pulse.py` · `tools/experiments.py` · `tools/creative-analytics.py` · `tools/report-html.py` · MCP: `tyrion_breakdown_effect`, `tyrion_media_calculator`.
+`tools/normalize.py` · `tools/ad-export-analyzer.py analyze --metrics` · `tools/pulse.py` · `tools/experiments.py` · `tools/creative-analytics.py` · `tools/report-html.py` · MCP: `tyrion_breakdown_effect`, `tyrion_media_calculator`.

@@ -69,6 +69,27 @@ def normalize_phone(phone: str) -> str:
     return d
 
 
+# Kuchli ajratgichdan kuchsiziga. Butun bo'lak bitta raqam bo'lsa ("90/123/45/67"), u bo'linmaydi.
+_PHONE_SPLITS = (r"[^\W\d_]+|[;|\r\n]+|\s(?=\+)", r",\s+|\s[,/]\s|(?<=\d{9})\s+(?=\d{9})", r",", r"/")
+
+
+def phone_numbers(raw: str) -> list[str]:
+    """Bir katakdagi bir nechta raqam ("90 123 45 67, 97 700 11 22") alohida-alohida; juda qisqa yoki uzun yozuv telefon emas."""
+    text = str(raw or "")
+    if re.search(r"\d\s*[eE]\s*\+?\d", text):
+        return []
+
+    def read(chunk: str, level: int) -> list[str]:
+        one = normalize_phone(chunk)
+        if level == len(_PHONE_SPLITS):
+            return [one] if 9 <= len(one) <= 15 else []
+        if level and 11 <= len(one) <= 13:
+            return [one]
+        return [p for part in re.split(_PHONE_SPLITS[level], chunk) for p in read(part, level + 1)]
+
+    return list(dict.fromkeys(read(text, 0)))
+
+
 def _custom(fields: list, *keys: str) -> str:
     for f in fields or []:
         k = str(f.get("field_code") or f.get("field_name") or "").lower()
@@ -206,9 +227,9 @@ def build_payload(leads: list[dict], currency: str = "UZS") -> dict:
             skipped["duplicate"] += 1
             continue
         ud: dict = {}
-        ph = normalize_phone(l.get("phone", ""))
-        if ph:
-            ud["ph"] = [sha256_norm(ph)]
+        phones = phone_numbers(l.get("phone", ""))
+        if phones:
+            ud["ph"] = [sha256_norm(p) for p in phones]
         if l.get("email"):
             ud["em"] = [sha256_norm(l["email"])]
         if l.get("first_name"):

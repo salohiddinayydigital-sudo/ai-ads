@@ -7,7 +7,7 @@ No live account is ever modified. Recommendations are strictly validated:
   2. Daily limit: must not exceed the max daily spend ceiling
   3. Change Packet integrity: Rollback / Teskari qadam and Stop-loss must be sections or `label: value` fields with a
      real value (a keyword in passing or an unfilled template does not count); baseline, risk and approval are reported
-  4. Copy policy: Telegram Ads 160 characters, max 1 emoji, no ALL CAPS; Google Ads RSA
+  4. Copy policy: Telegram Ads 160 characters, no line breaks or lists, emoji and ALL CAPS checks; Google Ads RSA
   5. Tracking: CAPI event_id deduplication, fbp/fbc, hashed user data
 
 Exit codes: 0 = passed · 1 = gate BLOCKED · 2 = validation error (nan/inf, negative, missing file).
@@ -50,11 +50,13 @@ def check_budget_change(
     max_daily_cap: float | None = None,
     target_cpa: float | None = None,
     currency: str | None = None,
+    new_launch: bool = False,
 ) -> dict:
     """Byudjet o'zgarishini 40-qoida va platforma qonunlari bo'yicha tekshiradi.
 
     `max_daily_cap` majburiy: jimgina 500 ga tushmaydi (UZS da 500 hamma narsani bloklardi, USD da
     esa behuda keng bo'lardi). Valyuta natijada ko'rsatiladi (`currency`).
+    `new_launch`: yangi kampaniyada oldingi byudjet yo'q, shuning uchun 20% qoidasi emas, faqat kunlik ship tekshiriladi.
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -65,6 +67,8 @@ def check_budget_change(
 
     # Barcha pul argumentlari yagona validatordan o'tadi (nan/inf/manfiy -> BLOCKED, exit 2)
     try:
+        if new_launch:
+            current_daily = proposed_daily
         current_daily = tcore.require_number(current_daily, "joriy kunlik byudjet (--current)", positive=True)
         proposed_daily = tcore.require_number(proposed_daily, "taklif qilingan byudjet (--proposed)", positive=True)
         if max_daily_cap is not None:
@@ -118,9 +122,9 @@ def check_budget_change(
     passed = len(errors) == 0
     return {
         "passed": passed,
-        "current_daily": current_daily,
+        "current_daily": None if new_launch else current_daily,
         "proposed_daily": proposed_daily,
-        "percent_change": round(percent_change, 2),
+        "percent_change": None if new_launch else round(percent_change, 2),
         "max_daily_cap": max_daily_cap,
         "currency": cur_code,
         "errors": errors,
@@ -251,10 +255,13 @@ def check_ad_copy(platform: str, text: str, headline: str = "", destination_url:
         elif char_count == 0:
             errors.append("Reklama matni bo'sh bo'lishi mumkin emas.")
 
-        # Emoji siyosati (maksimal 1 ta kontekstga mos emoji)
+        # https://ads.telegram.org/guidelines (2026-12-25): "haddan tashqari" emoji taqiqlangan, aniq son yo'q
         emojis = _EMOJI_RE.findall(text)
         if len(emojis) > 1:
-            errors.append(f"Telegram Ads siyosati bo'yicha ko'pi bilan 1 ta emoji ruxsat etiladi (hozirda: {len(emojis)} ta: {' '.join(emojis)}).")
+            warnings.append(f"Matnda {len(emojis)} ta emoji bor ({' '.join(emojis)}). Telegram haddan tashqari emojini rad etadi, aniq son aytmaydi: 1 ta qoldirish xavfsizroq.")
+
+        if re.search(r"[\r\n]|[•▪●◦‣]|(?:^|\s)\d{1,2}[).]\s.*\s\d{1,2}[).]\s", text):
+            errors.append("Telegram Ads matnida qator tashlash, bullet va raqamli ro'yxat taqiqlangan: bitta yaxlit gap qilib yozing.")
 
         # ALL CAPS tekshiruvi (faqat qisqartmalar ruxsat etiladi)
         allowed_acronyms = {"CRM", "AI", "B2B", "B2C", "ROI", "ROAS", "CPA", "CPL", "CTR", "CPC", "CPM", "TON", "USD", "UZS", "EUR", "SEO", "PMAX", "CBO", "ABO", "ASC", "SMS", "API"}
@@ -266,6 +273,8 @@ def check_ad_copy(platform: str, text: str, headline: str = "", destination_url:
         # Havola tekshiruvi
         if destination_url:
             valid_dest = destination_url.startswith(("https://t.me/", "t.me/", "@", "https://"))
+            if valid_dest and destination_url.startswith("https://") and not destination_url.startswith("https://t.me/"):
+                warnings.append("Bu tashqi sayt havolasi. Telegram'ning boshlang'ich qo'llanmasi faqat t.me kanal/botga ruxsat beradi, siyosat sahifasi esa saytlarni ham tilga oladi: kabinetingiz qabul qilishini oldin tekshiring.")
             if not valid_dest:
                 warnings.append("Telegram Ads manzili 't.me/...', '@kanal', yoki tasdiqlangan HTTPS domen bo'lishi kerak.")
 
@@ -370,18 +379,96 @@ def _load_packet(path: Path) -> dict:
 
 
 def _human(packet: dict) -> str:
-    ent = packet.get("entity") or {}
-    pre, post = packet.get("pre_state") or {}, packet.get("expected_post_state") or {}
-    rb = packet.get("rollback") or {}
-    lines = [f"Packet {packet.get('id')} ({packet.get('client')}) — {packet.get('change_type')}",
-             f"  Obyekt: {ent.get('level', '')} {ent.get('name', '')} [{ent.get('id', 'yangi')}]",
-             f"  Sabab: {packet.get('reason')} · dalil: {(packet.get('evidence') or {}).get('label')}"]
-    for k, v in post.items():
-        lines.append(f"  {k}: {pre.get(k, '—')} → {v}")
-    lines.append(f"  Chaqiruv: {(packet.get('call') or {}).get('tool')} · sha256 {str(packet.get('call_sha256'))[:12]}…")
-    lines.append(f"  Rollback: {rb.get('tool') or rb.get('note')}")
-    lines.append(f"  Muddati: {packet.get('expires_at')}")
-    return "\n".join(lines)
+    import spend_gate as sg  # noqa: PLC0415
+
+    ent, rb = packet.get("entity") or {}, packet.get("rollback") or {}
+    tool, args = sg._call(packet)
+    known = {str(ent.get("id") or ""): {"name": ent.get("name") or "", "currency": str(packet.get("currency") or "")}}
+    return "\n".join([f"Packet {packet.get('id')} ({packet.get('client')})", "  " + sg.describe_call(tool, args, known, packet.get("pre_state") or {}),
+                      f"  Sabab: {packet.get('reason')} · dalil: {(packet.get('evidence') or {}).get('label')}",
+                      f"  Orqaga qaytarish: {rb.get('tool') or rb.get('note')}", f"  Muddati: {packet.get('expires_at')}"])
+
+
+def cmd_packet_new(args: argparse.Namespace) -> int:
+    """change-packet.v1: aynan bitta chaqiruv uchun, tasdiqsiz. Summalar chaqiruvning o'zidan olinadi, qo'lda yozilmaydi."""
+    import datetime as _dt
+    import spend_gate as sg  # noqa: PLC0415
+
+    try:
+        call_args = _load_json_arg(args.args, "--args")
+        tool = sg.base_tool_name(args.tool)
+        if not isinstance(call_args, dict):
+            raise ValueError("--args JSON obyekt bo'lishi kerak (MCP asbobiga beriladigan argumentlar)")
+        if not sg.is_write_tool(args.tool if "__" in args.tool else f"mcp__ads__{tool}", call_args):
+            raise ValueError(f"{tool} hisobni o'zgartirmaydi: paket kerak emas")
+        eff = sg.call_effect(tool, call_args)
+        if eff["deletes"]:
+            raise ValueError(f"o'chirish paket bilan o'tmaydi: {'; '.join(eff['deletes'])}. Ads Manager'da o'zingiz bajaring yoki pauza qiling")
+        currency = args.currency.strip().upper()
+        if not re.fullmatch(r"[A-Z]{3}", currency):
+            raise ValueError("--currency ISO kodi bo'lsin (USD, UZS, ...): summalar birligi shunga bog'liq")
+        proposal: dict = {}
+        budgets = sg.call_budgets(tool, call_args, currency)
+        for kind, current in (("daily", args.current_daily), ("lifetime", args.current_lifetime)):
+            if kind not in budgets:
+                continue
+            proposal[f"proposed_{kind}"] = budgets[kind]
+            if current is not None:
+                proposal[f"current_{kind}"] = current
+            elif not eff["creating"]:
+                raise ValueError(f"--current-{kind} shart: hozirgi byudjetsiz 20% qoidasini tekshirib bo'lmaydi (ads_get_ad_entities dan o'qing)")
+        if eff["status"]:
+            proposal["status"] = eff["status"]
+        now = _dt.datetime.now(_dt.timezone.utc)
+        client = tcore.safe_slug(args.client)
+        known = {i: {"currency": currency, "daily_budget": args.current_daily, "lifetime_budget": args.current_lifetime} for i in sg.main_ids(call_args)}
+        packet = {"schema": "change-packet.v1", "id": f"{now:%Y%m%d-%H%M%S}-{sg.call_sha256(tool, call_args)[:6]}", "client": client,
+                  "entity": sorted(sg.target_ids(call_args)) if not eff["creating"] else f"new:{tool}", "proposed_tool": tool,
+                  "kind": "budget" if budgets and not eff["creating"] else "create" if eff["creating"] else (eff["status"] or "update").lower(),
+                  "call": {"tool": tool, "args": sg.canonical_args(call_args)},
+                  "summary": sg.describe_call(tool, call_args, known, currency=currency), "reason": args.reason, "proposal": proposal, "currency": currency,
+                  "baseline": args.baseline, "risk": args.risk, "stop_loss": args.stop_loss, "rollback": args.rollback,
+                  "approved_by_user": False, "approved_at": None, "created_at": now.isoformat(timespec="seconds")}
+        if args.max_cap is not None:
+            packet["max_daily_cap"] = args.max_cap
+        if args.max_lifetime_cap is not None:
+            packet["max_lifetime_cap"] = args.max_lifetime_cap
+        errors = sg.packet_content_errors(packet) + check_change_packet(json.dumps(packet, ensure_ascii=False))["errors"]
+        if errors:
+            raise ValueError("; ".join(dict.fromkeys(errors)))
+        target = (Path(args.clients_dir) if args.clients_dir else tcore.clients_root()) / client / "changes" / f"{packet['id']}.json"
+        tcore.atomic_write_json(target, packet)
+    except ValueError as exc:
+        print(json.dumps({"written": None, "error": str(exc)}, ensure_ascii=False, indent=2))
+        return tcore.EXIT_VALIDATION
+    print(json.dumps({"written": target.as_posix(), "summary": packet["summary"], "next": "Xulosani foydalanuvchiga ko'rsating. U rozi bo'lsa: "
+                      f"spend-guard packet-approve --packet {target.as_posix()} --user-reply \"<uning so'zlari>\""}, ensure_ascii=False, indent=2))
+    return tcore.EXIT_OK
+
+
+def cmd_packet_approve(args: argparse.Namespace) -> int:
+    import datetime as _dt
+    import spend_gate as sg  # noqa: PLC0415
+
+    path = Path(args.packet)
+    try:
+        packet = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(packet, dict) or packet.get("schema") != "change-packet.v1":
+            raise ValueError("bu change-packet.v1 emas (v2 uchun: spend-guard live approve)")
+        errors = sg.packet_content_errors(packet) + (["paket ishlatib bo'lingan: yangisini tuzing"] if packet.get("used") else [])
+        if not args.user_reply.strip():
+            errors.append("--user-reply bo'sh: foydalanuvchining so'zma-so'z javobini yozing")
+        if errors:
+            raise ValueError("; ".join(errors))
+        packet.update({"approved_by_user": True, "approved_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+                       "user_reply": args.user_reply.strip()[:500]})
+        tcore.atomic_write_json(path, packet)
+    except (OSError, ValueError) as exc:
+        print(json.dumps({"approved": None, "error": str(exc)}, ensure_ascii=False, indent=2))
+        return tcore.EXIT_VALIDATION
+    print(json.dumps({"approved": packet.get("id") or path.stem, "valid_hours": sg.MAX_AGE_HOURS, "uses": 1,
+                      "next": f"{packet['proposed_tool']} ni aynan shu qiymatlar bilan bir marta chaqiring"}, ensure_ascii=False, indent=2))
+    return tcore.EXIT_OK
 
 
 def cmd_live(args: argparse.Namespace) -> int:
@@ -496,7 +583,9 @@ def main() -> int:
 
     # Byudjet buyrug'i
     p_budget = subparsers.add_parser("budget", help="Byudjet o'zgarishini tekshirish")
-    p_budget.add_argument("--current", type=str, required=True, help="Joriy kunlik byudjet")
+    p_current = p_budget.add_mutually_exclusive_group(required=True)
+    p_current.add_argument("--current", type=str, help="Joriy kunlik byudjet")
+    p_current.add_argument("--new", action="store_true", help="Yangi kampaniya: oldingi byudjet yo'q, faqat kunlik ship tekshiriladi")
     p_budget.add_argument("--proposed", type=str, required=True, help="Taklif qilingan kunlik byudjet")
     p_budget.add_argument("--max-cap", type=str, default=None, help="Maksimal ruxsat etilgan kunlik byudjet (MAJBURIY, mijoz valyutasida; standart yo'q)")
     p_budget.add_argument("--currency", type=str, default=None, help="Valyuta kodi (UZS, USD, EUR...) — natijada ko'rsatiladi")
@@ -509,6 +598,25 @@ def main() -> int:
     p_packet.add_argument("--json", action="store_true", help="JSON formatida chiqarish")
 
     # Copy buyrug'i
+    p_new = subparsers.add_parser("packet-new", help="Bitta MCP chaqiruvi uchun change-packet.v1 yaratish (tasdiqsiz)")
+    p_new.add_argument("--client", required=True)
+    p_new.add_argument("--tool", required=True, help="Chaqiriladigan MCP asbobi, masalan ads_update_entity")
+    p_new.add_argument("--args", required=True, help="Asbobga beriladigan argumentlar: JSON matn yoki fayl")
+    p_new.add_argument("--currency", required=True, help="Akkaunt valyutasi (USD, UZS, ...)")
+    p_new.add_argument("--current-daily", type=tcore.positive_float, default=None, help="Hozirgi kunlik byudjet, pulda (13.00)")
+    p_new.add_argument("--max-cap", type=tcore.positive_float, default=None, help="Kunlik ship, pulda (yangi obyekt uchun shart)")
+    p_new.add_argument("--current-lifetime", type=tcore.positive_float, default=None, help="Hozirgi umumiy (lifetime) byudjet, pulda")
+    p_new.add_argument("--max-lifetime-cap", type=tcore.positive_float, default=None, help="Umumiy byudjet shipi, pulda (yangi obyekt uchun shart)")
+    p_new.add_argument("--reason", required=True)
+    p_new.add_argument("--rollback", required=True, help="Orqaga qaytarish qadami")
+    p_new.add_argument("--stop-loss", required=True, help="Qachon to'xtatiladi")
+    p_new.add_argument("--risk", default="past")
+    p_new.add_argument("--baseline", default="ko'rsatilmagan")
+    p_new.add_argument("--clients-dir", default=None)
+    p_ok = subparsers.add_parser("packet-approve", help="Foydalanuvchi roziligini change-packet.v1 ga yozish")
+    p_ok.add_argument("--packet", required=True)
+    p_ok.add_argument("--user-reply", required=True, help="Foydalanuvchining chatdagi so'zma-so'z javobi")
+
     p_copy = subparsers.add_parser("copy", help="Reklama matnini platforma qoidalari bo'yicha tekshirish")
     p_copy.add_argument("--platform", choices=["telegram", "meta", "google"], required=True, help="Platforma")
     p_copy.add_argument("--text", type=str, required=True, help="Reklama matni")
@@ -547,18 +655,28 @@ def main() -> int:
     l_rb.add_argument("--clients-dir", default=None)
 
     args = parser.parse_args()
-    if args.command == "live":
-        return cmd_live(args)
+    handler = {"live": cmd_live, "packet-new": cmd_packet_new, "packet-approve": cmd_packet_approve}.get(args.command)
+    if handler:
+        return handler(args)
 
     res: dict = {}
     if args.command == "budget":
-        res = check_budget_change(args.current, args.proposed, args.max_cap, args.target_cpa, currency=args.currency)
+        res = check_budget_change(args.current, args.proposed, args.max_cap, args.target_cpa, currency=args.currency, new_launch=args.new)
     elif args.command == "packet":
         if not args.file.is_file():
             print(f"Xato: fayl topilmadi: {args.file}", file=sys.stderr)
             return tcore.EXIT_VALIDATION
         content = args.file.read_text(encoding="utf-8", errors="replace")
         res = check_change_packet(content)
+        try:
+            doc = json.loads(content.lstrip("\ufeff"))
+        except ValueError:
+            doc = None
+        if isinstance(doc, dict) and doc.get("schema") == "change-packet.v1":  # darvoza ham shu tekshiruvni qiladi: bu yerda o'tib, u yerda yiqilmasin
+            import spend_gate as sg  # noqa: PLC0415
+
+            res["errors"] += [e for e in sg.packet_content_errors(doc) if not e.startswith("rollback")]
+            res["passed"] = not res["errors"]
     elif args.command == "copy":
         res = check_ad_copy(args.platform, args.text, args.headline, args.url)
     elif args.command == "tracking":
@@ -581,7 +699,9 @@ def main() -> int:
 
     if "percent_change" in res:
         cur_txt = f" {res['currency']}" if res.get("currency") else " (valyuta ko'rsatilmagan)"
-        print(f"  O'zgarish: {res['percent_change']:+g}% ({res['current_daily']} -> {res['proposed_daily']}{cur_txt}; limit {res['max_daily_cap']})")
+        change = "yangi kampaniya" if res["percent_change"] is None else f"{res['percent_change']:+g}% ({res['current_daily']} ->"
+        tail = f" {res['proposed_daily']}{cur_txt}; limit {res['max_daily_cap']}" + ("" if res["percent_change"] is None else ")")
+        print(f"  O'zgarish: {change}{':' if res['percent_change'] is None else ''}{tail}")
 
     if res.get("error"):
         print(f"  VALIDATSIYA XATOSI: {res['error']}")

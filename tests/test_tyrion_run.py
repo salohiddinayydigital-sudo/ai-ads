@@ -186,5 +186,46 @@ class DefaultDataRootsTests(unittest.TestCase):
             self.assertFalse((VAULT / "clients" / "ws-default-test").exists())
 
 
+
+class SavedAnswerTests(unittest.TestCase):
+    """Claude Code saves a too-large MCP answer outside the project; only `normalize --input` may read it there."""
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name).resolve() / "cfg"
+        self.saved = self.home / "projects" / "p" / "s" / "tool-results"
+        self.saved.mkdir(parents=True)
+        self.ws = Path(tmp.name).resolve() / "ws"
+        self.ws.mkdir()
+        self.answer = self.saved / "mcp-meta-ads_get_ad_entities-1.txt"
+        self.answer.write_text("{}", encoding="utf-8")
+        patcher = mock.patch.dict(os.environ, {"CLAUDE_CONFIG_DIR": str(self.home), "TYRION_WORKSPACE": str(self.ws)})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def check(self, tool: str, *argv: str) -> None:
+        mcp._check_run_args(tool, list(argv), (self.ws, VAULT))
+
+    def test_the_saved_answer_can_be_read(self) -> None:
+        self.check("normalize", "meta_mcp", "--input", str(self.answer), "--level", "ad")
+        self.check("normalize", "meta_mcp", "-i", str(self.answer))
+        self.check("normalize", "meta_mcp", f"--input={self.answer}")
+
+    def test_nothing_else_opens(self) -> None:
+        other = self.saved / "toolu_01.txt"
+        other.write_text("x", encoding="utf-8")
+        outside = self.home / "projects" / "p" / "mcp-meta-ads_get_ad_entities-1.txt"
+        outside.write_text("x", encoding="utf-8")
+        trick = self.saved / ".." / ".." / ".." / ".." / "mcp-x-ads_y.txt"
+        for argv in (("normalize", "meta_mcp", "--input", str(other)), ("normalize", "meta_mcp", "--input", str(outside)),
+                     ("normalize", "meta_mcp", "--input", str(trick)), ("normalize", "meta_mcp", "--out", str(self.answer)),
+                     ("normalize", "meta_mcp", "--input", "x.json", str(self.answer)), ("normalize", "meta_mcp", "-o", str(self.answer)),
+                     ("normalize", "meta_mcp", "--input", str(self.saved / "mcp-m-ads_missing.txt")),
+                     ("pulse", "--input", str(self.answer))):
+            with self.subTest(argv=argv), self.assertRaises(PermissionError):
+                self.check(*argv)
+
+
 if __name__ == "__main__":
     unittest.main()

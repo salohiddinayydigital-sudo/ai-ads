@@ -155,12 +155,12 @@ class McpServerTests(unittest.TestCase):
 class EvalCommandTests(unittest.TestCase):
     def test_golden_reports_every_set(self) -> None:
         ev = importlib.import_module("skill-eval")
-        res = {"sets": {"dev": {"total": 2, "correct": 1, "accuracy_pct": 50.0, "high_trust": 1, "high_trust_correct": 1}}, "measured_only": [],
+        res = {"sets": {"dev": {"total": 2, "correct": 1, "accuracy_pct": 50.0, "high_trust": 1, "high_trust_correct": 1, "named": 2}}, "measured_only": [],
                "misses": [{"set": "dev", "q": "savol", "got": "x", "want": ["y", "z"], "trust": "low"}]}
         with mock.patch.object(ev, "run_golden", return_value=res):
             text = run_tool_inproc("skill-eval", "golden", "--show").stdout
             self.assertEqual(json.loads(run_tool_inproc("skill-eval", "golden", "--json").stdout), res)
-        self.assertIn("1/2 (50.0%)", text)
+        self.assertIn("1/2 (50.0%) · 2/2 · 1/1", text)
         self.assertIn("savol → x (kerak: y/z)", text)
 
     def test_failed_scenario_gives_exit_code_one(self) -> None:

@@ -3,6 +3,33 @@
 All notable changes to **Tyrion (`ai-ads`)** are documented in this file following [Semantic Versioning](https://semver.org/).
 
 
+## [10.2.0] — 2026-12-25 — "Haqiqiy hisob"
+
+Maqsad: Tyrion haqiqiy Meta hisobidan kelgan javobni to'g'ri o'qisin va pulga tegadigan har qadamni aniq aytsin. O'qish qismi 163 ta haqiqiy MCP javobida sinaldi (mijoz ma'lumoti omborga kirmagan, testlardagi raqamlar sun'iy).
+
+### Tuzatildi
+- **Meta MCP javobi o'qilmasdi.** Haqiqiy javob matnli o'ram ichida keladi, dollar belgisi va "natija" matn ko'rinishida bo'ladi. `normalize meta_mcp` endi javobni qanday kelsa shunday o'qiydi (`tools/meta_mcp_reader.py`). Juda katta javobni Claude Code o'z papkasiga saqlasa, `tyrion_run normalize --input <o'sha fayl>` uni joyidan o'qiydi (faqat o'qish, faqat reklama asbobi javobi).
+- **Qo'ng'iroq va Direct natija deb sanalmasdi.** Qo'ng'iroq reklamasi "0 natija, o'chiring" degan hukm olardi. Endi lid, qo'ng'iroq, yozishma va xarid alohida sanaladi, har pul o'z maqsadining narxiga kiradi (`tools/goal_events.py`: `pulse`, hisobot, kreativ tahlili, eksport tahlili, `/tekshir`).
+- **Eksport fayli.** "Jami" qatori ikkinchi marta qo'shilmaydi, yosh yoki hudud bo'yicha bo'lingan qatorlar bir-birini o'chirmaydi, "Results" ustuni o'sha hodisaning alohida ustuni bilan ikki marta sanalmaydi.
+- **Pul darvozasi boshqa o'zgarishni ham o'tkazib yuborardi.** Bitta tasdiq o'sha hisobdagi istalgan chaqiruvga yarab qolardi. Endi paket chaqiruvning o'zini saqlaydi: birorta argument farq qilsa, tasdiq o'tmaydi; muddati 24 soat, bir martalik. Umumiy (lifetime) byudjet ham shiftga solishtiriladi. O'qib bo'lmagan chaqiruv jim o'tmaydi. 394 ta haqiqiy yozish chaqiruvida qayta sinaldi.
+- **Tushunarsiz ruxsat oynasi.** Endi chaqiruvning o'zi oddiy tilda yoziladi: nima, qaysi obyekt, eski va yangi summa. Rasm yuklash va sinov rejasi kabi pul sarflamaydigan qadamlarda oyna chiqmaydi.
+- **MCP asboblari xato argumentni jim yutardi.** `budget: 20` yuborilsa, reja $100 dan tuzilardi; `margin_pct: 0.4` maqsadli narxni $0.00 qilardi; noma'lum nisha "internet do'kon" bo'lib ketardi. Endi xato va to'g'ri nom aytiladi.
+- **CRM.** Bitta katakdagi ikki telefon raqami bitta noto'g'ri raqamga aylanardi, endi alohida yuboriladi. `90/123/45/67` kabi yozilgan bitta raqam ham o'qiladi, ikki raqam bo'laklaridan uchinchisi yasalmaydi.
+- **Qo'shib bo'lmaydigan pullar.** Dollar va so'm bitta jamiga qo'shilmaydi (aniq xato chiqadi); kampaniya va uning ichidagi reklamalar bitta pul sifatida bir marta sanaladi; bitta hisobning uch xil yozilgan ID'si (`2000000003`, `act_2000000003`, `unknown`) bir kunni uch marta sanatmaydi; bir necha saqlangan javobning har biri o'z davri va hisobida qoladi.
+- **Hisobot.** Google eksportidagi umumiy "conversion" "0 lid" bo'lib ko'rinmaydi: kanal o'z natijasi bilan baholanadi. Hisobot papkasi o'zi ochiladi.
+- **Launch-blueprint berilgan maqsadni olmasdi.** `target_cpa`, `measured_cpa`, `mechanism` va `competitors` endi ishlatiladi; rejim ishlatmaydigan maydonlar `ignored_args` da aytiladi. "Toshkent" tadqiqot havolasida `UZ` bo'ladi.
+- **Nisha nomlari.** "o'quv markaz", "avto salon", "coffee shop", "real estate" kabi oddiy nomlar to'g'ri o'qiladi.
+- **Boshqa loyihalarda ortiqcha buyruq.** Bitta tasodifiy so'z ("sotuv") uchun endi buyruq emas, taklif chiqadi.
+- **Windows.** Node 24 bilan yiqiladigan 3 ta test tuzatildi, har bir test fayli yakka o'zi ham ishlaydi.
+
+### Bilim qaydlari
+- 5 ta qayd rasmiy sahifalar bilan solishtirildi (2026-12-25): Telegram Ads, matn limitlari, Google avtomatlashtirish, Meta sozlamalari, Breakdown Effect. Eskirgan yoki noto'g'ri 13 ta da'vo tuzatildi: Video Action yopilgani, offline konversiya Data Manager API'ga o'tgani, Google limitlari qat'iy ekani, "narx 3 kunda $20 ga sakraydi" degan asossiz raqam olib tashlandi. Qolgan 68 qayd hali tekshirilmagan va shunday belgilangan.
+- `spend-guard copy` endi "Telegram qoidasi: 1 ta emoji" demaydi (rasmiy qoidada son yo'q), qator tashlash va ro'yxatni esa rad etadi.
+
+### Yangi
+- **`spend-guard packet-new` va `packet-approve`**: o'zgarish paketini chaqiruvning o'zidan tuzadi va roziligingizni so'zma-so'z yozib qo'yadi. `budget --new` oldingi byudjeti yo'q yangi kampaniya uchun.
+- **Router nomzod aytadi.** Aniq qoida topilmasa, 600 ga yaqin namunaviy savol bilan solishtirib, eng yaqin mutaxassislarni ko'rsatadi (`tools/router_examples.py`). Oldin ko'rilmagan 110 savoldan 89 tasida to'g'ri mutaxassis nomi javobda bor (avval 54), "ishonchli, lekin noto'g'ri" javoblar 12 dan 6 ga tushdi.
+
 ## [10.1.1] — 2026-12-23
 
 Maqsad: ishlatganda qoqiladigan joylar qolmasin. Har bir asbob oddiy foydalanuvchi kabi ishlatib ko'rildi.

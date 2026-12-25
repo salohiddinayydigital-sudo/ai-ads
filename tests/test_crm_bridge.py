@@ -30,6 +30,22 @@ class CrmBridgeTests(unittest.TestCase):
         for raw in ("+998 90 123 45 67", "998901234567", "901234567", "0 90 123 45 67", "00998901234567"):
             self.assertEqual(crm.normalize_phone(raw), "998901234567", raw)
 
+    def test_two_numbers_in_one_cell_become_two_hashes(self) -> None:
+        for raw in ("90 123 45 67, 97 700 11 22", "+998901234567; +998977001122", "+998901234567 +998977001122", "901234567 / 977001122\n901234567"):
+            self.assertEqual(crm.phone_numbers(raw), ["998901234567", "998977001122"], raw)
+        two = ["998901234567", "998912345678"]
+        for raw in ("90/123-45-67 yoki 91/234-56-78", "90/123-45-67,91/234-56-78", "90/123-45-67, 91/234-56-78", "90/123/45/67 / 91/234/56/78",
+                    "90/123-45-67 (onasi) 91/234-56-78", "90 123 45 67; 91 234 56 78", "901234567 912345678", "90,123,45,67\n91,234,56,78"):
+            self.assertEqual(crm.phone_numbers(raw), two, raw)  # hech qachon ikki raqam bo'lagidan uchinchisi yasalmaydi
+        self.assertEqual(crm.phone_numbers("90/123-45-67 dan keyin 12"), ["998901234567"])
+        for raw in ("90/123/45/67", "90/123-45-67", "90,123,45,67", "998/90/1234567", "+998 (90) 123-45-67", "(90) 123/45/67"):
+            self.assertEqual(crm.phone_numbers(raw), ["998901234567"], raw)
+        for raw in ("", "9,98901E+11", "yo'q", "12", "1" * 20):
+            self.assertEqual(crm.phone_numbers(raw), [], raw)
+        lead = {"lead_id": "L9", "canon": "Lead", "event_time": 1766600000, "phone": "901234567, 977001122"}
+        ev = crm.build_payload([{**self.leads()[0], **lead}])["data"][0]
+        self.assertEqual(ev["user_data"]["ph"], [_h("998901234567"), _h("998977001122")])
+
     def test_payload_golden(self) -> None:
         p = crm.build_payload(self.leads())
         ids = [e["event_id"] for e in p["data"]]

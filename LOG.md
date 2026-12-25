@@ -2,6 +2,7 @@
 
 | Sana | Nima qilindi | Natija |
 |---|---|---|
+| 2026-12-25 | **v10.2.0 — Haqiqiy hisob:** Meta MCP javobi haqiqiy ko'rinishida o'qiladi; lid, qo'ng'iroq, yozishma va xarid alohida; pul darvozasi bitta tasdiqni bitta aniq o'zgarishga bog'laydi (`packet-new`/`packet-approve`); MCP argumentlari qat'iy; router nomzodlari | ko'rilmagan 110 savoldan 89 tasida to'g'ri mutaxassis nomi bor (avval 54); 1209 test; ko'rikdagi 13 xato va 13 noto'g'ri yoki eskirgan da'vo tuzatildi |
 | 2026-12-23 | **v10.1.1:** har bir asbob foydalanuvchi kabi ishlatib ko'rildi. `tyrion-core` ombor rejimida ham ulanadi; router javobi 60 ming belgidan oshmaydi; mijoz hisoboti oddiy tilda va telefonga sig'adi; bosh buyruq nisbiy faylni tushunadi; bilim qidiruvi so'z boshidan; Google va brend maslahati; hujjatdagi buyruqlar testi | OK |
 | 2026-12-23 | **Halol raqam (v10.1.0):** foydalanuvchi bermagan isbot, narx, muddat, kafolat va ko'rsatkich endi o'ylab topilmaydi (`meta-audience`, `creative-matrix`, `calculator`, `client-workspace`, `capi-utm-builder`); PR #1 dagi tushib qolgan tuzatishlar o'tkazildi; Change Packet mazmuni tekshiriladi; plagin sozlamalari ishlaydi; teglar birxillashtirildi (`tests/test_note_tags.py`) | OK |
 | 2026-12-22 | **Tyrion 10.0 — Jamoa:** eksport hisobi haqiqiy interfeys fayllariga moslandi, tasodif ehtimoli; `quick-audit`, `search-ads`, `landing-audit`, `calculator mer/influencer`, PDF; 3 yangi agent va skill, 9 buyruq, 2 oqim; `intent_rules` va `agent_choice` (ishonch past bo'lsa tanlov modelga); javob uslubi: avval oddiy tilda | testlar OK |
