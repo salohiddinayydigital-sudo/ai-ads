@@ -167,7 +167,7 @@ def _load_json(path: Path, notice: bool = False) -> Any:
         elsewhere = mcp_reader.saved_elsewhere(path.read_text(encoding="utf-8", errors="replace")) if notice else None
         if elsewhere:
             raise NormalizeError(f"bu javobning o'zi emas, faqat xabar: javob juda katta bo'lgani uchun Claude Code uni boshqa faylga saqlagan. "
-                                 f"Shu faylni nusxalab bering: {elsewhere}") from None
+                                 f"Shu faylning o'zini bering: normalize meta_mcp --input \"{elsewhere}\" --level <daraja>") from None
         raise NormalizeError(f"JSON o'qib bo'lmadi ({path.name}): {exc}") from None
 
 

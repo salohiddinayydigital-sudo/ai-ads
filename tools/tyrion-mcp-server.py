@@ -278,6 +278,26 @@ def _check_run_arg(tool: str, arg: str, roots: tuple[Path, ...]) -> None:
     raise PermissionError(f"tyrion_run: path outside the project and the plugin is refused: {value}")
 
 
+def _saved_ads_answer(value: str) -> bool:
+    """A too-large ads answer that Claude Code saved itself: <config>/projects/<project>/<session>/tool-results/mcp-…ads_….txt"""
+    home = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude").resolve()
+    path = Path(value).resolve()
+    try:
+        parts = path.relative_to(home / "projects").parts
+    except ValueError:
+        return False
+    return len(parts) == 4 and parts[2] == "tool-results" and bool(re.fullmatch(r"mcp-.*ads_.*\.(?:txt|json)", parts[3])) and path.is_file()
+
+
+def _check_run_args(tool: str, argv: list[str], roots: tuple[Path, ...]) -> None:
+    for i, arg in enumerate(argv):
+        if tool == "normalize":  # read only: the value of --input, never of --out
+            value = arg.split("=", 1)[1] if arg.startswith("--input=") else arg if i and argv[i - 1] in ("--input", "-i") else ""
+            if value and "\x00" not in value and len(value) <= RUN_MAX_ARG_CHARS and _saved_ads_answer(value):
+                continue
+        _check_run_arg(tool, arg, roots)
+
+
 def run_cli_tool(tool: str, args: Any, timeout_sec: Any = 120) -> dict[str, Any]:
     """Run a whitelisted tools/<tool>.py with this server's interpreter, inside the operator's workspace."""
     tool = str(tool or "").strip().removesuffix(".py")
@@ -293,8 +313,7 @@ def run_cli_tool(tool: str, args: Any, timeout_sec: Any = 120) -> dict[str, Any]
     if argv and argv[0] in RUN_BLOCKED_SUBCOMMANDS.get(tool, ()):
         raise PermissionError(f"tyrion_run: `{tool} {argv[0]}` is a maintainer command; run it from a repo checkout")
     workspace = tcore.workspace_root()
-    for a in argv:
-        _check_run_arg(tool, a, (workspace, VAULT))
+    _check_run_args(tool, argv, (workspace, VAULT))
     timeout = tcore.safe_int(timeout_sec, default=120, min_val=5, max_val=600, field_name="timeout_sec")
     env = {**os.environ, "TYRION_WORKSPACE": str(workspace), "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
     cmd = [sys.executable, str(TOOLS / f"{tool}.py"), *argv]

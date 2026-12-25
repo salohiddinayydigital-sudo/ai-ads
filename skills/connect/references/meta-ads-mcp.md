@@ -17,6 +17,8 @@
 
 Nomlar sessiyada kuzatilgan; yozish asboblarining rasmiy ro'yxati (2026-11-19, hujjatdan): `ads_create_campaign`, `ads_create_ad_set`, `ads_create_ad` (paused), `ads_update_entity`, `ads_activate_entity`, `ads_create_creative`, `ads_boost_ig_post`, `ads_create_custom_audience`, `ads_update_custom_audience`, `ads_update_custom_audience_users` (hashlangan shaxsiy ma'lumot yuklaydi), `ads_delete_custom_audience`. `ads_get_ad_entities` — asosiy hisobot asbobi. Versiyaga qarab o'zgarishi mumkin.
 
+**Katta javob.** Javob sig'masa, Claude Code uni `…/tool-results/mcp-…ads_….txt` ga saqlaydi va yo'lini aytadi. Nusxalash shart emas: `tyrion_run normalize meta_mcp --input <o'sha yo'l> --level <daraja> --date … --date-end …`.
+
 ## Yozish asboblari (Spend-Guard bilan himoyalangan)
 
 `ads_create_*`, `ads_update_entity`, `ads_activate_entity`, `ads_duplicate_entity`, `ads_delete_*`, `ads_creative_*`, `ads_apply_recommendation` (Meta tavsiyasini reklamaga qo'llaydi), `ads_dataset_send_events` (yuborilgan hodisa qaytarilmaydi), `ads_fb_partner_permission_manager` / `ads_ig_partnership_permission_manager` (faqat so'rov **yuborganda**; tekshirish erkin).
