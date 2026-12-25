@@ -58,6 +58,31 @@
    "evidence": "“{entity_name}”, {date}: the platform rejected this ad.",
    "step": "Read the rejection reason and prepare a corrected version. Submit it only after approval."
   },
+  "contact_break": {
+   "title": "Calls or messages have stopped",
+   "evidence": "Over the last {window_days} days there were {conv_per_day_recent} results a day, against {conv_per_day_baseline} before. Spend is still {spend_vs_baseline_pct}% of its earlier level.",
+   "step": "Test the phone number, the call button and Direct from your own phone. If they work, check whether the ads or the audience changed recently."
+  },
+  "delivery_account_needs_credit": {
+   "title": "The ad account is out of money",
+   "evidence": "{date}: Meta cannot take the payment, so ads have stopped.",
+   "step": "Check the card or the balance due in Billing. The account owner makes the payment."
+  },
+  "delivery_account_disabled": {
+   "title": "The ad account is disabled",
+   "evidence": "{date}: Meta has disabled the ad account.",
+   "step": "Read the reason in Account Quality. `/appeal` helps prepare an appeal."
+  },
+  "delivery_all_ads_in_error": {
+   "title": "Every ad has an error",
+   "evidence": "“{entity_name}”, {date}: none of the ads inside are being shown.",
+   "step": "Open the error text in Ads Manager and fix that cause. Make changes only after approval."
+  },
+  "delivery_with_issues": {
+   "title": "The ad has an issue",
+   "evidence": "“{entity_name}”, {date}: the platform reports an issue.",
+   "step": "Open the error text in Ads Manager and fix that cause. Make changes only after approval."
+  },
   "platform_anomaly": {
    "title": "The platform reported an unusual change",
    "evidence": "",

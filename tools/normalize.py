@@ -17,12 +17,10 @@ Manba holati (source_status):
 - meta_graph — Graph API insights formati (`spend`, `actions`, `action_values`, `date_start`) repo kodidan
   (`meta-insights-sync.py`) olingan: verified-in-repo. `video_view` (3s) va `video_thruplay_watched_actions`
   maydonlari: source_status: unverified (repo'da yo'q; developers.facebook.com bu muhitda tekshirilmagan).
-- meta_mcp — rasmiy Meta Ads MCP `ads_get_ad_entities` javobi: maydon nomlari asbobning o'z katalogidan
-  (`amount_spent`, `link_click`, `lead`, `omni_purchase`, `results` ...); jonli javobning aniq o'rami repo'da
-  yozib olinmagan — source_status: unverified. Adapter `ad_entities|data|rows|entities` o'rami, sahifalar ro'yxati
-  yoki `pages`, MCP `content[].text` o'rami va `{"values":[{"value","attribution_windows"}]}` qiymatlarni qabul qiladi
-  (`default` oyna olinadi). Eski Graph-mos snapshotlar ham o'qiladi. Kunlik qatorlar uchun MCP'dan
-  `time_increment: "1"` so'rang; sanasiz agregat uchun `--date` bering.
+- meta_mcp — rasmiy Meta Ads MCP `ads_get_ad_entities` javobi: shakli 163 ta haqiqiy javobda tekshirilgan (2026-12-24),
+  tafsiloti `tools/meta_mcp_reader.py` da. Kunlik qatorlar uchun MCP'dan `time_increment: "1"` so'rang; sanasiz jamlama uchun
+  `--date` va `--date-end` bering (snapshotda so'rovning o'zi ham saqlangan bo'lsa, kerak emas). Bo'linma (`region`, `age` ...)
+  qatorlari `breakdown` bilan belgilanadi va kunlik tarixga qo'shilmaydi.
 - `--merge`: mavjud `--out` metrics.v1 fayliga qo'shadi (bir xil sana+entity qatori yangilanadi).
 - google_ads — GAQL natijalari (`metrics.cost_micros`, `segments.date`, `campaign.id`, camelCase yoki snake_case):
   source_status: unverified (developers.google.com bu muhitda tekshirilmagan).
@@ -50,6 +48,7 @@ ROOT = TOOLS.parent
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
+import meta_mcp_reader as mcp_reader  # noqa: E402
 import tyrion_core as tcore  # noqa: E402
 
 SCHEMA_PATH = ROOT / "schemas" / "metrics.v1.json"
@@ -155,7 +154,7 @@ def _envelope(raw: Any, keys: tuple[str, ...]) -> tuple[list[Any], bool]:
     raise NormalizeError("Xom JSON ildizi ro'yxat yoki obyekt bo'lishi shart.")
 
 
-def _load_json(path: Path) -> Any:
+def _load_json(path: Path, notice: bool = False) -> Any:
     if not path.is_file():
         raise NormalizeError(f"Fayl topilmadi: {path}")
     if path.stat().st_size > tcore.MAX_FILE_BYTES:
@@ -165,6 +164,10 @@ def _load_json(path: Path) -> Any:
     try:
         return json.loads(path.read_bytes().decode("utf-8-sig"))
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        elsewhere = mcp_reader.saved_elsewhere(path.read_text(encoding="utf-8", errors="replace")) if notice else None
+        if elsewhere:
+            raise NormalizeError(f"bu javobning o'zi emas, faqat xabar: javob juda katta bo'lgani uchun Claude Code uni boshqa faylga saqlagan. "
+                                 f"Shu faylni nusxalab bering: {elsewhere}") from None
         raise NormalizeError(f"JSON o'qib bo'lmadi ({path.name}): {exc}") from None
 
 
@@ -240,144 +243,98 @@ def _expand_meta_rows(rows: list[Any]) -> list[dict]:
     return out
 
 
-# --------------------------------------------------------------------------- official Meta Ads MCP (`ads_get_ad_entities`)
-# Field names come from the tool's own catalog (`ads_get_ad_entities` description / `ads_get_field_context`):
-# `amount_spent`, `link_click`, `lead`, `omni_purchase`, `results` ... The exact JSON envelope of a live
-# answer was not captured in this repo (source_status: unverified), so the reader is tolerant: `ad_entities`
-# | `data` | `rows` | `entities`, pages saved as a list or under `pages`, an MCP `content[].text` wrapper,
-# and metric values given as numbers, numeric strings, {"value": ...} or {"values": [{"value", "attribution_windows"}]}.
-_MCP_IDENTITY = ("id", "name", "level", "account_id", "campaign_id", "campaign_name", "adset_id", "adset_name",
-                 "ad_id", "ad_name", "date_start", "date_stop", "date", "account_currency", "currency",
-                 "entity_id", "entity_name")
-_MCP_SCALARS = {"amount_spent": "spend", "spend": "spend", "impressions": "impressions", "reach": "reach",
-                "frequency": "frequency", "clicks": "clicks", "link_click": "inline_link_clicks",
-                "inline_link_clicks": "inline_link_clicks"}
-_MCP_ACTIONS = {  # MCP field -> Graph action_type understood by meta-insights-sync CONVERSION_FAMILIES
-    "lead": "lead", "onsite_conversion_lead_grouped": "onsite_conversion.lead_grouped",
-    "omni_purchase": "omni_purchase", "offsite_conversion_fb_pixel_purchase": "offsite_conversion.fb_pixel_purchase",
-    "actions:onsite_conversion.messaging_conversation_started_7d": "onsite_conversion.messaging_conversation_started_7d",
-    "onsite_conversion.messaging_conversation_started_7d": "onsite_conversion.messaging_conversation_started_7d",
-}
-_MCP_ACTION_VALUES = {"omni_purchase_values": "omni_purchase",
-                      "offsite_conversion_fb_pixel_purchase_values": "offsite_conversion.fb_pixel_purchase"}
-_MCP_VIDEO = {"video_thruplay_watched_actions": "video_thruplay_watched_actions",
-              "3_second_video_plays": "video_3_sec_watched_actions"}
-# Read but not stored in metrics.v1 (derived ratios or fields the schema has no slot for).
-_MCP_IGNORED = {"ctr", "cpm", "cpc", "cpp", "cost_per_result", "cost_per_lead", "cost_per_link_click", "status",
-                "effective_status", "delivery", "objective", "optimization_goal", "result_roas", "purchase_roas",
-                "website_purchase_roas", "outbound_clicks_ctr", "unique_link_clicks_ctr", "website_ctr", "pagination",
-                "daily_budget", "lifetime_budget", "budget_remaining", "bid_strategy", "learning_stage_info"}
-_MCP_MARKERS = ("amount_spent", "link_click", "omni_purchase", "lead", "results", "onsite_conversion_lead_grouped")
+def _mcp_rows(raw: Any, *, level: str | None, account_id: str | None, currency: str | None, default_date: str | None,
+              date_end: str | None) -> tuple[list[Any], dict[str, Any], set[str]]:
+    """`ads_get_ad_entities` javobi -> Graph shaklidagi qatorlar + so'rovdan kelgan ko'rsatmalar (daraja, davr, akkaunt)."""
+    try:
+        rows, hints = mcp_reader.read_answers(raw)
+    except mcp_reader.McpShapeError as exc:
+        raise NormalizeError(f"meta_mcp: {exc}") from None
+    asked = str(hints.get("level") or "")
+    if not level and asked in ("ad_account", "account"):
+        raise NormalizeError("meta_mcp: bu akkaunt darajasidagi jamlama. So'rovni level=campaign (yoki adset, ad) bilan takrorlang")
+    hints["level"] = level or (asked if asked in mcp_reader.LEVELS else None)
+    if not hints["level"] and any(isinstance(r, dict) and "id" in r and "level" not in r and mcp_reader.is_mcp_row(r) for r in rows):
+        raise NormalizeError("meta_mcp: entity darajasi noma'lum: MCP so'rovidagi level'ni bering (--level campaign|adset|ad)")
+    parent = f"{hints['level']}_id"
+    if hints["level"] != "ad" and any(isinstance(r, dict) and r.get("id") and r.get(parent) and str(r[parent]) != str(r["id"]) for r in rows):
+        raise NormalizeError(f"meta_mcp: javobdagi qatorlar {hints['level']} emas, undan pastki daraja ({parent} boshqa ID). MCP so'rovidagi level'ni bering")
+    hints["currency"] = currency or hints.get("account_currency") or hints.get("currency")
+    acc = str(account_id or hints.get("ad_account_id") or hints.get("account_id") or "")
+    hints["account_id"] = f"act_{acc}" if acc.isdigit() else acc or None
+    since, until = (default_date, date_end) if default_date else hints.get("window") or (None, None)
+    if until and since and until < since:
+        raise NormalizeError(f"meta_mcp: --date-end ({until}) --date ({since}) dan oldin bo'lolmaydi")
+    unmapped: set[str] = set()
+    out: list[Any] = []
+    no_spend = 0
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        g = mcp_reader.entity_to_graph(r, unmapped, since)
+        extra = g.get("_mcp")
+        if extra is not None:
+            if "spend" not in g:  # so'ralgan, lekin yetkazilmagan entity: Meta sarf maydonini umuman qaytarmaydi
+                no_spend += 1
+                continue
+            if not (g.get("date_start") or g.get("date")):
+                raise NormalizeError("meta_mcp: javobda sana yo'q. Kunlik qatorlar uchun MCP'dan time_increment=\"1\" so'rang yoki "
+                                     "davrni o'zingiz bering: --date YYYY-MM-DD --date-end YYYY-MM-DD")
+            if until and "date_start" not in g and "date" in g:
+                g["date_stop"] = until
+            ccy = str(hints["currency"] or "").upper()
+            if extra["unit"] and ccy and extra["unit"] != ccy:
+                hints["warnings"].append(f"Valyuta: {ccy} ko'rsatilgan, lekin Meta javobida {extra['unit']}. Meta'niki olindi")
+        out.append(g)
+    if no_spend and not out:
+        raise NormalizeError("meta_mcp: birorta qatorda sarf yo'q. So'rovdagi `fields` ga `amount_spent` qo'shing yoki sarf bo'lgan davrni tanlang")
+    hints["skipped"] = no_spend
+    return out, hints, unmapped
 
 
-def _mcp_scalar(v: Any) -> float | None:
-    if isinstance(v, dict):
-        vals = v.get("values")
-        if isinstance(vals, list):
-            items = [x for x in vals if isinstance(x, dict)]
-            pick = next((x for x in items if "default" in (x.get("attribution_windows") or [])), items[0] if items else None)
-            return _mcp_scalar(pick.get("value")) if pick else None
-        return _mcp_scalar(v.get("value")) if "value" in v else None
-    if isinstance(v, (list, bool)):
-        return None
-    return num(v)
+def _apply_mcp(row: dict, extra: dict[str, Any]) -> None:
+    """Graph qatorida joyi yo'q MCP maydonlari: hodisalar, sifat ko'rsatkichlari, holat, bo'linma."""
+    conv = {k: _num_str(v) for k, v in extra["conversions"].items()}
+    if conv:
+        row["conversions"] = conv
+    if extra["quality_events"]:
+        row["quality_events"] = {k: _num_str(v) for k, v in extra["quality_events"].items()}
+    if extra["derived_events"]:
+        row["derived_events"] = extra["derived_events"]
+    for k in ("result_count", "video_3s", "thruplay", "conversion_value", "daily_budget"):
+        _set_opt(row, k, extra.get(k))
+    for k in ("result_event", "result_indicator", "delivery_status", "delivery_reason", "breakdown", *mcp_reader.TEXT_EXTRAS):
+        if extra.get(k):
+            row[k] = extra[k]
 
 
-def _mcp_unwrap(raw: Any) -> Any:
-    """MCP tool result saved verbatim: {"content":[{"type":"text","text":"{...}"}]} -> parsed JSON."""
-    if isinstance(raw, dict) and isinstance(raw.get("content"), list) and not raw.get("ad_entities"):
-        for part in raw["content"]:
-            if isinstance(part, dict) and part.get("type") == "text":
-                try:
-                    return json.loads(part.get("text") or "")
-                except (TypeError, ValueError):
-                    continue
-    return raw
-
-
-def _mcp_pages(raw: Any) -> tuple[list[Any], dict[str, Any]]:
-    """Entity rows from one or many saved `ads_get_ad_entities` pages, plus envelope-level hints."""
-    raw = _mcp_unwrap(raw)
-    pages = raw.get("pages") if isinstance(raw, dict) and isinstance(raw.get("pages"), list) else None
-    if pages is None and isinstance(raw, list) and raw and all(isinstance(x, dict) and isinstance(x.get("ad_entities"), list) for x in raw):
-        pages = raw
-    if pages is None:
-        pages = [raw]
-    rows: list[Any] = []
-    hints: dict[str, Any] = {}
-    if isinstance(raw, dict):
-        hints = {k: raw[k] for k in ("synthetic", "level", "account_currency", "currency", "ad_account_id", "account_id") if k in raw}
-    for page in pages:
-        page = _mcp_unwrap(page)
-        if isinstance(page, dict):
-            pg = page.get("pagination")
-            hints["next_cursor"] = pg.get("next_cursor") if isinstance(pg, dict) else page.get("next_cursor")
-            for k in ("level", "account_currency", "currency", "ad_account_id", "account_id"):
-                if k in page and k not in hints:
-                    hints[k] = page[k]
-            if page.get("synthetic") is True:
-                hints["synthetic"] = True
-            for key in ("ad_entities", "data", "rows", "entities", "results"):
-                if isinstance(page.get(key), list):
-                    rows.extend(page[key])
-                    break
-            else:
-                rows.append(page)
-        elif isinstance(page, list):
-            rows.extend(page)
-    return rows, hints
-
-
-def _mcp_entity_to_graph(r: dict, unmapped: set[str], default_date: str | None) -> dict:
-    """One `ads_get_ad_entities` entity -> the Graph-insights row shape `normalize_meta` already reads."""
-    if not any(k in r for k in _MCP_MARKERS):
-        return r  # already Graph-shaped (older snapshots, nested insights)
-    out: dict[str, Any] = {k: r[k] for k in _MCP_IDENTITY if k in r}
-    if "date_start" not in out and "date" not in out:
-        tr = r.get("time_range")
-        since = tr.get("since") if isinstance(tr, dict) else None
-        out["date"] = r.get("day") or since or default_date
-    for src, dst in _MCP_SCALARS.items():
-        if src in r and dst not in out:
-            val = _mcp_scalar(r[src])
-            if val is not None:
-                out[dst] = val
-    actions = [{"action_type": at, "value": _mcp_scalar(r[f])} for f, at in _MCP_ACTIONS.items()
-               if f in r and _mcp_scalar(r[f]) is not None]
-    if actions:
-        out["actions"] = actions
-    values = [{"action_type": at, "value": _mcp_scalar(r[f])} for f, at in _MCP_ACTION_VALUES.items()
-              if f in r and _mcp_scalar(r[f]) is not None]
-    if values:
-        out["action_values"] = values
-    for f, key in _MCP_VIDEO.items():
-        if f in r and _mcp_scalar(r[f]) is not None:
-            out[key] = [{"action_type": "video_view", "value": _mcp_scalar(r[f])}]
-    if not actions and "results" in r and _mcp_scalar(r["results"]) is not None:
-        out["conversions"] = _mcp_scalar(r["results"])  # generic optimisation result (event unknown)
-    if "result_values" in r and not values and _mcp_scalar(r["result_values"]) is not None:
-        out["conversion_value"] = _mcp_scalar(r["result_values"])
-    known = set(_MCP_IDENTITY) | set(_MCP_SCALARS) | set(_MCP_ACTIONS) | set(_MCP_ACTION_VALUES) | set(_MCP_VIDEO) \
-        | _MCP_IGNORED | {"results", "result_values", "time_range", "day", "synthetic"}
-    unmapped.update(k for k in r if k not in known)
+def _unique_rows(rows: list[dict], unknown: list[dict]) -> list[dict]:
+    """Bir xil qator ikki sahifada kelsa bittasi qoladi; farqli qiymat bilan takrorlansa (noma'lum bo'linma), xato."""
+    seen: dict[tuple, int] = {}
+    out: list[dict] = []
+    for i, row in enumerate(rows):
+        key = _row_key(row)
+        if key not in seen:
+            seen[key] = i
+            out.append(row)
+        elif rows[seen[key]] != row or unknown[seen[key]] != unknown[i]:
+            first = unknown[seen[key]]
+            split = sorted(k for k in {*first, *unknown[i]} if first.get(k) != unknown[i].get(k))
+            raise NormalizeError(f"meta_mcp: {row['entity_id']} uchun {row['date']} kuni ikki xil qiymat bilan keldi" +
+                                 (f" (farq qilgan maydon: {', '.join(split)})" if split else "") + ". Bo'linmasiz so'rang, aks holda sarf ikki marta sanaladi")
     return out
 
 
 def normalize_meta(raw: Any, *, source: str, level: str | None = None, account_id: str | None = None,
-                   currency: str | None = None, synthetic: bool = False, default_date: str | None = None) -> dict:
+                   currency: str | None = None, synthetic: bool = False, default_date: str | None = None,
+                   date_end: str | None = None) -> dict:
     sync = _sync()
     mcp_unmapped: set[str] = set()
     hints: dict[str, Any] = {}
     if source == "meta_mcp":
-        rows_in, hints = _mcp_pages(raw)
+        rows_in, hints, mcp_unmapped = _mcp_rows(raw, level=level, account_id=account_id, currency=currency, default_date=default_date, date_end=date_end)
         env_syn = hints.get("synthetic") is True
-        level = level or (hints.get("level") if hints.get("level") in ("campaign", "adset", "ad") else None)
-        currency = currency or hints.get("account_currency") or hints.get("currency")
-        account_id = account_id or hints.get("ad_account_id") or hints.get("account_id")
-        if not level and any(isinstance(r, dict) and "id" in r and "level" not in r
-                             and any(m in r for m in _MCP_MARKERS) for r in rows_in):
-            raise NormalizeError("meta_mcp: entity darajasi noma'lum — MCP so'rovidagi level'ni bering (--level campaign|adset|ad)")
-        rows_in = [_mcp_entity_to_graph(r, mcp_unmapped, default_date) if isinstance(r, dict) else r for r in rows_in]
+        level, currency, account_id = hints["level"], hints["currency"], hints["account_id"]
     else:
         rows_in, env_syn = _envelope(raw, ("data", "rows", "entities", "results", "insights"))
     rows_in = _expand_meta_rows(rows_in)
@@ -385,9 +342,11 @@ def normalize_meta(raw: Any, *, source: str, level: str | None = None, account_i
     if level and level not in ("campaign", "adset", "ad"):
         raise NormalizeError(f"Noto'g'ri level: {level!r} (campaign|adset|ad)")
     out: list[dict] = []
+    unknown: list[dict] = []
     unmapped: set[str] = set()
     for idx, r in enumerate(rows_in, 1):
         where = f"qator {idx}"
+        extra = r.pop("_mcp", None)
         unmapped.update(k for k in r if k not in _META_KNOWN)
         date = parse_date(r.get("date_start") or r.get("date"))
         if not date:
@@ -395,7 +354,7 @@ def normalize_meta(raw: Any, *, source: str, level: str | None = None, account_i
         spend = _nonneg(num(r.get("spend")), where, "spend")
         if spend is None:
             raise NormalizeError(f"{where}: spend yo'q")
-        ccy = str(r.get("account_currency") or r.get("currency") or currency or "").strip().upper()
+        ccy = str((extra or {}).get("unit") or r.get("account_currency") or r.get("currency") or currency or "").strip().upper()
         if not ccy:
             raise NormalizeError(f"{where}: valyuta aniqlanmadi (--currency bering yoki account_currency maydoni kerak)")
         lvl = level or (r.get("level") if r.get("level") in ("campaign", "adset", "ad") else None)
@@ -410,6 +369,9 @@ def normalize_meta(raw: Any, *, source: str, level: str | None = None, account_i
         row = _base_row(date=date, platform="meta", account_id=str(r.get("account_id") or account_id or "unknown"),
                         level=lvl, entity_id=eid, entity_name=ename, spend=spend, currency=ccy,
                         source=source, synthetic=synthetic)
+        stop = parse_date(r.get("date_stop"))
+        if stop and stop > date:
+            row["period_end"] = stop
         actions = _action_list(r, "actions")
         impressions = _nonneg(num(r.get("impressions")), where, "impressions")
         reach = _nonneg(num(r.get("reach")), where, "reach")
@@ -445,8 +407,15 @@ def normalize_meta(raw: Any, *, source: str, level: str | None = None, account_i
             rev = num(r.get("conversion_value")) or num(r.get("revenue")) or 0.0
         if rev:
             row["conversion_value"] = _num_str(_nonneg(rev, where, "conversion_value") or 0)
+        if extra is not None:
+            _apply_mcp(row, extra)
         out.append(row)
-    doc = _finish(out, unmapped | mcp_unmapped, synthetic=synthetic)
+        unknown.append((extra or {}).get("unknown") or {})
+    if source == "meta_mcp":
+        out = _unique_rows(out, unknown)
+    doc = _finish(out, unmapped | mcp_unmapped, skipped=hints.get("skipped", 0), synthetic=synthetic)
+    if hints.get("warnings"):
+        doc["warnings"] = sorted(set(hints["warnings"]))
     if source == "meta_mcp" and hints.get("next_cursor"):
         doc["pagination_incomplete"] = True  # last saved page still had a next_cursor: fetch and append the rest
     return doc
@@ -570,6 +539,9 @@ _reg("impressions", None, "impressions", "impr", "views", "показы", "пр�
 _DERIVED = {"cpa", "cpm", "cpc", "ctr", "roas", "cost per result", "cost per conversion", "cost per purchase",
             "цена конверсии", "цена цели", "цена за результат", "budget", "avg cpc"}
 
+_EVENT_FIELDS = {"purchases": "purchase", "leads": "lead", "calls": "call", "messages": "messaging", "conversions": "conversion"}
+QUALITY_FIELDS = ("call_20s", "call_60s")  # uzun qo'ng'iroqlar: natija emas, natijaning sifati
+
 _PLATFORM_DEFAULTS = {"tiktok_csv": ("tiktok", "campaign"), "telegram_csv": ("telegram", "ad"),
                       "meta_csv": ("meta", "campaign"), "google_csv": ("google", "campaign"),
                       "yandex_csv": ("yandex", "campaign"), "generic_csv": ("generic", "campaign")}
@@ -585,8 +557,10 @@ def _resolve_header(h: str) -> tuple[str, str | None] | None:
     if hit and hit[0] in ("name", "ad", "adset", "campaign", "spend", "impressions", "clicks", "reach", "frequency", "revenue",
                           "currency", "conversion_action_type"):
         return ("conversion_value" if hit[0] == "revenue" else hit[0], None)
-    if hit and hit[0] in ("purchases", "leads", "conversions"):
-        return ("event", {"purchases": "purchase", "leads": "lead", "conversions": "conversion"}[hit[0]])
+    if hit and hit[0] in _EVENT_FIELDS:
+        return ("event", _EVENT_FIELDS[hit[0]])
+    if hit and hit[0] in QUALITY_FIELDS:
+        return (hit[0], None)
     if key in _DERIVED or (hit and hit[0] in ("cpa", "roas", "ctr", "cpm")):
         return ("derived", None)
     return None
@@ -629,7 +603,10 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
     colmap: dict[str, tuple[str, str | None]] = {}
     unmapped: list[str] = []
     spend_ccy: str | None = None
+    split_by = an.breakdown_columns(headers, rows_in)
     for h in headers:
+        if h in split_by:
+            continue
         res = _resolve_header(h)
         if res is None or not h.strip():
             if h.strip():
@@ -654,8 +631,12 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
                            lvl_default)
     out: list[dict] = []
     skipped = 0
+    total = an.summary_row(rows_in, chosen["spend"], [chosen[k] for k in ("name", *_NAME_LEVELS, "entity_id", "ad_id", "adset_id", "campaign_id") if k in chosen])
     for idx, r in enumerate(rows_in, 1):
         where = f"qator {idx}"
+        if r is total:
+            skipped += 1
+            continue
         vals = {slot: r.get(h) for slot, h in chosen.items()}
         path_names = [str(vals.get(lv) or "").strip() for lv in _NAME_LEVELS[_NAME_LEVELS.index(lvl_default):]]
         name = path_names[0] or str(vals.get("name") or "").strip()
@@ -705,32 +686,88 @@ def normalize_csv(path: Path, adapter: str, *, level: str | None = None, account
                 if v:
                     conv[slot.split(":", 1)[1]] = _num_str(v)
         family = an._family_from_action(str(vals.get("conversion_action_type") or "").lower())
-        if "conversion" in conv and family:
+        results = conv.get("conversion")
+        if family:
             # "Results" nimani anglatishi indikatordan ma'lum: aniq nom beriladi, bosish/qamrov esa konversiya sanalmaydi
-            n = conv.pop("conversion")
-            if family != an.UPPER_FUNNEL:
-                conv.setdefault({"PURCHASE": "purchase", "LEAD": "lead", "MESSAGING": "messaging"}[family], n)
+            row["result_event"] = family.lower()
+            if conv.pop("conversion", None) and family != an.UPPER_FUNNEL:
+                conv.setdefault(family.lower(), results)
+        elif results:  # indikator yo'q, lekin soni aniq bitta ustunga teng: "Results" o'sha natijaning o'zi
+            same = [k for k, n in conv.items() if k != "conversion" and n == results]
+            if len(same) == 1:
+                del conv["conversion"]
+                row["result_event"] = same[0]
         if conv:
             row["conversions"] = conv
+        quality = {k: _num_str(n) for k in QUALITY_FIELDS if (n := _nonneg(num(vals.get(k)), where, k))}
+        if quality:
+            row["quality_events"] = quality
+        if split_by:
+            row["breakdown"] = {h: str(r.get(h) or "").strip() or "—" for h in split_by}
         cv = _nonneg(num(vals.get("conversion_value")), where, "conversion_value") if "conversion_value" in chosen else None
         if cv:
             row["conversion_value"] = _num_str(cv)
         out.append(row)
     if not out:
         raise NormalizeError("Hech bir yaroqli qator topilmadi (hammasi jami/bo'sh qator).", unmapped)
-    return _finish(out, unmapped, skipped, synthetic)
+    rows_out, collapsed = _sum_same_name(out)
+    doc = _finish(rows_out, unmapped, skipped, synthetic)
+    warnings = []
+    if collapsed:
+        warnings.append(f"{collapsed} ta qator nomi va davri bir xil bo'lgani uchun boshqasiga qo'shildi. Ularni alohida ko'rish uchun eksportga ID ustunini qo'shing.")
+    if not any(k.startswith("event:") for k in chosen):
+        warnings.append("Natija ustuni topilmadi: 0 natija degani emas. Eksportga 'Results' (Natijalar) ustunini qo'shing.")
+    if warnings:
+        doc["warnings"] = warnings
+    return doc
+
+
+def _sum_same_name(rows: list[dict]) -> tuple[list[dict], int]:
+    """ID'siz eksportda bir xil nomli ikki obyekt bitta kalitga tushadi. Biri ikkinchisini o'chirib yubormasin: sarf va natija qo'shiladi."""
+    seen: dict[tuple, dict] = {}
+    collapsed = 0
+    for r in rows:
+        kept = seen.setdefault(_row_key(r), r)
+        if kept is r:
+            continue
+        collapsed += 1
+        for k in ("spend", "impressions", "clicks", "link_clicks", "video_3s", "thruplay", "conversion_value"):
+            if k in r:
+                kept[k] = _num_str(kept.get(k, 0) + r[k])
+        for k in ("conversions", "quality_events"):
+            if r.get(k):
+                kept[k] = {e: _num_str((kept.get(k) or {}).get(e, 0) + r[k].get(e, 0)) for e in {**(kept.get(k) or {}), **r[k]}}
+        for k in ("reach", "frequency"):  # odamlar takrorlanadi: qo'shib bo'lmaydi
+            kept.pop(k, None)
+    return list(seen.values()), collapsed
 
 
 # --------------------------------------------------------------------------- dispatcher
+def _row_key(r: dict) -> tuple:
+    return (r.get("date"), r.get("period_end"), r.get("platform"), r.get("account_id"), r.get("level"), r.get("entity_id"),
+            tuple(sorted((r.get("breakdown") or {}).items())))
+
+
+def _grain(rows: list[dict]) -> set[str]:
+    """Qatorlar nimani bildiradi: kun, davr jamlamasi yoki bo'linma. Turli xili bitta tarixga qo'shilmaydi."""
+    return {"bo'linma: " + ", ".join(sorted(r["breakdown"])) if r.get("breakdown") else "davr jamlamasi" if r.get("period_end") else "kunlik" for r in rows}
+
+
 def merge_metrics(old_doc: Any, new_doc: dict) -> dict:
     """Daily pulls on top of history: rows keyed by (date, platform, account, level, entity); new rows win."""
     if validate_metrics(old_doc):
         raise NormalizeError("mavjud --out fayli metrics.v1 emas; birlashtirilmadi")
-    key = lambda r: (r.get("date"), r.get("platform"), r.get("account_id"), r.get("level"), r.get("entity_id"))  # noqa: E731
-    merged = {key(r): r for r in rows_of(old_doc)}
-    merged.update({key(r): r for r in new_doc.get("rows", [])})
+    was, now = _grain(rows_of(old_doc)), _grain(new_doc.get("rows", []))
+    if was and now and was != now:
+        raise NormalizeError(f"tarix fayli {' + '.join(sorted(was))}, yangi ma'lumot esa {' + '.join(sorted(now))}: qo'shilsa sarf ikki marta sanaladi. "
+                             "Yangi ma'lumotni alohida faylga yozing (--out boshqa nom bilan)")
+    merged = {_row_key(r): r for r in rows_of(old_doc)}
+    merged.update({_row_key(r): r for r in new_doc.get("rows", [])})
     rows = sorted(merged.values(), key=lambda r: (str(r.get("date")), str(r.get("level")), str(r.get("entity_id"))))
-    out = _finish(rows, set(new_doc.get("unmapped_columns", [])))
+    out = _finish(rows, set(new_doc.get("unmapped_columns", [])), skipped=new_doc.get("skipped_rows", 0))
+    for k in ("warnings", "pagination_incomplete"):
+        if new_doc.get(k):
+            out[k] = new_doc[k]
     if not all(r.get("synthetic") for r in rows):
         out.pop("synthetic", None)
     return out
@@ -741,9 +778,10 @@ def normalize(adapter: str, input_path: Path, **opts: Any) -> dict:
         raise NormalizeError(f"Noma'lum adapter: {adapter!r} ({', '.join(ADAPTERS)})")
     synthetic = bool(opts.get("synthetic"))
     if adapter in ("meta_mcp", "meta_graph"):
-        return normalize_meta(_load_json(input_path), source=adapter, level=opts.get("level"),
+        return normalize_meta(_load_json(input_path, notice=adapter == "meta_mcp"), source=adapter, level=opts.get("level"),
                               account_id=opts.get("account_id"), currency=opts.get("currency"), synthetic=synthetic,
-                              default_date=parse_date(opts.get("date")) if opts.get("date") else None)
+                              default_date=parse_date(opts.get("date")) if opts.get("date") else None,
+                              date_end=parse_date(opts.get("date_end")) if opts.get("date_end") else None)
     if adapter == "google_ads":
         return normalize_google_ads(_load_json(input_path), level=opts.get("level"),
                                     account_id=opts.get("account_id"), currency=opts.get("currency"), synthetic=synthetic)
@@ -847,6 +885,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--currency")
     ap.add_argument("--platform")
     ap.add_argument("--date", help="CSV'da sana ustuni bo'lmasa, standart sana (YYYY-MM-DD)")
+    ap.add_argument("--date-end", help="meta_mcp: sanasiz jamlama davrining oxirgi kuni (YYYY-MM-DD); boshi --date")
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--merge", action="store_true",
                     help="--out mavjud bo'lsa unga qo'shish: bir xil (sana, platforma, akkaunt, level, entity) qatori yangisi bilan almashadi")
@@ -877,7 +916,7 @@ def main(argv: list[str] | None = None) -> int:
         return fail("--input kerak")
     try:
         doc = normalize(args.adapter, Path(args.input), level=args.level, account_id=args.account_id,
-                        currency=args.currency, platform=args.platform, date=args.date, synthetic=args.synthetic)
+                        currency=args.currency, platform=args.platform, date=args.date, date_end=args.date_end, synthetic=args.synthetic)
     except NormalizeError as exc:
         return fail(str(exc), exc.unmapped)
     errs = validate_metrics(doc)
@@ -894,7 +933,8 @@ def main(argv: list[str] | None = None) -> int:
     text = json.dumps(doc, ensure_ascii=False, indent=2)
     if args.out:
         tcore.atomic_write_text(Path(args.out), text + "\n")
-        print(json.dumps({"written": args.out, "rows": len(doc["rows"]), "unmapped_columns": doc["unmapped_columns"]}, ensure_ascii=False))
+        notes = {k: doc[k] for k in ("skipped_rows", "warnings", "pagination_incomplete") if doc.get(k)}
+        print(json.dumps({"written": args.out, "rows": len(doc["rows"]), "unmapped_columns": doc["unmapped_columns"], **notes}, ensure_ascii=False))
     else:
         print(text)
     return 0

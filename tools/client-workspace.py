@@ -24,6 +24,7 @@ import re
 import statistics
 import sys
 import market_locale as mloc
+import goal_events as ge
 import tyrion_core as tcore
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -294,12 +295,7 @@ def _load_metrics_rows(path: Path) -> list[dict]:
     return [r for r in rows if isinstance(r, dict)]
 
 
-def _num(v: object) -> float:
-    try:
-        f = float(v)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return 0.0
-    return f if f == f and abs(f) != float("inf") else 0.0
+_num = ge.number
 
 
 def compute_baseline(rows: list[dict], event: str | None = None, level: str | None = None,
@@ -312,6 +308,12 @@ def compute_baseline(rows: list[dict], event: str | None = None, level: str | No
         present = {r.get("level") for r in rows}
         level = next((lv for lv in ("campaign", "adset", "ad") if lv in present), str(rows[0].get("level") or "campaign"))
     rows = [r for r in rows if r.get("level") == level]
+    if any(r.get("breakdown") or str(r.get("period_end") or r["date"]) > r["date"] for r in rows):
+        return {"error": "kunlik, kesimsiz ma'lumot kerak: eksportda faqat 'By time → Day' (По времени → День) tanlang"}
+    missing = ""
+    if event:  # «Lead» va «lead» bitta hodisa; boshqa maqsadga ketgan pul bu maqsad narxiga qo'shilmaydi
+        event, missing = ge.pick_event(rows, {"primary_event": event})
+        rows = ge.own_rows(rows, event)
     last = max(datetime.strptime(r["date"], "%Y-%m-%d").date() for r in rows)
     start = last - timedelta(days=window_days - 1)
     days: dict[str, dict] = {}
@@ -324,8 +326,7 @@ def compute_baseline(rows: list[dict], event: str | None = None, level: str | No
         imp = _num(r.get("impressions"))
         a["imp"] += imp
         a["clk"] += _num(r.get("link_clicks")) or _num(r.get("clicks"))
-        convs = r.get("conversions") if isinstance(r.get("conversions"), dict) else {}
-        a["conv"] += _num(convs.get(event)) if event else sum(_num(v) for v in convs.values())
+        a["conv"] += ge.count(r, event) if event else sum(ge.conversions(r).values())
         a["freq_w"] += _num(r.get("frequency")) * imp
     series: dict[str, list[float]] = {k: [] for k in ("cpa", "ctr", "cvr", "cpm", "frequency")}
     for a in days.values():
@@ -340,6 +341,8 @@ def compute_baseline(rows: list[dict], event: str | None = None, level: str | No
             series["cvr"].append(a["conv"] / a["clk"])
     out: dict = {"window_days": window_days, "as_of": last.isoformat(), "level": level, "days_used": len(days),
                  "event": event or "all", "evidence_label": BASELINE_LABEL}
+    if missing:
+        out["goal_not_in_data"] = missing
     for k, vals in series.items():
         out[k] = round(statistics.median(vals), 6) if vals else None
     return out

@@ -43,7 +43,7 @@ SIGNALS = ("pixel", "capi", "dedup", "emq")
 T: dict[str, dict[str, str]] = {
     "uz": {
         "title": "Reklama hisobi tekshiruvi", "now": "Hozir qiling", "grow": "Ko'paytirish mumkin", "unk": "Bilolmadik: shu ma'lumot kerak", "ok": "Joyida", "files": "Ko'rilgan ma'lumot",
-        "waste": "Behuda ketayotgan pul: kamida {items}", "no_waste": "Aniq behuda sarf topilmadi", "waste_unknown": "Behuda sarf hisoblanmadi: buning uchun xarajat va natija ustunlari bor hisobot kerak", "zero_head": "{spend} sarflangan, bitta ham natija yozilmagan", "zero_all": "{f}: hech qaysi reklamada natija yo'q. Avval o'lchovni tekshiring (Pixel, konversiya sozlamasi). U ishlayotgan bo'lsa, bu pulning hammasi natijasiz ketgan", "score": "Hisob holati: {h}/100 (tekshirilgan qismi {c}%)", "no_score": "Umumiy ball chiqarilmadi: bandlarning atigi {c}% i tekshirildi",
+        "waste": "Behuda ketayotgan pul: kamida {items}", "no_waste": "Aniq behuda sarf topilmadi", "waste_unknown": "Behuda sarf hisoblanmadi: buning uchun xarajat va natija ustunlari bor hisobot kerak", "zero_head": "{spend} sarflangan, bitta ham natija yozilmagan", "zero_contact": "{f}: qo'ng'iroq ham, yozishma ham yo'q. Reklamadagi telefon raqami, qo'ng'iroq tugmasi va Direct ishlashini o'z telefoningizdan sinab ko'ring", "no_results": "{f}: natija ustuni o'qilmadi, shuning uchun behuda sarf hisoblanmadi. Ads Manager'da 'Results' (Natijalar) ustunini qo'shib qayta eksport qiling. O'qilmagan ustunlar: {cols}", "zero_all": "{f}: hech qaysi reklamada natija yo'q. Avval o'lchovni tekshiring (Pixel, konversiya sozlamasi). U ishlayotgan bo'lsa, bu pulning hammasi natijasiz ketgan", "score": "Hisob holati: {h}/100 (tekshirilgan qismi {c}%)", "no_score": "Umumiy ball chiqarilmadi: bandlarning atigi {c}% i tekshirildi",
         "overlap": "Bir pul bir nechta hisobotda ko'rinishi mumkin, shuning uchun summalar qo'shilmagan: eng kattasi olingan.",
         "safe": "Hisobga hech narsa yozilmadi. Har o'zgarishni o'zingiz tasdiqlaysiz.", "err": "o'qilmadi", "bad_target": "{f}: hisob {cur} da, unga maqsadli CPA berilmagan. O'z o'rtachasiga solishtirildi. Aniqroq bo'lishi uchun {cur} dagi maqsadni ham bering, masalan --target-cpa USD=7,{cur}=…", "e_missing": "fayl topilmadi", "e_format": "kerakli ustunlar topilmadi yoki fayl buzilgan", "no_target": "Maqsadli CPA berilmadi: hisobning o'z o'rtachasiga solishtirildi. Aniqroq bo'lishi uchun --target-cpa bering.",
         "kill": "«{n}»: {spend} sarf, {conv} natija{cpa}. To'xtating yoki kreativ va taklifni yangilang.", "watch": "«{n}» ni kuzating: {spend} sarf, {conv} natija. Hukm uchun hali erta.",
@@ -60,7 +60,7 @@ T: dict[str, dict[str, str]] = {
     },
     "ru": {
         "title": "Проверка рекламного аккаунта", "now": "Сделайте сейчас", "grow": "Можно усилить", "unk": "Не смогли проверить: нужны данные", "ok": "В порядке", "files": "Изученные данные",
-        "waste": "Уходит впустую: минимум {items}", "no_waste": "Явных пустых расходов не найдено", "waste_unknown": "Пустые расходы не посчитаны: нужен отчёт со столбцами расхода и результатов", "zero_head": "Потрачено {spend}, ни одного результата не записано", "zero_all": "{f}: ни у одного объявления нет результата. Сначала проверьте отслеживание (пиксель, настройку конверсии). Если оно работает, все эти деньги ушли без результата", "score": "Состояние аккаунта: {h}/100 (проверено {c}%)", "no_score": "Общий балл не выставлен: проверено лишь {c}% пунктов",
+        "waste": "Уходит впустую: минимум {items}", "no_waste": "Явных пустых расходов не найдено", "waste_unknown": "Пустые расходы не посчитаны: нужен отчёт со столбцами расхода и результатов", "zero_head": "Потрачено {spend}, ни одного результата не записано", "zero_contact": "{f}: нет ни звонков, ни переписок. Проверьте со своего телефона номер в объявлении, кнопку звонка и Direct", "no_results": "{f}: столбец с результатами не распознан, поэтому пустые расходы не посчитаны. Добавьте в Ads Manager столбец 'Результаты' и выгрузите заново. Нераспознанные столбцы: {cols}", "zero_all": "{f}: ни у одного объявления нет результата. Сначала проверьте отслеживание (пиксель, настройку конверсии). Если оно работает, все эти деньги ушли без результата", "score": "Состояние аккаунта: {h}/100 (проверено {c}%)", "no_score": "Общий балл не выставлен: проверено лишь {c}% пунктов",
         "overlap": "Одни и те же деньги видны в разных отчётах, поэтому суммы не складываются: взята наибольшая.",
         "safe": "В аккаунт ничего не записано. Каждое изменение подтверждаете вы.", "err": "не прочитан", "bad_target": "{f}: аккаунт в {cur}, целевой CPA в этой валюте не задан. Сравнили с его собственным средним. Для точности добавьте цель в {cur}, например --target-cpa USD=7,{cur}=…", "e_missing": "файл не найден", "e_format": "не найдены нужные столбцы или файл повреждён", "no_target": "Целевой CPA не задан: сравнение со средним по аккаунту. Для точности укажите --target-cpa.",
         "kill": "«{n}»: расход {spend}, результат {conv}{cpa}. Остановите или обновите креатив и оффер.", "watch": "Наблюдайте «{n}»: расход {spend}, результат {conv}. Для вывода рано.",
@@ -77,7 +77,7 @@ T: dict[str, dict[str, str]] = {
     },
     "en": {
         "title": "Ad account check", "now": "Do now", "grow": "Room to grow", "unk": "Could not check: data needed", "ok": "Fine", "files": "Data reviewed",
-        "waste": "Money being wasted: at least {items}", "no_waste": "No clear waste found", "waste_unknown": "Waste was not calculated: this needs a report with cost and result columns", "zero_head": "{spend} spent, not a single result recorded", "zero_all": "{f}: no ad has a result. Check tracking first (pixel, conversion setup). If it works, all of this money brought nothing", "score": "Account health: {h}/100 ({c}% of checks assessed)", "no_score": "No overall score: only {c}% of checks could be assessed",
+        "waste": "Money being wasted: at least {items}", "no_waste": "No clear waste found", "waste_unknown": "Waste was not calculated: this needs a report with cost and result columns", "zero_head": "{spend} spent, not a single result recorded", "zero_contact": "{f}: no calls and no conversations. Test the phone number, the call button and Direct from your own phone", "no_results": "{f}: no results column was recognised, so waste was not calculated. Add the 'Results' column in Ads Manager and export again. Columns not read: {cols}", "zero_all": "{f}: no ad has a result. Check tracking first (pixel, conversion setup). If it works, all of this money brought nothing", "score": "Account health: {h}/100 ({c}% of checks assessed)", "no_score": "No overall score: only {c}% of checks could be assessed",
         "overlap": "The same money can appear in several reports, so amounts are not added up: the largest is shown.",
         "safe": "Nothing was written to the account. You approve every change.", "err": "could not be read", "bad_target": "{f}: this account is in {cur} and has no target CPA in that currency. Compared with its own average. For a sharper answer add a {cur} target, e.g. --target-cpa USD=7,{cur}=…", "e_missing": "file not found", "e_format": "required columns are missing or the file is damaged", "no_target": "No target CPA given: compared with the account's own average. Pass --target-cpa for a sharper answer.",
         "kill": "“{n}”: {spend} spent, {conv} results{cpa}. Stop it or refresh the creative and offer.", "watch": "Watch “{n}”: {spend} spent, {conv} results. Too early to judge.",
@@ -214,12 +214,17 @@ def run_audit(files: list[str], target_cpa: float | dict[str, float] | None = No
                         elif v.startswith("SCALE"):
                             add("scale", d["spend"], cur, p.name, t["scale"].format(**{**kw, "cpa": fm(d["cpa"], cur)}), "medium", grow, d["name"])
                     wp = s.get("wasted_spend_pct")
-                    if s["total_conversions"] and wp is not None:
+                    # Turli natijalar aralash bo'lsa total_conversions=None: bu "nol" emas
+                    results, kinds_seen = s["raw_unfiltered_conversions_sum"], {d["conversion_family"] for d in r["decisions"]}
+                    if not r["results_column_found"]:
+                        notes.append(t["no_results"].format(f=p.name, cols=", ".join(r["unmapped_columns"]) or "—"))
+                    elif results and wp is not None:
                         if s["estimated_wasted_spend"]:
                             wastes.append((s["estimated_wasted_spend"], wp, cur, p.name))
                         status["waste"] = ("pass" if wp < 10 else ("warn" if wp < 25 else "fail"), f"{wp:g}%")
-                    elif s["total_spend"] and not s["total_conversions"]:
-                        add("zero_all", s["total_spend"], cur, p.name, t["zero_all"].format(f=p.name, spend=fm(s["total_spend"], cur)), "critical")
+                    elif s["total_spend"] and kinds_seen - {aea.UPPER_FUNNEL, "EXCLUDED"}:  # faqat trafik/qamrov bo'lsa lid kutilmagan
+                        contact = kinds_seen & {"CALL", "MESSAGING"} and not kinds_seen & {"LEAD", "PURCHASE", "UNSPECIFIED"}
+                        add("zero_all", s["total_spend"], cur, p.name, t["zero_contact" if contact else "zero_all"].format(f=p.name, spend=fm(s["total_spend"], cur)), "critical")
                         status["waste"] = ("fail", "")
                 elif kind == "share":
                     r = sa.analyze_share(*rows_and_target(p))

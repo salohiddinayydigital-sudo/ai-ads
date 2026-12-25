@@ -535,11 +535,14 @@ def _load_metrics_rows(path: str | Path) -> list[dict]:
 
 
 def metrics_baselines(rows: list[dict]) -> dict:
-    """metrics.v1 dan median CPA va AOV (qator darajasida, konversiya > 0 bo'lganlar). Taklif, qo'lda argument ustun."""
+    """metrics.v1 dan median CPA va AOV (qator darajasida, konversiya > 0 bo'lganlar). Taklif, qo'lda argument ustun.
+    Bitta natija turi bo'yicha: eng ko'p pul ketgani (qo'ng'iroq bilan yozishma narxi aralashtirilmaydi)."""
     import statistics
+    import goal_events as ge
+    event = ge.pick_event(rows, None)[0]
     cpas, aovs = [], []
-    for r in rows:
-        n = sum((r.get("conversions") or {}).values())
+    for r in ge.own_rows(rows, event):
+        n = ge.count(r, event)
         if n > 0 and float(r.get("spend") or 0) > 0:
             cpas.append(float(r["spend"]) / n)
             if float(r.get("conversion_value") or 0) > 0:
@@ -547,7 +550,7 @@ def metrics_baselines(rows: list[dict]) -> dict:
     return {
         "median_cpa": round(statistics.median(cpas), 2) if cpas else None,
         "median_aov": round(statistics.median(aovs), 2) if aovs else None,
-        "rows_used_cpa": len(cpas), "rows_used_aov": len(aovs),
+        "event": event, "rows_used_cpa": len(cpas), "rows_used_aov": len(aovs),
         "evidence_label": "MEASURED_ACCOUNT_DATA",
         "note": "Taklif: kuzatilgan median; break-even emas. Qo'lda argument ustun.",
     }

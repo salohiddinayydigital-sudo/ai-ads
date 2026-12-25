@@ -372,8 +372,13 @@ class VideoKnowledgeLayerTests(unittest.TestCase):
         # v9: the only allowed change to video-run.py is where runs are stored by default
         # (operator workspace instead of the plugin folder); the render/edit pipeline itself stays as on main.
         allowed = re.compile(r"^[+-](?:\s*$|\s*#|sys\.path\.insert\(0, str\(VAULT / \"tools\"\)\)$|import tyrion_core as _tcore|DEFAULT_ROOT = )")
+        def git(*args: str) -> subprocess.CompletedProcess:
+            return subprocess.run(["git", *args], cwd=VAULT, capture_output=True, text=True, encoding="utf-8", timeout=30)
+
         try:
-            out = subprocess.run(["git", "diff", "-U0", "main", "--", "tools/video-run.py", "skills/video/references/video-editing.md",
+            # The published main, not a local branch of that name that may be dozens of commits behind.
+            base = next((ref for ref in ("origin/main", "main") if git("rev-parse", "--verify", "--quiet", ref).returncode == 0), "main")
+            out = subprocess.run(["git", "diff", "-U0", base, "--", "tools/video-run.py", "skills/video/references/video-editing.md",
                                   "skills/video/references/video-editing", "skills/video/references/video-motion-graphics.md"],
                                  cwd=VAULT, capture_output=True, text=True, encoding="utf-8", timeout=30)
         except (OSError, subprocess.SubprocessError):

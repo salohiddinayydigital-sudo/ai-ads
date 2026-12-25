@@ -22,6 +22,8 @@ class NoPythonTests(unittest.TestCase):
         os.symlink(NODE, bin_dir / "node") if os.name != "nt" else shutil.copy(NODE, bin_dir / "node.exe")
         env = {"PATH": str(bin_dir), "TMPDIR": tmp, "TEMP": tmp, "TMP": tmp, "HOME": tmp,
                "CLAUDE_PLUGIN_ROOT": str(VAULT), "CLAUDE_PROJECT_DIR": tmp}
+        if os.name == "nt":  # Node 24 aborts at start without it (CSPRNG lookup); every real Windows process has it
+            env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
         return subprocess.run([str(bin_dir / "node"), str(LAUNCHER), mode], cwd=tmp, env=env, input="{}",
                               capture_output=True, text=True, encoding="utf-8", timeout=60)
 

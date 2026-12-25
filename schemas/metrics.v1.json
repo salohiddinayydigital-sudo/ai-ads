@@ -9,6 +9,9 @@
     "schema": {"const": "metrics.v1"},
     "synthetic": {"type": "boolean"},
     "unmapped_columns": {"type": "array", "items": {"type": "string"}},
+    "skipped_rows": {"type": "integer", "minimum": 0},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "pagination_incomplete": {"type": "boolean"},
     "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}}
   },
   "$defs": {
@@ -36,6 +39,17 @@
         "thruplay": {"type": "number", "minimum": 0},
         "conversions": {"type": "object", "additionalProperties": {"type": "number", "minimum": 0}},
         "conversion_value": {"type": "number", "minimum": 0},
+        "breakdown": {"type": "object", "description": "Bo'linma qatori (region, age ...): kunlik tarixga qo'shilmaydi", "additionalProperties": {"type": "string"}},
+        "result_event": {"type": "string", "description": "Entity nimaga optimallangan: call, messaging, lead, purchase, conversion yoki upper_funnel (konversiya emas)"},
+        "result_count": {"type": "number", "minimum": 0},
+        "result_indicator": {"type": "string", "description": "Meta'ning xom ko'rsatkich nomi"},
+        "quality_events": {"type": "object", "description": "Sifat: call_20s, call_60s, messaging_first_reply, messaging_depth_2/3/5, messaging_block", "additionalProperties": {"type": "number", "minimum": 0}},
+        "derived_events": {"type": "array", "description": "Soni sarf / narxdan hisoblangan hodisalar (platforma sonni bermagan)", "items": {"type": "string"}},
+        "effective_status": {"type": "string"},
+        "delivery_status": {"type": "string"},
+        "delivery_reason": {"type": "string"},
+        "optimization_goal": {"type": "string"},
+        "daily_budget": {"type": "number", "minimum": 0},
         "source": {"enum": ["meta_mcp", "meta_graph", "google_mcp", "csv", "screenshot"]},
         "evidence_label": {"enum": ["MEASURED_ACCOUNT_DATA", "PLATFORM_BENCHMARK", "HEURISTIC_PRIOR_MODEL", "USER_PROVIDED", "UNVERIFIED"]},
         "synthetic": {"type": "boolean"}

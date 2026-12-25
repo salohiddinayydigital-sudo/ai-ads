@@ -452,3 +452,31 @@ def http_get_json_with_backoff(
         "error_category": last_category,
         "retries_attempted": max(0, attempts_made - 1),
     }
+
+
+# Meta auditoriya jadvallari shu sakkizta nisha uchun yozilgan; noma'lum nom jimgina "ecom" bo'lib ketmasin.
+NICHES = {"ecom": "internet do'kon, savdo", "edu": "ta'lim, kurs", "real-estate": "ko'chmas mulk", "medical": "klinika, stomatologiya",
+          "b2b": "bizneslarga xizmat", "beauty": "go'zallik saloni, kosmetika", "auto": "avto", "local": "mahalliy xizmat: kafe, sauna, fitnes, ustaxona"}
+_NICHE_WORDS = {
+    "ecom": "ecommerce e-commerce shop store retail fashion dokon do'kon savdo kiyim kiyimlar mebel magazin магазин одежда мебель",
+    "edu": "education edtech school course courses talim ta'lim kurs kurslar maktab repetitor ielts образование курсы школа",
+    "real-estate": "realestate property uy-joy uyjoy kvartira ko'chmas kochmas mulk novostroyka недвижимость квартира новостройка",
+    "medical": "medicine clinic dental dentist dentistry health klinika stomatologiya stomatolog tish shifokor tibbiyot клиника стоматология медицина",
+    "b2b": "saas agency agentlik software услуги-для-бизнеса",
+    "beauty": "salon cosmetics barber barbershop gozallik go'zallik kosmetika салон косметика красота",
+    "auto": "car cars automotive avto avtosalon mashina авто автосалон",
+    "local": "restaurant cafe spa sauna gym fitness hotel restoran kafe hammom fitnes mehmonxona ustaxona ресторан кафе сауна фитнес",
+}
+
+
+def resolve_niche(value: str) -> str:
+    """Nisha nomi yoki uning o'zbekcha/ruscha/inglizcha sinonimi -> jadval kaliti. Noma'lum nom xato beradi va tanlovni ko'rsatadi."""
+    raw = str(value or "ecom").strip().lower().replace("‘", "'").replace("’", "'").replace("ʻ", "'").replace("_", "-")
+    if raw in NICHES:
+        return raw
+    words = [raw, *re.split(r"[\s,/&+]+", raw)]
+    hits = {k for k, names in _NICHE_WORDS.items() if any(w in (k, *names.split()) for w in words if w)}
+    if len(hits) == 1:
+        return hits.pop()
+    raise ValueError(f"nisha noma'lum: '{value}'. Eng yaqinini tanlang: " + "; ".join(f"{k} ({v})" for k, v in NICHES.items()))
+

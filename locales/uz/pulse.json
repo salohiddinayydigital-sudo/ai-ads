@@ -58,6 +58,31 @@
    "evidence": "«{entity_name}», {date}: platforma reklamani rad etgan.",
    "step": "Rad etish sababini o'qing va tuzatilgan variantni tayyorlang. Yuborish faqat tasdiqdan keyin."
   },
+  "contact_break": {
+   "title": "Qo'ng'iroq yoki yozishmalar to'xtab qolgan",
+   "evidence": "Oxirgi {window_days} kunda kuniga {conv_per_day_recent} ta natija, undan oldin {conv_per_day_baseline} ta edi. Sarf esa oldingisining {spend_vs_baseline_pct}% i.",
+   "step": "Reklamadagi telefon raqami, qo'ng'iroq tugmasi va Direct ishlashini o'z telefoningizdan sinab ko'ring. Hammasi joyida bo'lsa, yaqinda reklama yoki auditoriya o'zgarganmi, qarang."
+  },
+  "delivery_account_needs_credit": {
+   "title": "Reklama hisobida pul tugagan",
+   "evidence": "{date}: Meta to'lovni ololmayapti, reklamalar to'xtagan.",
+   "step": "Billing bo'limida kartani yoki qarzni tekshiring. To'lovni hisob egasi o'zi qiladi."
+  },
+  "delivery_account_disabled": {
+   "title": "Reklama hisobi o'chirilgan",
+   "evidence": "{date}: Meta reklama hisobini o'chirib qo'ygan.",
+   "step": "Account Quality bo'limida sababni o'qing. Apellyatsiyani tayyorlash uchun `/appeal`."
+  },
+  "delivery_all_ads_in_error": {
+   "title": "Barcha reklamalarda xato",
+   "evidence": "«{entity_name}», {date}: ichidagi hech bir reklama ko'rsatilmayapti.",
+   "step": "Ads Manager'da xato matnini oching va o'sha sababni tuzating. O'zgartirish faqat tasdiqdan keyin."
+  },
+  "delivery_with_issues": {
+   "title": "Reklamada muammo bor",
+   "evidence": "«{entity_name}», {date}: platforma muammo borligini ko'rsatyapti.",
+   "step": "Ads Manager'da xato matnini oching va o'sha sababni tuzating. O'zgartirish faqat tasdiqdan keyin."
+  },
   "platform_anomaly": {
    "title": "Platforma g'ayrioddiy o'zgarishni ko'rsatdi",
    "evidence": "",

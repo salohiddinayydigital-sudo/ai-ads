@@ -135,7 +135,7 @@ class ApproveGateTests(Base):
 
     def test_destructive_calls_denied_even_with_a_packet(self) -> None:
         for args, tool in ((call_args({"status": "DELETED"}), TOOL), ({"audience_id": "1"}, "mcp__m__ads_delete_custom_audience"),
-                           ({"entity_id": AD, "discard_draft_changes": True}, TOOL)):
+                           ({"entity_id": AD, "discard_draft_changes": True, "confirmation_token": "t"}, TOOL)):
             r = self.ev(args, tool=tool)
             self.assertEqual(r["decision"], "deny")
             self.assertIn("taqiqlangan", r["reason"])
@@ -151,7 +151,7 @@ class ApproveGateTests(Base):
         r = self.ev(call_args({"status": "PAUSED"}, client_conversation_id="Z" * 20))
         self.assertEqual(r["decision"], "ask")  # Claude Code still prompts the human
         self.assertEqual(r["packet"], str(pk))
-        self.assertIn("status: ACTIVE → PAUSED", r["reason"])
+        self.assertIn("TO'XTATADI: reklama «SYN | UGC hook A»", r["reason"])
         self.assertIn("ha, to'xtat", r["reason"])
 
     def test_changed_args_or_tampered_packet_are_denied(self) -> None:

@@ -422,7 +422,7 @@ def cmd_spend(args: argparse.Namespace) -> int:
             payload = json.loads(raw) if raw.startswith("{") else {}
         except Exception:
             payload = {}
-    out = spend_gate.hook_output(spend_gate.evaluate(payload, get_profile()))
+    out = spend_gate.hook_output(spend_gate.consume_packet(spend_gate.evaluate(payload, get_profile()), payload))
     if out:
         print(json.dumps(out, ensure_ascii=False))
     return 0

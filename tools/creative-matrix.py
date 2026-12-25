@@ -1001,8 +1001,10 @@ def metrics_creative_signals(rows: list[dict], entity_id: str | None = None) -> 
     v3 = sum(float(r.get("video_3s") or 0) for r in sel)
     tru = sum(float(r.get("thruplay") or 0) for r in sel)
     clk = sum(float(r.get("link_clicks") or r.get("clicks") or 0) for r in sel)
-    spend = sum(float(r.get("spend") or 0) for r in sel)
-    conv = sum(sum((r.get("conversions") or {}).values()) for r in sel)
+    import goal_events as ge
+    event = ge.pick_event(sel, None)[0]
+    own = ge.own_rows(sel, event)  # CPA faqat bitta natija turi bo'yicha
+    conv, own_spend = sum(ge.count(r, event) for r in own), sum(float(r.get("spend") or 0) for r in own)
     fw = sum(float(r.get("impressions") or 0) for r in sel if r.get("frequency") is not None)
     freq = (sum(float(r["frequency"]) * float(r.get("impressions") or 0) for r in sel if r.get("frequency") is not None) / fw) if fw else None
     by_day: dict[str, list[float]] = {}
@@ -1024,7 +1026,7 @@ def metrics_creative_signals(rows: list[dict], entity_id: str | None = None) -> 
         "hook_rate": round(v3 / impr * 100, 2) if impr and v3 else None,
         "hold_rate": round(tru / v3 * 100, 2) if v3 and tru else None,
         "outbound_ctr": round(clk / impr * 100, 2) if impr and clk else None,
-        "cpa": round(spend / conv, 2) if conv else None,
+        "cpa": round(own_spend / conv, 2) if conv else None, "event": event,
         "impressions": int(impr) or None,
         "frequency": round(freq, 2) if freq is not None else None,
         "ctr_drop_pct": ctr_drop, "days": len(days),

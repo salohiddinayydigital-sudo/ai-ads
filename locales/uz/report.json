@@ -37,5 +37,9 @@
  "no_result_days": "{n} kunda natija bo'lmagan: chiziqda ko'rsatilmagan",
  "status": "Holat",
  "p_win": "Yutish ehtimoli",
- "all_results": "barcha natijalar"
+ "all_results": "barcha natijalar",
+ "by_goal": "Natija turlari",
+ "result_kind": "Natija",
+ "goal_missing": "Saqlangan maqsad «{goal}» ma'lumotda uchramadi, shuning uchun hisob «{event}» bo'yicha qilindi.",
+ "events": {"purchase": "xaridlar", "lead": "lidlar", "call": "qo'ng'iroqlar", "messaging": "yozishmalar (Direct)", "conversion": "konversiyalar", "upper_funnel": "trafik va qamrov"}
 }

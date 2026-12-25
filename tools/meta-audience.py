@@ -334,7 +334,8 @@ def build_architecture(
     if (aov is not None) ^ (margin_pct is not None):
         raise ValueError("Unit-ekonomikadan CPA hisoblash uchun `--aov` va `--margin-pct` birgalikda berilishi shart.")
 
-    tax = NICHE_TAXONOMY.get(niche, NICHE_TAXONOMY["ecom"])
+    niche = tcore.resolve_niche(niche)
+    tax = NICHE_TAXONOMY[niche]
     economic_warnings: list[str] = []
     # Tuzilma chegaralari ($30 / $150) dollarda. Kursni taxmin qilmaymiz: berilmasa eng sodda tuzilma olinadi va aytiladi.
     if usd_rate is not None:
@@ -688,7 +689,8 @@ def get_interests(
     """Nisha bo'yicha qidiruv urug'lari (`RELATED_UNVERIFIED`) va live Graph API (`meta-targeting-engine.py`) hisobotini qaytaradi.
     Agar `META_ACCESS_TOKEN` sozlangan bo'lsa (yoki `live=True` berilsa), avtomatik live qidiruv va moslik saralashni bajaradi.
     """
-    tax = NICHE_TAXONOMY.get(niche, NICHE_TAXONOMY["ecom"])
+    niche = tcore.resolve_niche(niche)
+    tax = NICHE_TAXONOMY[niche]
     q_term = query or tax["core_interests"][0]
     api_version = get_graph_api_version()
 
@@ -1174,6 +1176,7 @@ def build_launch_blueprint(
     Combines Unit Economics, 2026 Meta 5-System Targeting, Andromeda P x D x A Creative Plan,
     30s 9:16 Video Script, AI-Tell-Free Ad Copy, Anti-Junk-Lead Conversion Gate, and 7-Day Kill/Scale Protocol.
     """
+    niche = tcore.resolve_niche(niche)
     clean_prod = (product or "Premium Offer").strip()
     economics_known = aov is not None and margin_pct is not None
     arch = build_architecture(
